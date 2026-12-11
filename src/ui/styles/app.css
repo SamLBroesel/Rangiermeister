@@ -386,3 +386,12 @@
     grid-template-areas: 'canvas side';
   }
 }
+
+/* Würfelzeile: auf schmalen Bildschirmen umbrechen, Eingabefeld nur so breit wie nötig. */
+.die-result {
+  flex-wrap: wrap;
+}
+
+.die-result .input {
+  width: 4.5rem;
+}

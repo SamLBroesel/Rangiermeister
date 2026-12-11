@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { navigate } from '../../app/navigation';
 import { notify, notifyError } from '../../app/toasts';
 import {
   displayName,
@@ -96,6 +97,16 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
             </Button>
           </>
         }
+      />
+
+      <Segmented<VehicleKind>
+        label="Fahrzeugart"
+        value={kind}
+        onChange={(next) => navigate({ name: 'fleet', kind: next })}
+        options={[
+          { value: 'locomotive', label: 'Lokomotiven' },
+          { value: 'wagon', label: 'Güterwagen' },
+        ]}
       />
 
       {list.length > 0 && (

@@ -1,7 +1,8 @@
+import { navigate } from '../../app/navigation';
 import { hrefFor, type Route } from '../../app/router';
-import { repository, useLiveQuery } from '../../storage/instance';
+import { repository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { assetUrl } from '../../ui/assets';
-import { Notice } from '../../ui/components';
+import { Button, Notice } from '../../ui/components';
 
 const tiles: { route: Route; title: string; image: string }[] = [
   { route: { name: 'layouts' }, title: 'Anlagen', image: 'icons/standort.webp' },
@@ -24,6 +25,8 @@ export function HomePage() {
     };
   }, 'home-counts');
   const value = counts.status === 'ready' ? counts.value : null;
+  const current = useLiveQuery(() => sessionRepository.currentSession(), 'home-session');
+  const session = current.status === 'ready' ? current.value : undefined;
   const texts: Record<string, string> = {
     Anlagen: value
       ? `${value.layouts} eigene, ${value.released} freigegeben`
@@ -43,6 +46,27 @@ export function HomePage() {
             Lösbare Rangieraufträge für deine reale Modellbahn. Du fährst und kuppelst selbst – die
             App führt den bestätigten Anlagenzustand.
           </p>
+          <div className="hero__actions">
+            {session ? (
+              <Button
+                variant="primary"
+                size="large"
+                icon="play"
+                onClick={() => navigate({ name: 'session' })}
+              >
+                {session.status === 'setup' ? 'Aufstellung fortsetzen' : 'Betriebstag fortsetzen'}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="large"
+                icon="play"
+                onClick={() => navigate({ name: 'sessionNew' })}
+              >
+                Neuen Betriebstag starten
+              </Button>
+            )}
+          </div>
         </div>
         <img
           className="hero__motif"
@@ -61,9 +85,10 @@ export function HomePage() {
         ))}
       </div>
 
-      <Notice title="Aufbau der Grundlagen">
-        Anlagen und Fuhrpark werden lokal auf diesem Gerät gespeichert. Der Spielbetrieb mit
-        Aufstellung und Aufträgen folgt in den nächsten Ausbaustufen.
+      <Notice title="Ausbaustand">
+        Anlagen, Fuhrpark und Betriebstage werden lokal auf diesem Gerät gespeichert. Aufstellung
+        und Wiederaufnahme sind verfügbar; Aufträge mit Lösungsnachweis folgen in der nächsten
+        Ausbaustufe.
       </Notice>
     </div>
   );

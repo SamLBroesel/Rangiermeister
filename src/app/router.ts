@@ -8,6 +8,8 @@ export type Route =
   | { name: 'editor'; layoutId: string }
   | { name: 'example'; exampleId: string }
   | { name: 'fleet'; kind: 'locomotive' | 'wagon' }
+  | { name: 'session' }
+  | { name: 'sessionNew' }
   | { name: 'settings' }
   | { name: 'notFound' };
 
@@ -26,6 +28,13 @@ export interface NavItem {
 
 export const navItems: readonly NavItem[] = [
   { route: { name: 'home' }, label: 'Start', short: 'Start', icon: 'train', matches: ['home'] },
+  {
+    route: { name: 'session' },
+    label: 'Betriebstag',
+    short: 'Betrieb',
+    icon: 'play',
+    matches: ['session', 'sessionNew'],
+  },
   {
     route: { name: 'layouts' },
     label: 'Anlagen',
@@ -58,6 +67,21 @@ export const navItems: readonly NavItem[] = [
   },
 ];
 
+/** Untere Navigation (Handy): Loks und Wagen als ein Eintrag „Fuhrpark“. */
+export const bottomNavItems: readonly NavItem[] = navItems
+  .filter((item) => item.kind !== 'wagon')
+  .map((item): NavItem =>
+    item.kind === 'locomotive'
+      ? {
+          route: item.route,
+          label: 'Fuhrpark',
+          short: 'Fuhrpark',
+          icon: item.icon,
+          matches: item.matches,
+        }
+      : item,
+  );
+
 const idPattern = '([A-Za-z0-9-]+)';
 
 export function parseHash(hash: string): Route {
@@ -67,6 +91,8 @@ export function parseHash(hash: string): Route {
   if (path === '/fuhrpark/loks') return { name: 'fleet', kind: 'locomotive' };
   if (path === '/fuhrpark/wagen') return { name: 'fleet', kind: 'wagon' };
   if (path === '/einstellungen') return { name: 'settings' };
+  if (path === '/betriebstag') return { name: 'session' };
+  if (path === '/betriebstag/neu') return { name: 'sessionNew' };
   const example = new RegExp(`^/anlagen/beispiel/${idPattern}$`).exec(path);
   if (example?.[1]) return { name: 'example', exampleId: example[1] };
   const editor = new RegExp(`^/anlagen/${idPattern}$`).exec(path);
@@ -86,6 +112,10 @@ export function hrefFor(route: Route): string {
       return `#/anlagen/beispiel/${route.exampleId}`;
     case 'fleet':
       return route.kind === 'locomotive' ? '#/fuhrpark/loks' : '#/fuhrpark/wagen';
+    case 'session':
+      return '#/betriebstag';
+    case 'sessionNew':
+      return '#/betriebstag/neu';
     case 'settings':
       return '#/einstellungen';
     case 'notFound':
@@ -105,6 +135,10 @@ export function titleOf(route: Route): string {
       return 'Beispielanlage';
     case 'fleet':
       return route.kind === 'locomotive' ? 'Lokomotiven' : 'Güterwagen';
+    case 'session':
+      return 'Betriebstag';
+    case 'sessionNew':
+      return 'Neuer Betriebstag';
     case 'settings':
       return 'Einstellungen';
     case 'notFound':
@@ -119,6 +153,8 @@ export function parentOf(route: Route): Route | null {
     case 'editor':
     case 'example':
       return { name: 'layouts' };
+    case 'sessionNew':
+      return { name: 'session' };
     default:
       return { name: 'home' };
   }

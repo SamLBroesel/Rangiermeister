@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { navigateBack } from '../app/navigation';
 import { applyUpdate, dismissUpdate, useNeedRefresh } from '../app/pwa';
-import { hrefFor, navItems, titleOf, type Route } from '../app/router';
+import { bottomNavItems, hrefFor, navItems, titleOf, type Route } from '../app/router';
 import { useTheme } from '../app/theme';
 import { useToasts } from '../app/toasts';
 import { isDatabaseOutdated, onDatabaseOutdated } from '../storage/instance';
@@ -140,7 +140,7 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
       </div>
 
       <nav className="bottom-nav" aria-label="Hauptbereiche">
-        {navItems.map((item) => {
+        {bottomNavItems.map((item) => {
           const active = isActive(item, route);
           return (
             <a

@@ -4,6 +4,7 @@ import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { openDatabase } from './db';
 import { Repository } from './repository';
+import { SessionRepository } from './sessions';
 
 const db = openDatabase();
 export const repository = new Repository(db);
@@ -53,3 +54,5 @@ export function useLiveQuery<T>(query: () => Promise<T>, key: string): LiveResul
   }, [key]);
   return state?.key === key ? state.result : { status: 'loading' };
 }
+
+export const sessionRepository = new SessionRepository(repository.db);

@@ -5,6 +5,8 @@ import { EditorRoute, ExampleRoute } from './features/editor/EditorPage';
 import { FleetPage } from './features/fleet/FleetPage';
 import { HomePage } from './features/home/HomePage';
 import { LayoutsPage } from './features/layouts/LayoutsPage';
+import { SessionNewPage } from './features/session/SessionNewPage';
+import { SessionPage } from './features/session/SessionPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AppShell } from './ui/AppShell';
 import { Button, EmptyState } from './ui/components';
@@ -22,6 +24,10 @@ function Page({ route }: { route: Route }) {
       return <ExampleRoute exampleId={route.exampleId} />;
     case 'fleet':
       return <FleetPage key={route.kind} kind={route.kind} />;
+    case 'session':
+      return <SessionPage />;
+    case 'sessionNew':
+      return <SessionNewPage />;
     case 'settings':
       return <SettingsPage />;
     case 'notFound':

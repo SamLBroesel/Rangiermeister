@@ -6,11 +6,12 @@ die Entwicklung: `CLAUDE.md`, danach `docs/Anforderungen.md`, `docs/Entwicklungs
 
 ## Stand
 
-Phase 1: Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark und grafischer
-Gleisplaneditor mit Prüfung und Freigabe. Die Beispielanlage „Timesaver“ wird aus den Originaldaten
-erzeugt und ist schreibgeschützt, bearbeitet wird eine Kopie. Aufstellung, Solver und Aufträge
-folgen in den nächsten Phasen. Entscheidungen: `docs/Phase1-Grundlagen.md`, Import:
-`docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
+Phase 2: Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark, grafischer
+Gleisplaneditor mit Prüfung und Freigabe sowie der Betriebstag: zufälliger Spielaufbau mit Loks,
+Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme. Die
+Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Solver und
+Aufträge folgen in Phase 3. Entscheidungen: `docs/Phase1-Grundlagen.md`,
+`docs/Phase2-Aufstellung.md`, Import: `docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
 
 Der freigegebene Phase-0-Design-Dummy liegt unverändert in `prototype/` und wird nicht mehr
 veröffentlicht.

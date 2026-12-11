@@ -7,11 +7,17 @@ const channel = process.env.CI ? {} : { channel: 'msedge' };
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: Boolean(process.env.CI),
+  // Mehrere Edge-Instanzen parallel überlasten Entwicklerrechner (axe, Bilder): begrenzen.
+  workers: 2,
+  timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${port}/`,
     trace: 'retain-on-failure',
+    // Offline-Verhalten wird hier nicht getestet; die Registrierung des Service Workers in jedem
+    // frischen Kontext führte sporadisch zu abgebrochenen Erstaufrufen (ERR_ABORTED).
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'], ...channel } },

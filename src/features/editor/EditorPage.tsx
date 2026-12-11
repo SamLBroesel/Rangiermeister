@@ -480,6 +480,7 @@ function Editor({
           {tab === 'locations' && (
             <LocationsPanel
               content={content}
+              system={system}
               selectedIds={selection}
               readOnly={readOnly}
               onChange={commit}

@@ -1,0 +1,245 @@
+import { useState } from 'react';
+import { navigate } from '../../app/navigation';
+import { notify, notifyError } from '../../app/toasts';
+import type { Session } from '../../domain/session/session';
+import { plural } from '../../domain/text';
+import { findTrackSystem } from '../../library/trackSystems';
+import { sessionRepository, useLiveQuery } from '../../storage/instance';
+import { PageHeader } from '../../ui/AppShell';
+import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
+import { SetupView } from './SetupView';
+
+function formatTime(iso: string | null): string {
+  if (!iso) return '–';
+  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' }).format(
+    new Date(iso),
+  );
+}
+
+export function SessionPage() {
+  const current = useLiveQuery(() => sessionRepository.currentSession(), 'current-session');
+  if (current.status === 'loading') return <p className="muted">Lädt …</p>;
+  if (current.status === 'error')
+    return <p role="alert">Der Betriebstag konnte nicht geladen werden.</p>;
+  const session = current.value;
+  if (!session) {
+    return (
+      <>
+        <PageHeader kicker="Spielbetrieb" title="Betriebstag" />
+        <EmptyState
+          title="Kein Betriebstag offen"
+          action={
+            <Button variant="primary" icon="play" onClick={() => navigate({ name: 'sessionNew' })}>
+              Neuen Betriebstag starten
+            </Button>
+          }
+        >
+          Wähle eine freigegebene Anlage und deinen Fuhrpark; die App lost Loks, Eigenschaften und
+          die Aufstellung aus.
+        </EmptyState>
+        <PastSessions />
+      </>
+    );
+  }
+  return <OpenSession key={session.id} session={session} />;
+}
+
+function OpenSession({ session }: { session: Session }) {
+  const [confirming, setConfirming] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const system = findTrackSystem(session.trackSystemId);
+  const history = useLiveQuery(
+    () => sessionRepository.listHistory(session.id),
+    `history-${session.id}-${session.revision}`,
+  );
+  const draft = session.status === 'setup';
+  const wagons = session.placements.length - session.setup.locomotives.length;
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try {
+      await action();
+      notify(message);
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <PageHeader
+        kicker={draft ? 'Aufstellung – noch nicht verbindlich' : 'Laufender Betriebstag'}
+        title={session.layoutName}
+        description={
+          <>
+            {plural(session.setup.locomotives.length, 'Lok', 'Loks')} ·{' '}
+            {plural(wagons, 'Wagen', 'Wagen')}
+            {session.settings.dieRoll !== null && ` · W10: ${session.settings.dieRoll}`}
+            {session.settings.wagonCount !== (session.settings.dieRoll ?? 0) + 7 &&
+              session.settings.dieRoll !== null &&
+              ' (ausdrücklich verringert)'}{' '}
+            {draft ? (
+              <Badge kind="order">Entwurf</Badge>
+            ) : (
+              <Badge kind="positive" icon="check">
+                Bestätigt {formatTime(session.confirmedAt)}
+              </Badge>
+            )}
+          </>
+        }
+        actions={
+          draft ? (
+            <>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await sessionRepository.discardDraft(session.id);
+                    navigate({ name: 'sessionNew' });
+                  }, 'Entwurf verworfen.')
+                }
+              >
+                Verwerfen und neu auslosen
+              </Button>
+              <Button
+                variant="primary"
+                icon="check"
+                disabled={busy}
+                onClick={() => setConfirming(true)}
+              >
+                Aufstellung bestätigen
+              </Button>
+            </>
+          ) : (
+            <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
+              Betriebstag beenden
+            </Button>
+          )
+        }
+      />
+
+      {draft ? (
+        <Notice title="Jetzt real aufstellen">
+          Stelle die Fahrzeuge wie unten gezeigt auf die Anlage. Position 1 steht der Zufahrt am
+          nächsten. Erst nach deiner Bestätigung gilt dieser Zustand als verbindlich. Die
+          Aufstellung bleibt auch nach einem Neuladen erhalten.
+        </Notice>
+      ) : (
+        <Notice>
+          Bestätigter Anlagenzustand (Revision {session.stateRevision}). Aufträge mit
+          Lösungsnachweis folgen in der nächsten Ausbaustufe.
+        </Notice>
+      )}
+
+      {system ? (
+        <SetupView
+          content={session.layout}
+          system={system}
+          vehicles={session.vehicles}
+          traits={session.traits}
+          placements={session.placements}
+          locomotives={session.setup.locomotives}
+          compactedLocationIds={draft ? session.setup.compactedLocationIds : []}
+        />
+      ) : (
+        <Notice tone="warning">Gleissystem „{session.trackSystemId}“ ist nicht verfügbar.</Notice>
+      )}
+
+      {history.status === 'ready' && history.value.length > 0 && (
+        <Panel title="Verlauf">
+          <ol className="history">
+            {history.value.map((entry) => (
+              <li key={entry.id} className="history__item">
+                <span className="history__time">{formatTime(entry.at)}</span> {entry.summary}
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+
+      <Dialog
+        open={confirming}
+        title="Aufstellung bestätigen?"
+        onClose={() => setConfirming(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Noch nicht
+            </Button>
+            <Button
+              variant="primary"
+              icon="check"
+              onClick={() => {
+                setConfirming(false);
+                void run(
+                  () => sessionRepository.confirmSetup(session.id, session.revision),
+                  'Aufstellung bestätigt.',
+                );
+              }}
+            >
+              Ja, steht so auf der Anlage
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Stehen alle {session.placements.length} Fahrzeuge so auf der realen Anlage? Danach gilt
+          dieser Zustand als verbindlicher Ausgangspunkt des Betriebstags.
+        </p>
+      </Dialog>
+
+      <Dialog
+        open={ending}
+        title="Betriebstag beenden?"
+        onClose={() => setEnding(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEnding(false)}>
+              Abbrechen
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setEnding(false);
+                void run(
+                  () => sessionRepository.endSession(session.id, session.revision),
+                  'Betriebstag beendet.',
+                );
+              }}
+            >
+              Beenden
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Der Betriebstag wird abgeschlossen und bleibt im Verlauf erhalten. Die reale Anlage wird
+          nicht verändert.
+        </p>
+      </Dialog>
+    </>
+  );
+}
+
+function PastSessions() {
+  const sessions = useLiveQuery(() => sessionRepository.listSessions(), 'past-sessions');
+  if (sessions.status !== 'ready') return null;
+  const ended = sessions.value.filter((session) => session.status === 'ended');
+  if (ended.length === 0) return null;
+  return (
+    <Panel title="Frühere Betriebstage">
+      <ul className="history">
+        {ended.slice(0, 10).map((session) => (
+          <li key={session.id} className="history__item">
+            <span className="history__time">{formatTime(session.confirmedAt)}</span>{' '}
+            {session.layoutName} · {plural(session.setup.locomotives.length, 'Lok', 'Loks')} ·{' '}
+            {plural(session.placements.length - session.setup.locomotives.length, 'Wagen', 'Wagen')}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

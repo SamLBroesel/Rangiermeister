@@ -7,6 +7,7 @@ import './ui/styles/base.css';
 import './ui/styles/components.css';
 import './ui/styles/pages.css';
 import './ui/styles/app.css';
+import './ui/styles/session.css';
 import { App } from './App';
 import { startPwa } from './app/pwa';
 import { ThemeProvider } from './app/theme';

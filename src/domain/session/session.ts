@@ -1,0 +1,102 @@
+// Betriebstag (Session). Eine Partie friert Anlage, Fahrzeuge und Eigenschaften beim Anlegen ein;
+// spätere Änderungen an den Stammdaten wirken nicht auf sie (docs/Datenmodell.md).
+import type { EntityMeta } from '../entity';
+import type { CouplingType, ImageRef, VehicleKind } from '../fleet/vehicle';
+import type { LayoutContent } from '../track/layout';
+
+export const sessionSchemaVersion = 1;
+
+/** Eingefrorene Fahrzeugdaten; nur Fahrzeuge mit gemessener Länge nehmen teil. */
+export interface SessionVehicle {
+  id: string;
+  kind: VehicleKind;
+  name: string;
+  number: string;
+  operator: string;
+  axles: number | null;
+  lengthMm: number;
+  vehicleType: string;
+  cargo: string;
+  image: ImageRef;
+  coupling: CouplingType;
+  sound: boolean;
+  smoke: boolean;
+  light: boolean;
+}
+
+export interface SessionTrait {
+  id: string;
+  name: string;
+  type: string;
+  originalText: string;
+}
+
+/** Fahrzeug auf einem Stellplatz; offsetMm = Abstand des zufahrtseitigen Fahrzeugendes von der Zufahrt. */
+export interface Placement {
+  vehicleId: string;
+  locationId: string;
+  slotId: string;
+  offsetMm: number;
+}
+
+export interface SessionLocomotive {
+  vehicleId: string;
+  traitId: string;
+}
+
+export interface SetupSettings {
+  locomotiveCount: number;
+  /** Gewünschte Wagenzahl (7 + W10 oder ausdrücklich verringert). */
+  wagonCount: number;
+  /** Würfelergebnis 1–10, null bei direkt gewählter Wagenzahl. */
+  dieRoll: number | null;
+  /** Anteil zweiachsiger Wagen beim Ziehen (Entwurf: 0,6). */
+  twoAxleShare: number;
+}
+
+export interface Setup {
+  seed: number;
+  locomotives: SessionLocomotive[];
+  placements: Placement[];
+  /** Standorte, in denen Lücken unter Erhalt der Reihenfolge geschlossen wurden. */
+  compactedLocationIds: string[];
+}
+
+export type SessionStatus = 'setup' | 'active' | 'ended';
+
+export interface Session extends EntityMeta {
+  status: SessionStatus;
+  /** Phase 2: nur Solo; weitere Modi folgen. */
+  mode: 'solo';
+  layoutId: string;
+  layoutName: string;
+  layoutRevision: number;
+  trackSystemId: string;
+  layout: LayoutContent;
+  vehicles: SessionVehicle[];
+  traits: SessionTrait[];
+  settings: SetupSettings;
+  setup: Setup;
+  /** Bestätigter Anlagenzustand (nach der Aufstellung zunächst gleich setup.placements). */
+  placements: Placement[];
+  /** Zählt bestätigte Zustandsänderungen; 0 = Aufstellung noch nicht bestätigt. */
+  stateRevision: number;
+  confirmedAt: string | null;
+  endedAt: string | null;
+}
+
+export type HistoryAction = 'setupConfirmed' | 'sessionEnded' | 'setupDiscarded';
+
+export interface HistoryEntry {
+  id: string;
+  sessionId: string;
+  sequence: number;
+  action: HistoryAction;
+  stateRevision: number;
+  at: string;
+  summary: string;
+}
+
+export const standardWagonBase = 7;
+export const defaultTwoAxleShare = 0.6;
+export const defaultLocomotiveCount = 3;

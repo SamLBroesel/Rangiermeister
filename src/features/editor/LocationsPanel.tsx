@@ -9,6 +9,8 @@ import {
   unassignPieces,
   updateLocation,
 } from '../../domain/track/locations';
+import type { TrackSystem } from '../../domain/track/catalog';
+import { farEndLabels, locationGeometry } from '../../domain/track/locationGeometry';
 import { locationImages } from '../../ui/assets';
 import { Button, EmptyState } from '../../ui/components';
 
@@ -18,12 +20,14 @@ import { Button, EmptyState } from '../../ui/components';
  */
 export function LocationsPanel({
   content,
+  system,
   selectedIds,
   readOnly,
   onChange,
   onSelect,
 }: {
   content: LayoutContent;
+  system: TrackSystem;
   selectedIds: readonly string[];
   readOnly: boolean;
   onChange: (next: LayoutContent) => void;
@@ -108,6 +112,7 @@ export function LocationsPanel({
                 <p className="small">
                   Gleise: {location.pieceIds.length ? location.pieceIds.join(', ') : 'keine'}
                 </p>
+                <LocationLength content={content} system={system} locationId={location.id} />
                 {!readOnly && (
                   <>
                     <div className="button-row">
@@ -280,5 +285,28 @@ function SlotForm({ onAdd }: { onAdd: (role: SlotRole, offsetMm: number) => void
         Stellplatz
       </Button>
     </form>
+  );
+}
+
+function LocationLength({
+  content,
+  system,
+  locationId,
+}: {
+  content: LayoutContent;
+  system: TrackSystem;
+  locationId: string;
+}) {
+  const location = content.locations.find((entry) => entry.id === locationId);
+  if (!location || location.pieceIds.length === 0) return null;
+  const geometry = locationGeometry(content, system, location);
+  return geometry.status === 'ok' ? (
+    <p className="small">
+      Nutzlänge <strong>{geometry.usableMm} mm</strong> ab Zufahrt · {farEndLabels[geometry.farEnd]}
+    </p>
+  ) : (
+    <p className="small text-warn" role="note">
+      {geometry.message}
+    </p>
   );
 }

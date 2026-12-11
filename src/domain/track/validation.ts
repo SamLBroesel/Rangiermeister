@@ -12,6 +12,7 @@ import {
   portsMatch,
   type WorldPort,
 } from './placement';
+import { locationGeometry } from './locationGeometry';
 import { connectedComponents } from './topology';
 
 export type IssueSeverity = 'error' | 'warning';
@@ -33,7 +34,10 @@ export type IssueCode =
   | 'duplicateLocationName'
   | 'noLocations'
   | 'noLocomotiveSlot'
-  | 'slotUnknownLocation';
+  | 'slotUnknownLocation'
+  | 'locationGeometry'
+  | 'slotOutOfRange'
+  | 'locationNoSlots';
 
 export interface ValidationIssue {
   severity: IssueSeverity;
@@ -216,7 +220,7 @@ export function validateLayout(content: LayoutContent, system: TrackSystem): Val
     );
   }
 
-  validateLocations(content, pieceIds, issues);
+  validateLocations(content, system, pieceIds, issues);
 
   const errorCount = issues.filter((entry) => entry.severity === 'error').length;
   return {
@@ -229,6 +233,7 @@ export function validateLayout(content: LayoutContent, system: TrackSystem): Val
 
 function validateLocations(
   content: LayoutContent,
+  system: TrackSystem,
   pieceIds: Set<string>,
   issues: ValidationIssue[],
 ): void {
@@ -275,6 +280,40 @@ function validateLocations(
       } else {
         owner.set(id, label);
       }
+    }
+  }
+  // Länge und Zufahrt: nur für Standorte ohne die obigen Grundfehler sinnvoll.
+  for (const location of content.locations) {
+    if (location.pieceIds.length === 0 || location.pieceIds.some((id) => !pieceIds.has(id)))
+      continue;
+    const label = location.name.trim() || 'Unbenannter Standort';
+    const geometry = locationGeometry(content, system, location);
+    const slots = content.slots.filter((slot) => slot.locationId === location.id);
+    if (geometry.status === 'invalid') {
+      issues.push(issue('error', 'locationGeometry', geometry.message, geometry.pieceIds));
+    } else {
+      for (const slot of slots) {
+        if (slot.offsetMm >= geometry.usableMm) {
+          issues.push(
+            issue(
+              'error',
+              'slotOutOfRange',
+              `Stellplatz ${slot.index} von „${label}“ liegt bei ${slot.offsetMm} mm, die Nutzlänge ist nur ${geometry.usableMm} mm.`,
+              location.pieceIds,
+            ),
+          );
+        }
+      }
+    }
+    if (slots.length === 0) {
+      issues.push(
+        issue(
+          'warning',
+          'locationNoSlots',
+          `„${label}“ hat noch keine Stellplätze.`,
+          location.pieceIds,
+        ),
+      );
     }
   }
   for (const [name, count] of names) {
