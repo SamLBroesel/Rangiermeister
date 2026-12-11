@@ -4,6 +4,7 @@ import { Dexie, type DexieOptions, type EntityTable, type Transaction } from 'de
 import type { OwnTemplate, Vehicle } from '../domain/fleet/vehicle';
 import type { OrderRecord } from '../domain/session/orderRecord';
 import type { Campaign, Scenario } from '../domain/session/scenario';
+import type { SyncConflict, SyncMetaRecord } from '../sync/syncTypes';
 import type { HistoryEntry, Session } from '../domain/session/session';
 import type { Layout } from '../domain/track/layout';
 import type { StoredAsset } from './assets';
@@ -18,6 +19,8 @@ export type RangiermeisterDatabase = Dexie & {
   orders: EntityTable<OrderRecord, 'id'>;
   scenarios: EntityTable<Scenario, 'id'>;
   campaigns: EntityTable<Campaign, 'id'>;
+  syncMeta: EntityTable<SyncMetaRecord, 'key'>;
+  syncConflicts: EntityTable<SyncConflict, 'key'>;
 };
 
 export const defaultDatabaseName = 'rangiermeister';
@@ -33,8 +36,8 @@ export interface SchemaVersion {
  * v2 (Phase 2): Betriebstage (sessions) und ihre Historie.
  * v3 (Phase 4): gewählte Aufträge (orders).
  * v4 (Phase 6): Szenarien und Kampagnen.
- * Die übrigen Stores aus docs/Datenmodell.md (settings, syncMeta) folgen mit den
- * jeweiligen Phasen als neue Versionen.
+ * v5 (Phase 7): Abgleichstand (syncMeta) und offene Abgleichkonflikte. Einstellungen liegen
+ * weiterhin im localStorage (nur Darstellung), nicht in der Datenbank.
  */
 export const schemaVersions: readonly SchemaVersion[] = [
   {
@@ -64,6 +67,13 @@ export const schemaVersions: readonly SchemaVersion[] = [
     stores: {
       scenarios: 'id, updatedAt',
       campaigns: 'id, updatedAt',
+    },
+  },
+  {
+    version: 5,
+    stores: {
+      syncMeta: 'key',
+      syncConflicts: 'key',
     },
   },
 ];

@@ -142,6 +142,8 @@ export interface HistoryEntry {
   stateRevision: number;
   at: string;
   summary: string;
+  /** Phase 7: beim Abgleich in eine Konfliktkopie verschoben. */
+  deleted?: boolean;
 }
 
 export const standardWagonBase = 7;

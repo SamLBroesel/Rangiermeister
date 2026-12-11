@@ -67,7 +67,8 @@ export class SessionRepository {
     return this.db.history
       .where('[sessionId+sequence]')
       .between([sessionId, 0], [sessionId, Infinity])
-      .toArray();
+      .toArray()
+      .then((entries) => entries.filter((entry) => !entry.deleted));
   }
 
   /**

@@ -3,7 +3,9 @@ import { useTheme } from '../../app/theme';
 import { requestPersistentStorage } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, Icon, Notice, Panel } from '../../ui/components';
+import { BackupPanel } from './BackupPanel';
 import { DropboxPanel } from './DropboxPanel';
+import { SyncPanel } from './SyncPanel';
 
 interface StorageInfo {
   usage: number | null;
@@ -90,15 +92,16 @@ export function SettingsPage() {
               </Button>
             )}
             <Notice>
-              Anlagen, Fuhrpark und Fotos liegen nur auf diesem Gerät. Ohne dauerhaften Speicher
-              kann der Browser sie bei Speichermangel löschen. Export und Import folgen in einer
-              späteren Ausbaustufe.
+              Alle Daten liegen auf diesem Gerät. Ohne dauerhaften Speicher kann der Browser sie bei
+              Speichermangel löschen – exportiere regelmäßig eine Sicherung.
             </Notice>
           </Panel>
+          <BackupPanel />
         </div>
 
         <div className="stack">
           <DropboxPanel />
+          <SyncPanel />
           <Panel title="Über Rangiermeister">
             <dl className="props props--inline">
               <dt>Version</dt>

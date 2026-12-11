@@ -1,7 +1,7 @@
 # Dropbox-Verbindung
 
 Stand: 11.12.2026 · Phase „Einrichtung“: Anmeldung und Verbindungsprüfung. Der Abgleich der Spieldaten
-(Sync-Protokoll, Konfliktbehandlung) folgt in Phase 7 nach docs/Architektur.md.
+(Sync-Protokoll, Konfliktbehandlung) ist in docs/Phase7-Abgleich-Sicherung.md beschrieben.
 
 ## Umfang
 

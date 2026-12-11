@@ -6,11 +6,11 @@ die Entwicklung: `CLAUDE.md`, danach `docs/Anforderungen.md`, `docs/Entwicklungs
 
 ## Stand
 
-Phase 6: Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark, grafischer
+Phase 7 (alle Phasen umgesetzt): Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark, grafischer
 Gleisplaneditor mit Prüfung und Freigabe sowie der Betriebstag: zufälliger Spielaufbau mit Loks,
-Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme sowie Auftragsangebote: Rangiermodell, Solver mit unabhängiger Replay-Prüfung, Generator mit Schwierigkeitsfilter (nur nachgewiesen lösbare Aufträge), Lokeigenschaften als ausführbare Regeln (Entwurf), Auftragsauswahl mit Lokwahl, Varianten und optionaler Musterlösung sowie der vollständige Spielablauf: Abschluss mit Zielprüfung, Zwischenstand, Abbruch, Korrektur, Spielende, Solo und freier Betrieb, Historie sowie abwechselnd und kooperativ, Szenarien/Kampagnen und optionale Betriebsbedingungen. Die
-Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Dropbox-Abgleich, Import/Export und Veröffentlichung folgen in Phase 7. Entscheidungen: `docs/Phase1-Grundlagen.md`,
-`docs/Phase2-Aufstellung.md`, `docs/Phase3-Rangiermodell.md`, `docs/Phase4-Lokeigenschaften.md`, `docs/Phase5-Spielablauf.md`, `docs/Phase6-Modi-Szenarien-Ereignisse.md`, Import: `docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
+Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme sowie Auftragsangebote: Rangiermodell, Solver mit unabhängiger Replay-Prüfung, Generator mit Schwierigkeitsfilter (nur nachgewiesen lösbare Aufträge), Lokeigenschaften als ausführbare Regeln (Entwurf), Auftragsauswahl mit Lokwahl, Varianten und optionaler Musterlösung sowie der vollständige Spielablauf: Abschluss mit Zielprüfung, Zwischenstand, Abbruch, Korrektur, Spielende, Solo und freier Betrieb, Historie sowie abwechselnd und kooperativ, Szenarien/Kampagnen und optionale Betriebsbedingungen, Datensicherung (Export/Import mit Vorschau) und Dropbox-Abgleich mit Konfliktbehandlung; offline nach dem ersten Laden. Die
+Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Entscheidungen: `docs/Phase1-Grundlagen.md`,
+`docs/Phase2-Aufstellung.md`, `docs/Phase3-Rangiermodell.md`, `docs/Phase4-Lokeigenschaften.md`, `docs/Phase5-Spielablauf.md`, `docs/Phase6-Modi-Szenarien-Ereignisse.md`, `docs/Phase7-Abgleich-Sicherung.md`, Import: `docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
 
 Der freigegebene Phase-0-Design-Dummy liegt unverändert in `prototype/` und wird nicht mehr
 veröffentlicht.

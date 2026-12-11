@@ -13,12 +13,14 @@ import { startPwa } from './app/pwa';
 import { ThemeProvider } from './app/theme';
 import { completePendingDropboxLogin } from './sync/dropbox/instance';
 import { captureDropboxRedirect } from './sync/dropbox/redirect';
+import { startAutoSync } from './sync/syncService';
 
 // Rücksprung von der Dropbox-Anmeldung sichern, bevor das Hash-Routing die Adresse verwendet.
 captureDropboxRedirect();
 void completePendingDropboxLogin();
 
 startPwa();
+startAutoSync();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Element #root fehlt in index.html');
