@@ -22,6 +22,11 @@ concurrency:
 
 env:
   APP_DIR: prototype
+  # Öffentlicher Dropbox-App-Key, festgelegt unter Settings → Secrets and variables → Actions,
+  # auf Repository-Ebene (nicht im Environment „github-pages“, das sieht der Build-Job nicht).
+  # Akzeptiert als Variable oder Secret, Name DROPBOX_APP_KEY oder VITE_DROPBOX_APP_KEY.
+  # Einrichtung der Dropbox-App: docs/Dropbox.md.
+  DROPBOX_KEY: ${{ vars.DROPBOX_APP_KEY || vars.VITE_DROPBOX_APP_KEY || secrets.DROPBOX_APP_KEY || secrets.VITE_DROPBOX_APP_KEY }}
 
 jobs:
   build:
@@ -42,12 +47,19 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      - name: Dropbox-App-Key prüfen
+        env:
+          VITE_DROPBOX_APP_KEY: ${{ env.DROPBOX_KEY }}
+        run: |
+          if [ -z "$VITE_DROPBOX_APP_KEY" ]; then
+            echo "::warning title=Dropbox-App-Key fehlt::Weder Variable noch Secret DROPBOX_APP_KEY bzw. VITE_DROPBOX_APP_KEY auf Repository-Ebene gefunden. Der Build läuft ohne Dropbox."
+          else
+            echo "Dropbox-App-Key gefunden (${#VITE_DROPBOX_APP_KEY} Zeichen)."
+          fi
       - run: npm run build
         env:
-          # Öffentlicher Dropbox-App-Key (PKCE, kein Geheimnis). Leer → Abgleich nicht verfügbar.
-          # Festlegen unter Settings → Secrets and variables → Actions → Variables.
-          # Einrichtung der Dropbox-App: docs/Dropbox.md.
-          VITE_DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
+          # Öffentlicher Dropbox-App-Key (PKCE, kein Geheimnis). Leer → Dropbox nicht verfügbar.
+          VITE_DROPBOX_APP_KEY: ${{ env.DROPBOX_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ env.APP_DIR }}/dist

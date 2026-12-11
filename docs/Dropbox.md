@@ -35,7 +35,7 @@ Stand: 11.12.2026 · Phase „Einrichtung“: Anmeldung und Verbindungsprüfung.
    - `http://localhost:5173/` (Entwicklung, `npm run dev`),
    - optional `http://localhost:4173/` (`npm run preview`).
      Die in der App angezeigte „Rücksprungadresse dieser Installation“ muss exakt eingetragen sein.
-4. Den App-Key als Repository-Variable `DROPBOX_APP_KEY` hinterlegen (GitHub → Settings → Secrets and
+4. Den App-Key als Repository-Variable `DROPBOX_APP_KEY` hinterlegen (Reiter „Variables“ auf Repository-Ebene, nicht im Environment `github-pages`; ein Secret oder der Name `VITE_DROPBOX_APP_KEY` werden ebenfalls akzeptiert) (GitHub → Settings → Secrets and
    variables → Actions → Variables). Der Workflow setzt ihn beim Build als `VITE_DROPBOX_APP_KEY` ein.
    Lokal: `.env.local` im Projektstamm mit `VITE_DROPBOX_APP_KEY=…` (gitignored).
 5. Solange die Dropbox-App im Entwicklungsstatus ist, können bis zu 500 Konten sie nutzen.
