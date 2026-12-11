@@ -1,28 +1,45 @@
 // Gewählter Auftrag: Lok wählen (mit Begründung für ungeeignete Loks), positive Eigenschaft der
 // Lok einsetzen (jede Variante neu gelöst und geprüft) und optional die Musterlösung schrittweise
-// aufdecken. Die Ausführung bestätigt der Spieler erst nach dem realen Rangieren.
-import { useMemo, useState } from 'react';
+// aufdecken. Nach dem realen Rangieren erfasst der Spieler den Istzustand: Abschluss (Ziel muss
+// erfüllt sein), Zwischenstand (Lösungen werden neu berechnet) oder Abbruch.
+import { useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../app/navigation';
 import { notify, notifyError } from '../../app/toasts';
 import { newSeed } from '../../domain/random';
-import { orderNumberLabel, type OrderRecord } from '../../domain/session/orderRecord';
+import { placementsFromState, solutionEndState } from '../../domain/session/gameState';
+import {
+  currentSolutions,
+  orderNumberLabel,
+  type OrderRecord,
+} from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
 import { describeSolution } from '../../domain/shunting/describe';
 import { buildNetwork } from '../../domain/shunting/network';
-import { difficultyLabels, orderFamilyLabels, type OrderOffer } from '../../domain/shunting/order';
+import {
+  difficultyLabels,
+  orderFamilyLabels,
+  type OrderOffer,
+  type OrderSolution,
+} from '../../domain/shunting/order';
 import { createModel, stateFromPlacements } from '../../domain/shunting/state';
 import { traitEnvironment, traitRule, type TraitOption } from '../../domain/traits/traitRules';
 import { plural } from '../../domain/text';
 import { slotLabels } from '../../generator/variants';
 import { findTrackSystem } from '../../library/trackSystems';
-import { orderRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
+import {
+  gameRepository,
+  orderRepository,
+  sessionRepository,
+  useLiveQuery,
+} from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel, Tag } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
+import { StateEditor } from '../session/StateEditor';
 import { OrderCard } from './OrderCard';
 import { contextRequest, vehicleLabel } from './orderRequest';
-import { useVariantSearch } from './useOrderGeneration';
+import { useReevaluation, useVariantSearch } from './useOrderGeneration';
 
 export function ActiveOrderPage() {
   const current = useLiveQuery(() => sessionRepository.currentSession(), 'current-session');
@@ -79,7 +96,11 @@ function OrderView({
 }) {
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [capture, setCapture] = useState<'complete' | 'record' | 'abort' | null>(null);
   const offer = order.offer;
+  const system = findTrackSystem(session.trackSystemId);
+  const solutions = currentSolutions(order, session.stateRevision);
+  const chosen = order.locoId && solutions ? solutions[order.locoId] : undefined;
   const label = (id: string) => vehicleLabel(session, id);
 
   const run = async (action: () => Promise<unknown>, message?: string) => {
@@ -125,20 +146,97 @@ function OrderView({
         />
       </div>
 
-      <LocoChoice session={session} order={order} busy={busy} run={run} />
-      {order.locoId && (
+      {!solutions && <Recompute session={session} order={order} orders={orders} />}
+      <LocoChoice session={session} order={order} solutions={solutions} busy={busy} run={run} />
+      {order.locoId && solutions && (
         <TraitPanel session={session} order={order} orders={orders} busy={busy} run={run} />
       )}
-      <SampleSolution session={session} order={order} run={run} />
+      <SampleSolution session={session} order={order} solution={chosen} run={run} />
 
-      <Notice>
-        Rangiere jetzt auf der realen Anlage. Zwischenbewegungen sind frei, soweit Lok und
-        Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden.{' '}
-        {order.locoId
-          ? `Gewählte Lok: ${label(order.locoId)}.`
-          : 'Wähle zuerst eine geeignete Lok.'}{' '}
-        Die Bestätigung der Ausführung folgt in der nächsten Ausbaustufe.
-      </Notice>
+      {capture && system ? (
+        <StateEditor
+          key={capture}
+          session={session}
+          system={system}
+          initial={
+            capture === 'complete' ? expectedEnd(session, system, chosen) : session.placements
+          }
+          title={
+            capture === 'complete'
+              ? 'Ausführung bestätigen'
+              : capture === 'record'
+                ? 'Zwischenstand erfassen'
+                : 'Auftrag abbrechen'
+          }
+          intro={
+            capture === 'complete'
+              ? 'Vorbelegt ist der Endzustand der Musterlösung. Passe ihn an, falls du anders rangiert hast; bestätige nur, was real auf der Anlage steht.'
+              : capture === 'record'
+                ? 'Erfasse, wie die Fahrzeuge jetzt real stehen. Die Musterlösung wird anschließend aus diesem Zustand neu berechnet.'
+                : 'Erfasse den Istzustand. Er wird verbindlich; die reale Anlage wird nicht zurückgesetzt.'
+          }
+          confirmLabel={
+            capture === 'complete'
+              ? 'Auftrag erledigt'
+              : capture === 'record'
+                ? 'Zwischenstand speichern'
+                : 'Abbrechen und Istzustand übernehmen'
+          }
+          {...(capture === 'complete' ? { goal: chosen?.goal ?? offer.goal } : {})}
+          busy={busy}
+          onCancel={() => setCapture(null)}
+          onConfirm={(placements) => {
+            const expected = { sessionRevision: session.revision, orderRevision: order.revision };
+            if (capture === 'record') {
+              void run(async () => {
+                await gameRepository.recordState(session.id, session.revision, placements, system);
+                setCapture(null);
+              }, 'Zwischenstand gespeichert.');
+              return;
+            }
+            void run(
+              async () => {
+                if (capture === 'complete') {
+                  await gameRepository.completeOrder(order.id, expected, placements, system);
+                } else {
+                  await gameRepository.abortOrder(order.id, expected, placements, system);
+                }
+                navigate({ name: 'orders' });
+              },
+              capture === 'complete'
+                ? `${orderNumberLabel(order.number)} erledigt.`
+                : `${orderNumberLabel(order.number)} abgebrochen.`,
+            );
+          }}
+        />
+      ) : (
+        <Panel title="Ausführung">
+          <p>
+            Rangiere jetzt auf der realen Anlage. Zwischenbewegungen sind frei, soweit Lok und
+            Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden.{' '}
+            {order.locoId
+              ? `Gewählte Lok: ${label(order.locoId)}.`
+              : 'Wähle zuerst eine geeignete Lok.'}{' '}
+            Bestätige den Auftrag erst, wenn er real ausgeführt ist.
+          </p>
+          <div className="button-row">
+            <Button
+              variant="primary"
+              icon="check"
+              disabled={busy || !order.locoId || !system}
+              onClick={() => setCapture('complete')}
+            >
+              Auftrag ausgeführt
+            </Button>
+            <Button disabled={busy || !system} onClick={() => setCapture('record')}>
+              Zwischenstand erfassen
+            </Button>
+            <Button variant="ghost" disabled={busy || !system} onClick={() => setCapture('abort')}>
+              Auftrag abbrechen
+            </Button>
+          </div>
+        </Panel>
+      )}
 
       <Dialog
         open={discarding}
@@ -181,23 +279,30 @@ type Run = (action: () => Promise<unknown>, message?: string) => Promise<void>;
 function LocoChoice({
   session,
   order,
+  solutions,
   busy,
   run,
 }: {
   session: Session;
   order: OrderRecord;
+  solutions: Record<string, OrderSolution> | null;
   busy: boolean;
   run: Run;
 }) {
   const offer = order.offer;
+  const resolved = solutions !== null && solutions !== offer.solutions;
   return (
     <Panel title="Lok wählen">
       <div className="loco-choice" role="radiogroup" aria-label="Lok für diesen Auftrag">
         {session.setup.locomotives.map((entry) => {
           const vehicle = session.vehicles.find((v) => v.id === entry.vehicleId);
           const trait = session.traits.find((t) => t.id === entry.traitId);
-          const solution = offer.solutions[entry.vehicleId];
-          const reason = offer.ineligible.find((i) => i.locoId === entry.vehicleId)?.reason;
+          const solution = solutions?.[entry.vehicleId];
+          const reason = !solutions
+            ? 'Musterlösung wird neu berechnet.'
+            : resolved
+              ? 'Aus dem aktuellen Zustand mit dieser Lok nicht lösbar.'
+              : offer.ineligible.find((i) => i.locoId === entry.vehicleId)?.reason;
           const selected = order.locoId === entry.vehicleId;
           return (
             <button
@@ -369,14 +474,15 @@ function TraitPanel({
 function SampleSolution({
   session,
   order,
+  solution,
   run,
 }: {
   session: Session;
   order: OrderRecord;
+  solution: OrderSolution | undefined;
   run: Run;
 }) {
   const system = findTrackSystem(session.trackSystemId);
-  const solution = order.locoId ? order.offer.solutions[order.locoId] : undefined;
   const steps = useMemo(() => {
     if (!system || !solution) return [];
     const network = buildNetwork(session.layout, system);
@@ -428,5 +534,80 @@ function SampleSolution({
         </>
       )}
     </Panel>
+  );
+}
+
+/** Vorbelegung beim Abschluss: Endzustand der Musterlösung, sonst der aktuelle Zustand. */
+function expectedEnd(
+  session: Session,
+  system: NonNullable<ReturnType<typeof findTrackSystem>>,
+  solution: OrderSolution | undefined,
+) {
+  if (!solution) return session.placements;
+  const model = createModel(buildNetwork(session.layout, system), session.vehicles);
+  const end = solutionEndState(
+    model,
+    stateFromPlacements(model, session.placements),
+    solution.moves,
+  );
+  return end ? placementsFromState(model, end) : session.placements;
+}
+
+/** Nach einem Zwischenstand: Auftrag mit unverändertem Ziel aus dem neuen Zustand neu lösen. */
+function Recompute({
+  session,
+  order,
+  orders,
+}: {
+  session: Session;
+  order: OrderRecord;
+  orders: readonly OrderRecord[];
+}) {
+  const { state, run } = useReevaluation();
+  const requestId = `${order.id}-r${session.stateRevision}`;
+  useEffect(() => {
+    run({
+      ...contextRequest(session, orders, newSeed()),
+      kind: 'reevaluate',
+      offer: order.offer,
+      id: requestId,
+    });
+    // Nur je Zustandsrevision einmal rechnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
+  const result = state.status === 'done' && state.requestId === requestId ? state.result : null;
+  useEffect(() => {
+    if (result?.status !== 'solved') return;
+    gameRepository
+      .storeSolutions(
+        order.id,
+        { sessionRevision: session.revision, orderRevision: order.revision },
+        session.stateRevision,
+        result.offer.solutions,
+      )
+      .catch(notifyError);
+  }, [result, order.id, order.revision, session.revision, session.stateRevision]);
+
+  if (state.status === 'failed') return <Notice tone="warning">{state.message}</Notice>;
+  if (!result || result.status === 'solved') {
+    return (
+      <Notice title="Zustand geändert">
+        <span aria-live="polite">
+          Die Musterlösung wird aus dem erfassten Zustand neu berechnet …
+        </span>
+      </Notice>
+    );
+  }
+  if (result.status === 'satisfied') {
+    return (
+      <Notice tone="success" title="Ziel bereits erreicht">
+        Der erfasste Zustand erfüllt den Auftrag. Bestätige die Ausführung.
+      </Notice>
+    );
+  }
+  return (
+    <Notice tone="warning" title="Keine geprüfte Lösung aus diesem Zustand">
+      {result.message} Korrigiere den Zustand oder brich den Auftrag ab.
+    </Notice>
   );
 }

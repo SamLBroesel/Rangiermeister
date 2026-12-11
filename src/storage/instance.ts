@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { openDatabase } from './db';
 import { Repository } from './repository';
 import { SessionRepository } from './sessions';
+import { GameRepository } from './game';
 import { OrderRepository } from './orders';
 
 const db = openDatabase();
@@ -58,3 +59,4 @@ export function useLiveQuery<T>(query: () => Promise<T>, key: string): LiveResul
 
 export const sessionRepository = new SessionRepository(repository.db);
 export const orderRepository = new OrderRepository(repository.db);
+export const gameRepository = new GameRepository(repository.db);

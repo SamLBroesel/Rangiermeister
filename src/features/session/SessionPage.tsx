@@ -4,7 +4,15 @@ import { notify, notifyError } from '../../app/toasts';
 import type { Session } from '../../domain/session/session';
 import { plural } from '../../domain/text';
 import { findTrackSystem } from '../../library/trackSystems';
-import { sessionRepository, useLiveQuery } from '../../storage/instance';
+import {
+  gameRepository,
+  orderRepository,
+  sessionRepository,
+  useLiveQuery,
+} from '../../storage/instance';
+import { useNow } from '../../ui/useNow';
+import { endConditionLabel, endStatus, gameModeLabels } from '../../domain/session/gameState';
+import { StateEditor } from './StateEditor';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
 import { SetupView } from './SetupView';
@@ -54,6 +62,17 @@ function OpenSession({ session }: { session: Session }) {
     () => sessionRepository.listHistory(session.id),
     `history-${session.id}-${session.revision}`,
   );
+  const orders = useLiveQuery(
+    () => orderRepository.listOrders(session.id),
+    `orders-${session.id}-${session.revision}`,
+  );
+  const [correcting, setCorrecting] = useState(false);
+  const now = useNow();
+  const orderList = orders.status === 'ready' ? orders.value : [];
+  const openOrder = orderList.find((order) => order.status === 'selected');
+  const completedCount = orderList.filter((order) => order.status === 'completed').length;
+  const end = endStatus(session.settings.endCondition, completedCount, session.confirmedAt, now);
+  const free = session.mode === 'free';
   const draft = session.status === 'setup';
   const wagons = session.placements.length - session.setup.locomotives.length;
 
@@ -79,6 +98,9 @@ function OpenSession({ session }: { session: Session }) {
             {plural(session.setup.locomotives.length, 'Lok', 'Loks')} ·{' '}
             {plural(wagons, 'Wagen', 'Wagen')}
             {session.settings.dieRoll !== null && ` · W10: ${session.settings.dieRoll}`}
+            {' · '}
+            {gameModeLabels[session.mode]} · {endConditionLabel(session.settings.endCondition)}
+            {end.progress && ` (${end.progress})`}
             {session.settings.wagonCount !== (session.settings.dieRoll ?? 0) + 7 &&
               session.settings.dieRoll !== null &&
               ' (ausdrücklich verringert)'}{' '}
@@ -119,9 +141,26 @@ function OpenSession({ session }: { session: Session }) {
               <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
                 Betriebstag beenden
               </Button>
-              <Button variant="primary" icon="order" onClick={() => navigate({ name: 'orders' })}>
-                Aufträge anzeigen
+              <Button disabled={busy || correcting} onClick={() => setCorrecting(true)}>
+                {free ? 'Zustand erfassen' : 'Zustand korrigieren'}
               </Button>
+              {openOrder ? (
+                <Button
+                  variant="primary"
+                  icon="order"
+                  onClick={() => navigate({ name: 'activeOrder' })}
+                >
+                  Zum gewählten Auftrag
+                </Button>
+              ) : (
+                <Button
+                  variant={free ? 'secondary' : 'primary'}
+                  icon="order"
+                  onClick={() => navigate({ name: 'orders' })}
+                >
+                  {free ? 'Optional: Aufträge' : 'Aufträge anzeigen'}
+                </Button>
+              )}
             </>
           )
         }
@@ -135,9 +174,44 @@ function OpenSession({ session }: { session: Session }) {
         </Notice>
       ) : (
         <Notice>
-          Bestätigter Anlagenzustand (Revision {session.stateRevision}). Aus diesem Zustand erzeugt
-          die App Auftragsangebote mit nachgewiesener Lösung.
+          Bestätigter Anlagenzustand (Revision {session.stateRevision}).{' '}
+          {free
+            ? 'Freier Betrieb: Rangiere ohne Pflichtaufträge und erfasse den Zustand bei Bedarf.'
+            : 'Aus diesem Zustand erzeugt die App Auftragsangebote mit nachgewiesener Lösung.'}
         </Notice>
+      )}
+      {!draft && end.reached && (
+        <Notice tone="success" title="Spielende erreicht">
+          {end.progress}.{' '}
+          {openOrder
+            ? 'Schließe den laufenden Auftrag ab oder brich ihn ab, dann beende den Betriebstag.'
+            : 'Du kannst den Betriebstag jetzt beenden.'}
+        </Notice>
+      )}
+
+      {correcting && system && (
+        <StateEditor
+          session={session}
+          system={system}
+          initial={session.placements}
+          title={
+            openOrder ? 'Zwischenstand erfassen' : free ? 'Zustand erfassen' : 'Zustand korrigieren'
+          }
+          intro={
+            openOrder
+              ? 'Ein Auftrag ist offen: Der erfasste Zustand gilt als Zwischenstand, die Musterlösung wird neu berechnet.'
+              : 'Erfasse, wie die Fahrzeuge real stehen. Bisherige Angebote und Lösungen werden damit ungültig.'
+          }
+          confirmLabel="Zustand speichern"
+          busy={busy}
+          onCancel={() => setCorrecting(false)}
+          onConfirm={(placements) =>
+            void run(async () => {
+              await gameRepository.recordState(session.id, session.revision, placements, system);
+              setCorrecting(false);
+            }, 'Zustand gespeichert.')
+          }
+        />
       )}
 
       {system ? (
@@ -210,6 +284,7 @@ function OpenSession({ session }: { session: Session }) {
             </Button>
             <Button
               variant="danger"
+              disabled={Boolean(openOrder)}
               onClick={() => {
                 setEnding(false);
                 void run(
@@ -223,10 +298,17 @@ function OpenSession({ session }: { session: Session }) {
           </>
         }
       >
-        <p>
-          Der Betriebstag wird abgeschlossen und bleibt im Verlauf erhalten. Die reale Anlage wird
-          nicht verändert.
-        </p>
+        {openOrder ? (
+          <p>
+            Ein Auftrag ist noch offen. Schließe ihn ab oder brich ihn ab und erfasse den
+            Istzustand, bevor du den Betriebstag beendest.
+          </p>
+        ) : (
+          <p>
+            Der Betriebstag wird abgeschlossen und bleibt in der Historie erhalten. Die reale Anlage
+            wird nicht verändert.
+          </p>
+        )}
       </Dialog>
     </>
   );

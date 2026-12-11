@@ -47,7 +47,7 @@ function strayVehicles(model: ShuntingModel, state: ShuntingState): number {
   return count;
 }
 
-function conditionMismatch(
+export function conditionMismatch(
   model: ShuntingModel,
   state: ShuntingState,
   condition: GoalCondition,

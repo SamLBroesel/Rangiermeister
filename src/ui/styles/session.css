@@ -695,3 +695,95 @@
 .trait-rules__item .small {
   flex-basis: 100%;
 }
+
+/* ---------- Zustand erfassen (Phase 5) ---------- */
+.state-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.state-editor__location {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.state-editor__location.is-over {
+  border-color: var(--color-danger, #a33);
+}
+
+.state-editor__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.state-editor__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.state-editor__item {
+  display: grid;
+  grid-template-columns: 1.6rem 56px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.state-editor__position {
+  font-weight: 700;
+  text-align: center;
+}
+
+.state-editor__image {
+  width: 56px;
+  height: 32px;
+}
+
+.state-editor__controls {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.state-editor__select {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* ---------- Historie (Phase 5) ---------- */
+.history-table {
+  width: 100%;
+  margin: var(--space-3) 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.history-table th,
+.history-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.history-details summary {
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}

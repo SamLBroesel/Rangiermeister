@@ -8,6 +8,7 @@ const tiles: { route: Route; title: string; image: string }[] = [
   { route: { name: 'layouts' }, title: 'Anlagen', image: 'icons/standort.webp' },
   { route: { name: 'fleet', kind: 'locomotive' }, title: 'Lokomotiven', image: 'icons/lok.webp' },
   { route: { name: 'fleet', kind: 'wagon' }, title: 'Güterwagen', image: 'icons/wagen.webp' },
+  { route: { name: 'history' }, title: 'Historie', image: 'icons/ereignis.webp' },
   { route: { name: 'settings' }, title: 'Einstellungen', image: 'icons/plakette.webp' },
 ];
 
@@ -33,6 +34,7 @@ export function HomePage() {
       : 'Gleispläne verwalten',
     Lokomotiven: value ? `${value.locomotives} im Fuhrpark` : 'Eigene Loks',
     Güterwagen: value ? `${value.wagons} im Fuhrpark` : 'Eigene Wagen',
+    Historie: 'Betriebstage, Aufträge, Ereignisse',
     Einstellungen: 'Darstellung, Dropbox, Speicher',
   };
 

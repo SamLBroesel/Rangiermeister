@@ -85,6 +85,11 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   await page.goto('./');
   await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
   await page.getByRole('button', { name: 'Weiter' }).click();
+  // Spielende nach einem erledigten Auftrag.
+  await page.getByRole('radio', { name: 'Nach Aufträgen' }).click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' }).click();
+  }
   await page.getByLabel('Echter Würfel').fill('1');
   await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
   await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
@@ -151,4 +156,35 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
   await expect(page.getByRole('heading', { name: 'Auftragsangebote' })).toBeVisible();
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
+
+  // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung bestätigen.
+  await cards.first().getByRole('button', { name: 'Diesen Auftrag übernehmen' }).click();
+  await expect(page.getByText('Auftrag 002').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
+  await page.getByRole('button', { name: 'Zwischenstand speichern' }).click();
+  await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet', {
+    timeout: 60_000,
+  });
+  await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
+  await expect(page.getByText('Auftragsziel erfüllt')).toBeVisible();
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/complete-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+  const axe2 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe2.violations.map((violation) => violation.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Auftrag erledigt' }).click();
+
+  // Spielende erreicht: keine neuen Angebote, Betriebstag beenden, Historie.
+  await expect(page.getByRole('heading', { name: 'Spielende erreicht' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zum Betriebstag' }).click();
+  await page.getByRole('button', { name: 'Betriebstag beenden' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Beenden' }).click();
+  await page.goto('./#/historie');
+  await expect(page.getByRole('heading', { name: 'Historie' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'erledigt' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'verworfen' })).toBeVisible();
+  const axe3 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe3.violations.map((violation) => violation.id)).toEqual([]);
 });

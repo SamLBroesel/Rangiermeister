@@ -1,6 +1,6 @@
 // Nachrichtenformat zwischen Oberfläche und Auftrags-Worker (nur strukturiert klonbare Daten).
 import type { Placement, SessionLocomotive, SessionVehicle } from '../domain/session/session';
-import type { Difficulty, OrderOffer } from '../domain/shunting/order';
+import type { Difficulty, OrderDerivation, OrderOffer } from '../domain/shunting/order';
 import type { TraitOption } from '../domain/traits/traitRules';
 import type { LayoutContent } from '../domain/track/layout';
 
@@ -30,4 +30,11 @@ export interface VariantsRequest extends OrderContextRequest {
   slot?: number;
 }
 
-export type OrderRequest = OffersRequest | VariantsRequest;
+export interface ReevaluateWorkerRequest extends OrderContextRequest {
+  kind: 'reevaluate';
+  offer: OrderOffer;
+  id: string;
+  derivedFrom?: OrderDerivation;
+}
+
+export type OrderRequest = OffersRequest | VariantsRequest | ReevaluateWorkerRequest;

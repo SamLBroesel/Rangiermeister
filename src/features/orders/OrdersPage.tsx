@@ -10,10 +10,12 @@ import type { OrderResult } from '../../generator/orders';
 import { notify, notifyError } from '../../app/toasts';
 import { orderRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Button, EmptyState, Notice, Panel, Segmented, Stepper } from '../../ui/components';
+import { Button, EmptyState, Notice, Panel, Segmented, Stepper, Tag } from '../../ui/components';
 import { OrderCard } from './OrderCard';
-import { contextRequest } from './orderRequest';
-import { useOrderGeneration } from './useOrderGeneration';
+import { contextRequest, vehicleLabel } from './orderRequest';
+import { useOrderGeneration, useReevaluation } from './useOrderGeneration';
+import { useNow } from '../../ui/useNow';
+import { endConditionLabel, endStatus } from '../../domain/session/gameState';
 
 type Filter = 'all' | Difficulty;
 
@@ -61,12 +63,146 @@ function SessionOrders({ session }: { session: Session }) {
   if (orders.status !== 'ready') return <p className="muted">Lädt …</p>;
   const open = orders.value.find((order) => order.status === 'selected');
   if (open) return <OpenOrder session={session} order={open} />;
+  return <OffersOrEnd session={session} orders={orders.value} />;
+}
+
+function OffersOrEnd({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
+  const now = useNow();
+  const completed = orders.filter((order) => order.status === 'completed').length;
+  const end = endStatus(session.settings.endCondition, completed, session.confirmedAt, now);
+  if (end.reached) {
+    return (
+      <>
+        <PageHeader kicker="Auftragsübersicht" title="Spielende erreicht" />
+        <EmptyState
+          title={endConditionLabel(session.settings.endCondition)}
+          action={
+            <Button variant="primary" onClick={() => navigate({ name: 'session' })}>
+              Zum Betriebstag
+            </Button>
+          }
+        >
+          {end.progress}. Es werden keine neuen Aufträge mehr angeboten; beende den Betriebstag auf
+          der Betriebstagsseite.
+        </EmptyState>
+      </>
+    );
+  }
   return (
-    <Offers
-      key={`${session.id}-${session.stateRevision}-${orders.value.length}`}
-      session={session}
-      orders={orders.value}
-    />
+    <>
+      <Offers
+        key={`${session.id}-${session.stateRevision}-${orders.length}`}
+        session={session}
+        orders={orders}
+        progress={end.progress}
+      />
+      <PlanB session={session} orders={orders} />
+    </>
+  );
+}
+
+/** Plan B: einmal je Betriebstag einen erledigten Auftrag erneut wählen (neu gelöst und geprüft). */
+function PlanB({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
+  const owner = session.setup.locomotives.find((entry) => entry.traitId === 'trait-06');
+  const used = orders.some((order) => order.traitUses.some((use) => use.traitId === 'trait-06'));
+  const completed = orders.filter((order) => order.status === 'completed');
+  const { state, run, reset } = useReevaluation();
+  const [selecting, setSelecting] = useState(false);
+  if (!owner || completed.length === 0) return null;
+  const name = vehicleLabel(session, owner.vehicleId);
+  const result = state.status === 'done' ? state.result : null;
+  return (
+    <Panel title="Plan B">
+      {used ? (
+        <p className="small muted">Plan B wurde in diesem Betriebstag bereits eingesetzt.</p>
+      ) : (
+        <>
+          <p className="small">
+            {name} darf einmal je Betriebstag einen erledigten Auftrag erneut wählen, wenn er im
+            aktuellen Zustand nicht erfüllt und lösbar ist <Tag>Regel-Entwurf</Tag>
+          </p>
+          <ul className="variant-list">
+            {completed.map((order) => (
+              <li key={order.id} className="variant-list__item">
+                <span>
+                  {orderNumberLabel(order.number)}: {order.offer.text}
+                </span>
+                <Button
+                  size="small"
+                  disabled={state.status === 'running'}
+                  onClick={() =>
+                    run({
+                      ...contextRequest(session, orders, newSeed()),
+                      kind: 'reevaluate',
+                      offer: order.offer,
+                      id: crypto.randomUUID(),
+                      derivedFrom: {
+                        fromOfferId: order.offer.id,
+                        traitId: 'trait-06',
+                        option: 'repeatOrder',
+                      },
+                    })
+                  }
+                >
+                  Erneut prüfen
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {state.status === 'running' && (
+        <p aria-live="polite">Auftrag wird neu gelöst und geprüft …</p>
+      )}
+      {state.status === 'failed' && <Notice tone="warning">{state.message}</Notice>}
+      {result?.status === 'satisfied' && (
+        <Notice>Das Ziel dieses Auftrags ist im aktuellen Zustand bereits erfüllt.</Notice>
+      )}
+      {(result?.status === 'none' || result?.status === 'invalid') && (
+        <Notice tone="warning">{result.message}</Notice>
+      )}
+      {result?.status === 'solved' &&
+        (result.offer.eligibleLocoIds.includes(owner.vehicleId) ? (
+          <div className="order-grid">
+            <OrderCard
+              offer={result.offer}
+              number={orders.length + 1}
+              content={session.layout}
+              vehicles={session.vehicles}
+              footer={
+                <Button
+                  variant="primary"
+                  icon="check"
+                  disabled={selecting}
+                  onClick={() => {
+                    setSelecting(true);
+                    orderRepository
+                      .selectOrder(session.id, result.offer, {
+                        traitId: 'trait-06',
+                        locoId: owner.vehicleId,
+                      })
+                      .then(() => {
+                        reset();
+                        notify('Plan B eingesetzt.');
+                        navigate({ name: 'activeOrder' });
+                      })
+                      .catch((error: unknown) => {
+                        notifyError(error);
+                        setSelecting(false);
+                      });
+                  }}
+                >
+                  Mit Plan B übernehmen
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <Notice tone="warning">
+            Der Auftrag ist aus dem aktuellen Zustand mit {name} nicht lösbar.
+          </Notice>
+        ))}
+    </Panel>
   );
 }
 
@@ -100,7 +236,15 @@ function OpenOrder({ session, order }: { session: Session; order: OrderRecord })
   );
 }
 
-function Offers({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
+function Offers({
+  session,
+  orders,
+  progress,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+  progress: string | null;
+}) {
   const cacheKey = `${session.id}-${session.stateRevision}`;
   const cached = cache.get(cacheKey);
   const [settings, setSettings] = useState<OfferSettings>(
@@ -143,7 +287,7 @@ function Offers({ session, orders }: { session: Session; orders: readonly OrderR
   return (
     <>
       <PageHeader
-        kicker={`Betriebstag · Zustand Revision ${session.stateRevision}`}
+        kicker={`Betriebstag · Zustand Revision ${session.stateRevision}${progress ? ` · ${progress}` : ''}`}
         title="Auftragsangebote"
         description="Jedes Angebot hat eine im digitalen Modell gefundene und unabhängig nachgespielte Lösung. Ungeprüfte Aufgaben werden nie angeboten."
       />

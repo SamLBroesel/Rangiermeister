@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Session } from '../src/domain/session/session';
+import { currentSolutions } from '../src/domain/session/orderRecord';
+import type { Placement, Session } from '../src/domain/session/session';
 import type { OrderOffer } from '../src/domain/shunting/order';
 import { generateSetup } from '../src/generator/setup';
 import { openDatabase, type RangiermeisterDatabase } from '../src/storage/db';
+import { GameRepository } from '../src/storage/game';
 import { OrderRepository } from '../src/storage/orders';
 import { ConcurrentEditError, Repository } from '../src/storage/repository';
 import { SessionError, SessionRepository } from '../src/storage/sessions';
@@ -131,7 +133,11 @@ describe('Auftragsauswahl', () => {
 
   it('wählt nur geeignete Loks und prüft Revisionen', async () => {
     const session = await activeSession();
-    const order = await orders.selectOrder(session.id, offer('a', { eligibleLocoIds: ['lok-1'] }));
+    const single = offer('a');
+    const order = await orders.selectOrder(
+      session.id,
+      offer('a', { eligibleLocoIds: ['lok-1'], solutions: { 'lok-1': single.solution } }),
+    );
     expect(order.locoId).toBe('lok-1');
     await expect(orders.chooseLoco(order.id, order.revision, 'lok-2')).rejects.toBeInstanceOf(
       SessionError,
@@ -208,5 +214,203 @@ describe('Auftragsauswahl', () => {
     await expect(orders.chooseLoco(order.id, discarded.revision, 'lok-1')).rejects.toThrow(
       /nicht mehr offen/,
     );
+  });
+});
+
+describe('Spielablauf', () => {
+  let game: GameRepository;
+  beforeEach(() => {
+    game = new GameRepository(db, clock);
+  });
+
+  function wagonsOf(session: Session): string[] {
+    return session.placements
+      .map((placement) => placement.vehicleId)
+      .filter((id) => id.startsWith('w-'));
+  }
+
+  /** Alle Wagen in Gleis B (Folge ab Zufahrt), beide Loks in Gleis A. */
+  function captured(session: Session, wagonOrder: string[]): Placement[] {
+    let offset = 0;
+    const wagons = wagonOrder.map((vehicleId) => {
+      const placement = { vehicleId, locationId: 'LB', slotId: '', offsetMm: offset };
+      offset += 100;
+      return placement;
+    });
+    return [
+      ...wagons,
+      { vehicleId: 'lok-1', locationId: 'LA', slotId: '', offsetMm: 0 },
+      { vehicleId: 'lok-2', locationId: 'LA', slotId: '', offsetMm: 110 },
+    ].filter((p) => session.vehicles.some((v) => v.id === p.vehicleId));
+  }
+
+  function goalOffer(id: string, wagon: string, overrides: Partial<OrderOffer> = {}): OrderOffer {
+    const goal = { conditions: [{ kind: 'front' as const, locationId: 'LB', wagonIds: [wagon] }] };
+    const solution = { locoId: 'lok-1', moves: [], optimal: true, goal };
+    return offer(id, {
+      goal,
+      wagonIds: [wagon],
+      solutions: { 'lok-1': solution, 'lok-2': { ...solution, locoId: 'lok-2' } },
+      solution,
+      ...overrides,
+    });
+  }
+
+  it('schließt nur ab, wenn der erfasste Zustand das Ziel erfüllt', async () => {
+    const session = await activeSession();
+    const [first, ...rest] = wagonsOf(session);
+    if (!first) throw new Error();
+    let order = await orders.selectOrder(session.id, goalOffer('a', first));
+    const wrong = captured(session, [...rest, first]);
+    await expect(
+      game.completeOrder(order.id, { sessionRevision: session.revision }, wrong, system),
+    ).rejects.toThrow(/Wähle zuerst die Lok/);
+    order = await orders.chooseLoco(order.id, order.revision, 'lok-1');
+    await expect(
+      game.completeOrder(order.id, { sessionRevision: session.revision }, wrong, system),
+    ).rejects.toThrow(/nicht erfüllt/);
+    const right = captured(session, [first, ...rest]);
+    const next = await game.completeOrder(
+      order.id,
+      { sessionRevision: session.revision, orderRevision: order.revision },
+      right,
+      system,
+    );
+    expect(next.stateRevision).toBe(2);
+    expect(next.placements).toEqual(right);
+    expect((await orders.getOrder(order.id))?.status).toBe('completed');
+    expect(await orders.completedLocoIds(session.id)).toEqual(['lok-1']);
+    expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('orderCompleted');
+  });
+
+  it('prüft erfasste Zustände: vollständig, keine Doppelungen, keine Überbelegung', async () => {
+    const session = await activeSession();
+    const wagons = wagonsOf(session);
+    const full = captured(session, wagons);
+    await expect(
+      game.recordState(session.id, session.revision, full.slice(1), system),
+    ).rejects.toThrow(/fehlt/);
+    const crowded = full.map((p) => ({ ...p, locationId: 'LL' }));
+    await expect(game.recordState(session.id, session.revision, crowded, system)).rejects.toThrow(
+      /überbelegt/,
+    );
+    const saved = await game.recordState(session.id, session.revision, full, system);
+    expect(saved.stateRevision).toBe(2);
+    expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('stateCorrected');
+  });
+
+  it('Zwischenstand macht Lösungen ungültig, neu berechnete gelten für die Lokwahl', async () => {
+    const session = await activeSession();
+    const [first, ...rest] = wagonsOf(session);
+    if (!first) throw new Error();
+    const order = await orders.selectOrder(session.id, goalOffer('a', first));
+    expect(currentSolutions(order, 1)).not.toBeNull();
+    const moved = await game.recordState(
+      session.id,
+      session.revision,
+      captured(session, [...rest, first]),
+      system,
+    );
+    expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('stateRecorded');
+    const stale = await orders.getOrder(order.id);
+    if (!stale) throw new Error();
+    expect(currentSolutions(stale, moved.stateRevision)).toBeNull();
+    const only = { locoId: 'lok-2', moves: [], optimal: true, goal: order.offer.goal };
+    await game.storeSolutions(
+      order.id,
+      { sessionRevision: moved.revision, orderRevision: stale.revision },
+      moved.stateRevision,
+      { 'lok-2': only },
+    );
+    const fresh = await orders.getOrder(order.id);
+    if (!fresh) throw new Error();
+    expect(currentSolutions(fresh, moved.stateRevision)).toEqual({ 'lok-2': only });
+    await expect(orders.chooseLoco(order.id, fresh.revision, 'lok-1')).rejects.toThrow(
+      /nicht geeignet/,
+    );
+    await orders.chooseLoco(order.id, fresh.revision, 'lok-2');
+  });
+
+  it('Abbruch übernimmt den Istzustand; Beenden nur ohne offenen Auftrag', async () => {
+    const session = await activeSession();
+    const order = await orders.selectOrder(session.id, offer('a'));
+    await expect(sessions.endSession(session.id, session.revision)).rejects.toThrow(/noch offen/);
+    const placements = captured(session, wagonsOf(session));
+    const next = await game.abortOrder(
+      order.id,
+      { sessionRevision: session.revision },
+      placements,
+      system,
+    );
+    expect((await orders.getOrder(order.id))?.status).toBe('aborted');
+    expect(next.placements).toEqual(placements);
+    expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('orderAborted');
+    const ended = await sessions.endSession(next.id, next.revision);
+    expect(ended.status).toBe('ended');
+  });
+
+  it('nach erreichtem Spielende werden keine Aufträge mehr gewählt', async () => {
+    const base = await activeSession();
+    const session = {
+      ...base,
+      settings: { ...base.settings, endCondition: { kind: 'orders' as const, count: 1 } },
+    };
+    await db.sessions.put(session);
+    const [first, ...rest] = wagonsOf(session);
+    if (!first) throw new Error();
+    let order = await orders.selectOrder(session.id, goalOffer('a', first));
+    order = await orders.chooseLoco(order.id, order.revision, 'lok-1');
+    const next = await game.completeOrder(
+      order.id,
+      { sessionRevision: session.revision },
+      captured(session, [first, ...rest]),
+      system,
+    );
+    await expect(
+      orders.selectOrder(session.id, offer('b', { sourceRevision: next.stateRevision })),
+    ).rejects.toThrow(/Spielende/);
+  });
+
+  it('Plan B wiederholt einen erledigten Auftrag einmal je Betriebstag', async () => {
+    const base = await activeSession();
+    const session: Session = {
+      ...base,
+      setup: {
+        ...base.setup,
+        locomotives: [
+          { vehicleId: 'lok-1', traitId: 'trait-03' },
+          { vehicleId: 'lok-2', traitId: 'trait-06' },
+        ],
+      },
+    };
+    await db.sessions.put(session);
+    const [first, ...rest] = wagonsOf(session);
+    if (!first) throw new Error();
+    let order = await orders.selectOrder(session.id, goalOffer('a', first));
+    order = await orders.chooseLoco(order.id, order.revision, 'lok-1');
+    const next = await game.completeOrder(
+      order.id,
+      { sessionRevision: session.revision },
+      captured(session, [first, ...rest]),
+      system,
+    );
+    const repeat = (id: string) =>
+      goalOffer(id, first, {
+        sourceRevision: next.stateRevision,
+        derivedFrom: { fromOfferId: 'a', traitId: 'trait-06', option: 'repeatOrder' },
+      });
+    await expect(
+      orders.selectOrder(session.id, repeat('x'), { traitId: 'trait-06', locoId: 'lok-1' }),
+    ).rejects.toThrow(/gehört nicht/);
+    const again = await orders.selectOrder(session.id, repeat('a2'), {
+      traitId: 'trait-06',
+      locoId: 'lok-2',
+    });
+    expect(again).toMatchObject({ locoId: 'lok-2', number: 2 });
+    expect(again.traitUses[0]?.option).toBe('repeatOrder');
+    await orders.discardOrder(again.id, again.revision);
+    await expect(
+      orders.selectOrder(session.id, repeat('a3'), { traitId: 'trait-06', locoId: 'lok-2' }),
+    ).rejects.toThrow(/bereits eingesetzt/);
   });
 });

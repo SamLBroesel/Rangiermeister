@@ -2,7 +2,9 @@
 // Eigenschaften, Anzeige der Musterlösung, Verwerfen. Änderungen mit Historie in einer
 // Transaktion; Revisionen werden geprüft. Je Betriebstag höchstens ein offener Auftrag.
 import { createId, newMeta, systemClock, touch, type Clock } from '../domain/entity';
+import { endStatus } from '../domain/session/gameState';
 import {
+  currentSolutions,
   orderNumberLabel,
   orderSchemaVersion,
   type OrderRecord,
@@ -45,7 +47,11 @@ export class OrderRepository {
   }
 
   /** Ein Angebot übernehmen; es muss aus dem aktuell bestätigten Zustand stammen. */
-  async selectOrder(sessionId: string, offer: OrderOffer): Promise<OrderRecord> {
+  async selectOrder(
+    sessionId: string,
+    offer: OrderOffer,
+    planB?: { traitId: string; locoId: string },
+  ): Promise<OrderRecord> {
     return this.db.transaction(
       'rw',
       [this.db.sessions, this.db.orders, this.db.history],
@@ -61,6 +67,48 @@ export class OrderRepository {
           throw new SessionError('Es ist bereits ein Auftrag gewählt.');
         }
         const now = this.clock();
+        const completed = orders.filter((order) => order.status === 'completed').length;
+        if (
+          endStatus(session.settings.endCondition, completed, session.confirmedAt, Date.parse(now))
+            .reached
+        ) {
+          throw new SessionError(
+            'Das Spielende ist erreicht; es werden keine neuen Aufträge gewählt.',
+          );
+        }
+        let traitUses: TraitUse[] = [];
+        let locoId = offer.eligibleLocoIds.length === 1 ? (offer.eligibleLocoIds[0] ?? null) : null;
+        if (planB) {
+          const owner = session.setup.locomotives.find((entry) => entry.vehicleId === planB.locoId);
+          if (
+            owner?.traitId !== planB.traitId ||
+            traitRule(planB.traitId)?.option !== 'repeatOrder'
+          ) {
+            throw new SessionError('Plan B gehört nicht zu dieser Lok.');
+          }
+          if (
+            orders.some((order) => order.traitUses.some((use) => use.traitId === planB.traitId))
+          ) {
+            throw new SessionError('Plan B wurde in diesem Betriebstag bereits eingesetzt.');
+          }
+          const source = orders.find((order) => order.offer.id === offer.derivedFrom?.fromOfferId);
+          if (source?.status !== 'completed') {
+            throw new SessionError('Plan B wiederholt nur einen erledigten Auftrag.');
+          }
+          if (!offer.eligibleLocoIds.includes(planB.locoId)) {
+            throw new SessionError('Der Auftrag ist mit dieser Lok nicht lösbar.');
+          }
+          locoId = planB.locoId;
+          traitUses = [
+            {
+              traitId: planB.traitId,
+              option: 'repeatOrder',
+              locoId,
+              fromOfferId: source.offer.id,
+              at: now,
+            },
+          ];
+        }
         const record: OrderRecord = {
           ...newMeta(orderSchemaVersion, this.clock),
           sessionId,
@@ -68,8 +116,8 @@ export class OrderRepository {
           status: 'selected',
           offer: structuredClone(offer),
           originalOffer: structuredClone(offer),
-          locoId: offer.eligibleLocoIds.length === 1 ? (offer.eligibleLocoIds[0] ?? null) : null,
-          traitUses: [],
+          locoId,
+          traitUses,
           revealedSteps: 0,
           selectedAt: now,
           closedAt: null,
@@ -78,7 +126,7 @@ export class OrderRepository {
         await this.addHistory(
           session,
           'orderSelected',
-          `${orderNumberLabel(record.number)} gewählt: ${offer.text}`,
+          `${orderNumberLabel(record.number)} gewählt${planB ? ' (Plan B)' : ''}: ${offer.text}`,
         );
         return record;
       },
@@ -90,8 +138,9 @@ export class OrderRepository {
     expectedRevision: number,
     locoId: string,
   ): Promise<OrderRecord> {
-    return this.change(orderId, expectedRevision, async (order) => {
-      if (!order.offer.eligibleLocoIds.includes(locoId)) {
+    return this.change(orderId, expectedRevision, async (order, session) => {
+      const solutions = currentSolutions(order, session.stateRevision) ?? order.offer.solutions;
+      if (!solutions[locoId]) {
         throw new SessionError('Diese Lok ist für den Auftrag nicht geeignet.');
       }
       return { ...order, locoId };

@@ -3,6 +3,7 @@
 import type { EntityMeta } from '../entity';
 import type { CouplingType, ImageRef, VehicleKind } from '../fleet/vehicle';
 import type { LayoutContent } from '../track/layout';
+import type { EndCondition, GameMode } from './gameState';
 
 export const sessionSchemaVersion = 1;
 
@@ -31,7 +32,10 @@ export interface SessionTrait {
   originalText: string;
 }
 
-/** Fahrzeug auf einem Stellplatz; offsetMm = Abstand des zufahrtseitigen Fahrzeugendes von der Zufahrt. */
+/**
+ * Fahrzeug an einem Standort; offsetMm = Abstand des zufahrtseitigen Fahrzeugendes von der Zufahrt.
+ * slotId ist bei der Aufstellung ein Stellplatz; nach dem Rangieren leer (maßgeblich ist die Folge).
+ */
 export interface Placement {
   vehicleId: string;
   locationId: string;
@@ -52,6 +56,8 @@ export interface SetupSettings {
   dieRoll: number | null;
   /** Anteil zweiachsiger Wagen beim Ziehen (Entwurf: 0,6). */
   twoAxleShare: number;
+  /** Phase 5; fehlt bei älteren Betriebstagen (= frei). */
+  endCondition?: EndCondition;
 }
 
 export interface Setup {
@@ -66,8 +72,8 @@ export type SessionStatus = 'setup' | 'active' | 'ended';
 
 export interface Session extends EntityMeta {
   status: SessionStatus;
-  /** Phase 2: nur Solo; weitere Modi folgen. */
-  mode: 'solo';
+  /** Solo oder freier Betrieb (Phase 5); weitere Modi folgen. */
+  mode: GameMode;
   layoutId: string;
   layoutName: string;
   layoutRevision: number;
@@ -91,7 +97,11 @@ export type HistoryAction =
   | 'setupDiscarded'
   | 'orderSelected'
   | 'orderDiscarded'
-  | 'traitUsed';
+  | 'traitUsed'
+  | 'orderCompleted'
+  | 'orderAborted'
+  | 'stateRecorded'
+  | 'stateCorrected';
 
 export interface HistoryEntry {
   id: string;

@@ -12,6 +12,7 @@ import {
   type Setup,
   type SetupSettings,
 } from '../domain/session/session';
+import type { GameMode } from '../domain/session/gameState';
 import { checkPlacements } from '../domain/session/setupCheck';
 import type { TrackSystem } from '../domain/track/catalog';
 import { contentOf } from '../domain/track/layout';
@@ -34,6 +35,7 @@ export interface DraftInput {
   traits: readonly SessionTrait[];
   settings: SetupSettings;
   setup: Setup;
+  mode?: GameMode;
 }
 
 const newestFirst = (a: Session, b: Session) => b.createdAt.localeCompare(a.createdAt);
@@ -110,7 +112,7 @@ export class SessionRepository {
         const session: Session = {
           ...newMeta(sessionSchemaVersion, this.clock),
           status: 'setup',
-          mode: 'solo',
+          mode: input.mode ?? 'solo',
           layoutId: layout.id,
           layoutName: layout.name,
           layoutRevision: layout.revision,
@@ -182,35 +184,49 @@ export class SessionRepository {
     apply: (session: Session, now: string) => Session,
     summary: (session: Session) => string,
   ): Promise<Session> {
-    return this.db.transaction('rw', [this.db.sessions, this.db.history], async () => {
-      const current = await this.db.sessions.get(id);
-      if (!current || current.deleted) throw new NotFoundError('Der Betriebstag');
-      if (current.revision !== expectedRevision) throw new ConcurrentEditError('Der Betriebstag');
-      if (current.status !== requiredStatus) {
-        throw new SessionError(
-          'Der Betriebstag ist nicht mehr in diesem Zustand. Bitte neu laden.',
-        );
-      }
-      if (action === 'setupConfirmed') {
-        const active = (await this.db.sessions.where('status').equals('active').toArray()).filter(
-          (s) => !s.deleted,
-        );
-        if (active.length > 0) throw new SessionError('Es läuft bereits ein Betriebstag.');
-      }
-      const touched = touch(current, this.clock);
-      const next = apply(touched, touched.updatedAt);
-      const sequence = (await this.listHistory(id)).length + 1;
-      await this.db.sessions.put(next);
-      await this.db.history.add({
-        id: createId(),
-        sessionId: id,
-        sequence,
-        action,
-        stateRevision: next.stateRevision,
-        at: touched.updatedAt,
-        summary: summary(next),
-      });
-      return next;
-    });
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.history, this.db.orders],
+      async () => {
+        const current = await this.db.sessions.get(id);
+        if (!current || current.deleted) throw new NotFoundError('Der Betriebstag');
+        if (current.revision !== expectedRevision) throw new ConcurrentEditError('Der Betriebstag');
+        if (current.status !== requiredStatus) {
+          throw new SessionError(
+            'Der Betriebstag ist nicht mehr in diesem Zustand. Bitte neu laden.',
+          );
+        }
+        if (action === 'sessionEnded') {
+          const open = (await this.db.orders.where('sessionId').equals(id).toArray()).some(
+            (order) => !order.deleted && order.status === 'selected',
+          );
+          if (open) {
+            throw new SessionError(
+              'Ein Auftrag ist noch offen. Schließe ihn ab oder brich ihn ab und erfasse den Istzustand.',
+            );
+          }
+        }
+        if (action === 'setupConfirmed') {
+          const active = (await this.db.sessions.where('status').equals('active').toArray()).filter(
+            (s) => !s.deleted,
+          );
+          if (active.length > 0) throw new SessionError('Es läuft bereits ein Betriebstag.');
+        }
+        const touched = touch(current, this.clock);
+        const next = apply(touched, touched.updatedAt);
+        const sequence = (await this.listHistory(id)).length + 1;
+        await this.db.sessions.put(next);
+        await this.db.history.add({
+          id: createId(),
+          sessionId: id,
+          sequence,
+          action,
+          stateRevision: next.stateRevision,
+          at: touched.updatedAt,
+          summary: summary(next),
+        });
+        return next;
+      },
+    );
   }
 }

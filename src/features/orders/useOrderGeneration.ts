@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrderProgress, OrderResult } from '../../generator/orders';
 import type { VariantResult } from '../../generator/variants';
 import type { OrderWorkerMessage } from '../../workers/orders.worker';
-import type { OffersRequest, VariantsRequest } from '../../workers/ordersProtocol';
+import type { ReevaluateResult } from '../../generator/reevaluate';
+import type {
+  OffersRequest,
+  ReevaluateWorkerRequest,
+  VariantsRequest,
+} from '../../workers/ordersProtocol';
 
 export type GenerationState =
   | { status: 'idle' }
@@ -98,4 +103,40 @@ export function useVariantSearch() {
   }, [stop]);
 
   return { state, search, reset };
+}
+
+export type ReevaluateState =
+  | { status: 'idle' }
+  | { status: 'running' }
+  | { status: 'done'; result: ReevaluateResult; requestId: string }
+  | { status: 'failed'; message: string };
+
+export function useReevaluation() {
+  const [state, setState] = useState<ReevaluateState>({ status: 'idle' });
+  const { create, stop } = useWorker();
+
+  const run = useCallback(
+    (request: ReevaluateWorkerRequest) => {
+      const instance = create();
+      setState({ status: 'running' });
+      instance.onmessage = (event: MessageEvent<OrderWorkerMessage>) => {
+        if (event.data.type !== 'reevaluated') return;
+        setState({ status: 'done', result: event.data.result, requestId: request.id });
+        stop();
+      };
+      instance.onerror = (event) => {
+        setState({ status: 'failed', message: event.message || 'Die Berechnung ist abgebrochen.' });
+        stop();
+      };
+      instance.postMessage(request);
+    },
+    [create, stop],
+  );
+
+  const reset = useCallback(() => {
+    stop();
+    setState({ status: 'idle' });
+  }, [stop]);
+
+  return { state, run, reset };
 }
