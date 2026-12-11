@@ -1,0 +1,192 @@
+// Szenarien und Kampagnen: anlegen (aus einem gespielten Betriebstag), auflisten, löschen
+// (Tombstone) und als Aufstellungsentwurf starten. Die reale Aufstellung bestätigt der Spieler wie
+// bei jedem Betriebstag.
+import { createId, newMeta, systemClock, tombstone, type Clock } from '../domain/entity';
+import { checkCapturedState } from '../domain/session/gameState';
+import {
+  scenarioFromSession,
+  scenarioSchemaVersion,
+  takeoverProblem,
+  type Campaign,
+  type Scenario,
+} from '../domain/session/scenario';
+import { defaultTwoAxleShare, sessionSchemaVersion, type Session } from '../domain/session/session';
+import { buildNetwork } from '../domain/shunting/network';
+import { createModel } from '../domain/shunting/state';
+import type { TrackSystem } from '../domain/track/catalog';
+import { validateLayout } from '../domain/track/validation';
+import type { RangiermeisterDatabase } from './db';
+import { NotFoundError } from './repository';
+import { SessionError } from './sessions';
+
+const newest = <T extends { updatedAt: string }>(a: T, b: T) =>
+  b.updatedAt.localeCompare(a.updatedAt);
+
+export interface StartOptions {
+  campaign?: { campaignId: string; name: string; chapter: number };
+  /** Endzustand dieses beendeten Betriebstags ausdrücklich als Startlage übernehmen. */
+  takeoverFromSessionId?: string;
+}
+
+export class ScenarioRepository {
+  constructor(
+    readonly db: RangiermeisterDatabase,
+    private readonly clock: Clock = systemClock,
+  ) {}
+
+  async listScenarios(): Promise<Scenario[]> {
+    return (await this.db.scenarios.toArray()).filter((s) => !s.deleted).sort(newest);
+  }
+
+  async listCampaigns(): Promise<Campaign[]> {
+    return (await this.db.campaigns.toArray()).filter((c) => !c.deleted).sort(newest);
+  }
+
+  async createFromSession(sessionId: string, name: string, description = ''): Promise<Scenario> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.scenarios],
+      async () => {
+        const session = await this.db.sessions.get(sessionId);
+        if (!session || session.deleted) throw new NotFoundError('Der Betriebstag');
+        const orders = (await this.db.orders.where('sessionId').equals(sessionId).toArray()).filter(
+          (order) => !order.deleted,
+        );
+        const result = scenarioFromSession(session, orders, name, description);
+        if (!result.ok) throw new SessionError(result.reason);
+        const scenario: Scenario = {
+          ...newMeta(scenarioSchemaVersion, this.clock),
+          ...result.draft,
+        };
+        await this.db.scenarios.add(scenario);
+        return scenario;
+      },
+    );
+  }
+
+  async deleteScenario(id: string): Promise<void> {
+    await this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
+      const scenario = await this.db.scenarios.get(id);
+      if (!scenario || scenario.deleted) return;
+      const used = (await this.listCampaigns()).find((c) => c.scenarioIds.includes(id));
+      if (used) throw new SessionError(`Das Szenario gehört zur Kampagne „${used.name}“.`);
+      await this.db.scenarios.put(tombstone(scenario, this.clock));
+    });
+  }
+
+  async createCampaign(name: string, scenarioIds: readonly string[]): Promise<Campaign> {
+    const trimmed = name.trim();
+    if (!trimmed) throw new SessionError('Bitte einen Namen angeben.');
+    if (scenarioIds.length < 2)
+      throw new SessionError('Eine Kampagne braucht mindestens zwei Szenarien.');
+    return this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
+      for (const id of scenarioIds) {
+        const scenario = await this.db.scenarios.get(id);
+        if (!scenario || scenario.deleted) throw new NotFoundError('Ein Szenario');
+      }
+      const campaign: Campaign = {
+        ...newMeta(scenarioSchemaVersion, this.clock),
+        name: trimmed,
+        scenarioIds: [...scenarioIds],
+      };
+      await this.db.campaigns.add(campaign);
+      return campaign;
+    });
+  }
+
+  async deleteCampaign(id: string): Promise<void> {
+    await this.db.transaction('rw', this.db.campaigns, async () => {
+      const campaign = await this.db.campaigns.get(id);
+      if (campaign && !campaign.deleted)
+        await this.db.campaigns.put(tombstone(campaign, this.clock));
+    });
+  }
+
+  /** Szenario als Aufstellungsentwurf anlegen (ersetzt einen anderen Entwurf). */
+  async startScenario(
+    scenarioId: string,
+    system: TrackSystem,
+    options: StartOptions = {},
+  ): Promise<Session> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.scenarios, this.db.history],
+      async () => {
+        const scenario = await this.db.scenarios.get(scenarioId);
+        if (!scenario || scenario.deleted) throw new NotFoundError('Das Szenario');
+        if (system.id !== scenario.trackSystemId) throw new SessionError('Falsches Gleissystem.');
+        const open = (await this.db.sessions.toArray()).filter(
+          (session) => !session.deleted && session.status !== 'ended',
+        );
+        if (open.some((session) => session.status === 'active')) {
+          throw new SessionError('Es läuft bereits ein Betriebstag. Bitte erst beenden.');
+        }
+        if (!validateLayout(scenario.layout, system).canRelease) {
+          throw new SessionError('Die Anlage des Szenarios ist nicht fehlerfrei prüfbar.');
+        }
+        let start = scenario.start;
+        if (options.takeoverFromSessionId) {
+          const previous = await this.db.sessions.get(options.takeoverFromSessionId);
+          if (!previous || previous.deleted) throw new NotFoundError('Das vorige Kapitel');
+          const problem = takeoverProblem(previous, scenario);
+          if (problem) throw new SessionError(problem);
+          start = previous.placements;
+        }
+        const model = createModel(buildNetwork(scenario.layout, system), scenario.vehicles);
+        const problems = checkCapturedState(scenario.layout, model, start, (id) => id);
+        if (problems.length > 0) {
+          throw new SessionError(`Startlage ungültig: ${problems.join(' ')}`);
+        }
+        for (const draft of open) await this.db.sessions.put(tombstone(draft, this.clock));
+        const wagons = scenario.vehicles.filter((v) => v.kind === 'wagon').length;
+        const session: Session = {
+          ...newMeta(sessionSchemaVersion, this.clock),
+          status: 'setup',
+          mode: 'scenario',
+          layoutId: scenario.layoutId,
+          layoutName: scenario.layoutName,
+          layoutRevision: 0,
+          trackSystemId: scenario.trackSystemId,
+          layout: structuredClone(scenario.layout),
+          vehicles: structuredClone(scenario.vehicles),
+          traits: structuredClone(scenario.traits),
+          settings: {
+            locomotiveCount: scenario.locomotives.length,
+            wagonCount: wagons,
+            dieRoll: null,
+            twoAxleShare: defaultTwoAxleShare,
+            endCondition: { kind: 'free' },
+          },
+          setup: {
+            seed: 0,
+            locomotives: structuredClone(scenario.locomotives),
+            placements: structuredClone(start),
+            compactedLocationIds: [],
+          },
+          placements: structuredClone(start),
+          stateRevision: 0,
+          confirmedAt: null,
+          endedAt: null,
+          scenario: {
+            scenarioId: scenario.id,
+            name: scenario.name,
+            steps: structuredClone(scenario.steps),
+            progress: 0,
+            ...(options.campaign ? { campaign: options.campaign } : {}),
+          },
+        };
+        await this.db.sessions.add(session);
+        await this.db.history.add({
+          id: createId(),
+          sessionId: session.id,
+          sequence: 1,
+          action: 'scenarioPrepared',
+          stateRevision: 0,
+          at: session.createdAt,
+          summary: `Szenario „${scenario.name}“ vorbereitet${options.campaign ? ` (Kampagne „${options.campaign.name}“, Kapitel ${options.campaign.chapter + 1})` : ''}${options.takeoverFromSessionId ? ', Endzustand des vorigen Kapitels übernommen' : ''}.`,
+        });
+        return session;
+      },
+    );
+  }
+}

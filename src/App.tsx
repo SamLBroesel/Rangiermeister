@@ -5,6 +5,7 @@ import { EditorRoute, ExampleRoute } from './features/editor/EditorPage';
 import { FleetPage } from './features/fleet/FleetPage';
 import { HomePage } from './features/home/HomePage';
 import { HistoryPage } from './features/history/HistoryPage';
+import { ScenariosPage } from './features/scenarios/ScenariosPage';
 import { ActiveOrderPage } from './features/orders/ActiveOrderPage';
 import { OrdersPage } from './features/orders/OrdersPage';
 import { LayoutsPage } from './features/layouts/LayoutsPage';
@@ -37,6 +38,8 @@ function Page({ route }: { route: Route }) {
       return <ActiveOrderPage />;
     case 'history':
       return <HistoryPage />;
+    case 'scenarios':
+      return <ScenariosPage />;
     case 'settings':
       return <SettingsPage />;
     case 'notFound':

@@ -11,7 +11,13 @@ import {
   useLiveQuery,
 } from '../../storage/instance';
 import { useNow } from '../../ui/useNow';
-import { endConditionLabel, endStatus, gameModeLabels } from '../../domain/session/gameState';
+import {
+  currentPlayer,
+  endConditionLabel,
+  gameModeLabels,
+  sessionEndStatus,
+} from '../../domain/session/gameState';
+import { EventsPanel, useEventProposal } from './EventsPanel';
 import { StateEditor } from './StateEditor';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
@@ -71,8 +77,10 @@ function OpenSession({ session }: { session: Session }) {
   const orderList = orders.status === 'ready' ? orders.value : [];
   const openOrder = orderList.find((order) => order.status === 'selected');
   const completedCount = orderList.filter((order) => order.status === 'completed').length;
-  const end = endStatus(session.settings.endCondition, completedCount, session.confirmedAt, now);
+  const end = sessionEndStatus(session, completedCount, now);
   const free = session.mode === 'free';
+  useEventProposal(session, orders.status === 'ready' ? orders.value : null);
+  const player = currentPlayer(session.mode, session.players, completedCount);
   const draft = session.status === 'setup';
   const wagons = session.placements.length - session.setup.locomotives.length;
 
@@ -101,6 +109,16 @@ function OpenSession({ session }: { session: Session }) {
             {' · '}
             {gameModeLabels[session.mode]} · {endConditionLabel(session.settings.endCondition)}
             {end.progress && ` (${end.progress})`}
+            {session.scenario && ` · „${session.scenario.name}“`}
+            {session.scenario?.campaign &&
+              ` · Kampagne „${session.scenario.campaign.name}“, Kapitel ${session.scenario.campaign.chapter + 1}`}
+            {session.players && ` · Spieler: ${session.players.join(', ')}`}
+            {player && (
+              <>
+                {' '}
+                <Badge kind="order">Am Zug: {player}</Badge>
+              </>
+            )}
             {session.settings.wagonCount !== (session.settings.dieRoll ?? 0) + 7 &&
               session.settings.dieRoll !== null &&
               ' (ausdrücklich verringert)'}{' '}
@@ -188,6 +206,8 @@ function OpenSession({ session }: { session: Session }) {
             : 'Du kannst den Betriebstag jetzt beenden.'}
         </Notice>
       )}
+
+      {!draft && <EventsPanel session={session} orders={orderList} />}
 
       {correcting && system && (
         <StateEditor

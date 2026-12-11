@@ -36,6 +36,7 @@ export interface DraftInput {
   settings: SetupSettings;
   setup: Setup;
   mode?: GameMode;
+  players?: string[];
 }
 
 const newestFirst = (a: Session, b: Session) => b.createdAt.localeCompare(a.createdAt);
@@ -113,6 +114,7 @@ export class SessionRepository {
           ...newMeta(sessionSchemaVersion, this.clock),
           status: 'setup',
           mode: input.mode ?? 'solo',
+          ...(input.players ? { players: [...input.players] } : {}),
           layoutId: layout.id,
           layoutName: layout.name,
           layoutRevision: layout.revision,

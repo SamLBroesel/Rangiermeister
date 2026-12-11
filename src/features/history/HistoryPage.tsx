@@ -1,11 +1,19 @@
 // Historie: alle Betriebstage mit Aufträgen, Fahrzeugen und Ereignissen. Keine Leistungswertung
 // (docs/Spielregeln.md „Ende“).
+import { useState } from 'react';
 import { navigate } from '../../app/navigation';
+import { notify, notifyError } from '../../app/toasts';
+import { scenarioFromSession } from '../../domain/session/scenario';
 import { endConditionLabel, gameModeLabels } from '../../domain/session/gameState';
 import { orderNumberLabel, type OrderStatus } from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
 import { plural } from '../../domain/text';
-import { orderRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
+import {
+  orderRepository,
+  scenarioRepository,
+  sessionRepository,
+  useLiveQuery,
+} from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, EmptyState, Panel } from '../../ui/components';
 import { vehicleLabel } from '../orders/orderRequest';
@@ -73,6 +81,9 @@ function SessionHistory({ session }: { session: Session }) {
   const events = data.status === 'ready' ? data.value.events : [];
   const done = orders.filter((order) => order.status === 'completed').length;
   const locos = session.setup.locomotives.map((entry) => vehicleLabel(session, entry.vehicleId));
+  const withPlayers = orders.some((order) => order.playerName);
+  const [scenarioName, setScenarioName] = useState('');
+  const canSave = scenarioFromSession(session, orders, 'x', '').ok;
   return (
     <Panel title={`${session.layoutName} · ${formatTime(session.confirmedAt)}`}>
       <p className="small">
@@ -83,6 +94,8 @@ function SessionHistory({ session }: { session: Session }) {
         {plural(done, 'Auftrag', 'Aufträge')} erledigt · Loks: {locos.join(', ')} ·{' '}
         {plural(session.placements.length - locos.length, 'Wagen', 'Wagen')}
         {session.endedAt && ` · beendet ${formatTime(session.endedAt)}`}
+        {session.scenario && ` · Szenario „${session.scenario.name}“`}
+        {session.players && ` · Spieler: ${session.players.join(', ')}`}
       </p>
       {orders.length > 0 && (
         <table className="history-table">
@@ -92,6 +105,7 @@ function SessionHistory({ session }: { session: Session }) {
               <th scope="col">Nr.</th>
               <th scope="col">Auftrag</th>
               <th scope="col">Lok</th>
+              {withPlayers && <th scope="col">Spieler</th>}
               <th scope="col">Status</th>
             </tr>
           </thead>
@@ -101,11 +115,41 @@ function SessionHistory({ session }: { session: Session }) {
                 <td>{orderNumberLabel(order.number).replace('Auftrag ', '')}</td>
                 <td>{order.offer.text}</td>
                 <td>{order.locoId ? vehicleLabel(session, order.locoId) : '–'}</td>
+                {withPlayers && <td>{order.playerName ?? '–'}</td>}
                 <td>{statusLabels[order.status]}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+      {canSave && (
+        <form
+          className="scenario-save"
+          onSubmit={(event) => {
+            event.preventDefault();
+            scenarioRepository
+              .createFromSession(session.id, scenarioName)
+              .then(() => {
+                notify(`Szenario „${scenarioName.trim()}“ gespeichert.`);
+                setScenarioName('');
+              })
+              .catch(notifyError);
+          }}
+        >
+          <label className="select-inline">
+            <span>Als Szenario speichern</span>
+            <input
+              className="input"
+              value={scenarioName}
+              maxLength={60}
+              placeholder="Name des Szenarios"
+              onChange={(event) => setScenarioName(event.target.value)}
+            />
+          </label>
+          <Button type="submit" size="small" disabled={!scenarioName.trim()}>
+            Speichern
+          </Button>
+        </form>
       )}
       <details className="history-details">
         <summary>{plural(events.length, 'Ereignis', 'Ereignisse')}</summary>

@@ -3,6 +3,7 @@
 import { Dexie, type DexieOptions, type EntityTable, type Transaction } from 'dexie';
 import type { OwnTemplate, Vehicle } from '../domain/fleet/vehicle';
 import type { OrderRecord } from '../domain/session/orderRecord';
+import type { Campaign, Scenario } from '../domain/session/scenario';
 import type { HistoryEntry, Session } from '../domain/session/session';
 import type { Layout } from '../domain/track/layout';
 import type { StoredAsset } from './assets';
@@ -15,6 +16,8 @@ export type RangiermeisterDatabase = Dexie & {
   sessions: EntityTable<Session, 'id'>;
   history: EntityTable<HistoryEntry, 'id'>;
   orders: EntityTable<OrderRecord, 'id'>;
+  scenarios: EntityTable<Scenario, 'id'>;
+  campaigns: EntityTable<Campaign, 'id'>;
 };
 
 export const defaultDatabaseName = 'rangiermeister';
@@ -29,7 +32,8 @@ export interface SchemaVersion {
  * v1 (Phase 1): Anlagen, Fuhrpark, eigene Vorlagen, Bilder.
  * v2 (Phase 2): Betriebstage (sessions) und ihre Historie.
  * v3 (Phase 4): gewählte Aufträge (orders).
- * Die übrigen Stores aus docs/Datenmodell.md (scenarios, settings, syncMeta) folgen mit den
+ * v4 (Phase 6): Szenarien und Kampagnen.
+ * Die übrigen Stores aus docs/Datenmodell.md (settings, syncMeta) folgen mit den
  * jeweiligen Phasen als neue Versionen.
  */
 export const schemaVersions: readonly SchemaVersion[] = [
@@ -53,6 +57,13 @@ export const schemaVersions: readonly SchemaVersion[] = [
     version: 3,
     stores: {
       orders: 'id, sessionId, status, [sessionId+number]',
+    },
+  },
+  {
+    version: 4,
+    stores: {
+      scenarios: 'id, updatedAt',
+      campaigns: 'id, updatedAt',
     },
   },
 ];

@@ -2,7 +2,7 @@
 // Eigenschaften, Anzeige der Musterlösung, Verwerfen. Änderungen mit Historie in einer
 // Transaktion; Revisionen werden geprüft. Je Betriebstag höchstens ein offener Auftrag.
 import { createId, newMeta, systemClock, touch, type Clock } from '../domain/entity';
-import { endStatus } from '../domain/session/gameState';
+import { currentPlayer, sessionEndStatus } from '../domain/session/gameState';
 import {
   currentSolutions,
   orderNumberLabel,
@@ -51,6 +51,7 @@ export class OrderRepository {
     sessionId: string,
     offer: OrderOffer,
     planB?: { traitId: string; locoId: string },
+    options: { scenarioStep?: number } = {},
   ): Promise<OrderRecord> {
     return this.db.transaction(
       'rw',
@@ -68,14 +69,31 @@ export class OrderRepository {
         }
         const now = this.clock();
         const completed = orders.filter((order) => order.status === 'completed').length;
-        if (
-          endStatus(session.settings.endCondition, completed, session.confirmedAt, Date.parse(now))
-            .reached
-        ) {
+        if (sessionEndStatus(session, completed, Date.parse(now)).reached) {
           throw new SessionError(
             'Das Spielende ist erreicht; es werden keine neuen Aufträge gewählt.',
           );
         }
+        if ((session.events ?? []).some((event) => event.status === 'proposed')) {
+          throw new SessionError(
+            'Bitte zuerst das vorgeschlagene Ereignis bestätigen oder überspringen.',
+          );
+        }
+        const scenario = session.scenario;
+        if (scenario) {
+          const step = scenario.steps[scenario.progress];
+          if (
+            planB ||
+            options.scenarioStep !== scenario.progress ||
+            !step ||
+            JSON.stringify(step.offer.goal) !== JSON.stringify(offer.goal)
+          ) {
+            throw new SessionError('Im Szenario ist nur der nächste Szenarioauftrag wählbar.');
+          }
+        } else if (options.scenarioStep !== undefined) {
+          throw new SessionError('Dieser Betriebstag ist kein Szenario.');
+        }
+        const player = currentPlayer(session.mode, session.players, completed);
         let traitUses: TraitUse[] = [];
         let locoId = offer.eligibleLocoIds.length === 1 ? (offer.eligibleLocoIds[0] ?? null) : null;
         if (planB) {
@@ -118,6 +136,8 @@ export class OrderRepository {
           originalOffer: structuredClone(offer),
           locoId,
           traitUses,
+          ...(player ? { playerName: player } : {}),
+          ...(scenario ? { scenarioStep: scenario.progress } : {}),
           revealedSteps: 0,
           selectedAt: now,
           closedAt: null,

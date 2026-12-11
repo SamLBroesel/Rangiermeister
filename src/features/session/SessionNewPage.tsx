@@ -18,8 +18,8 @@ import { sessionTraits } from '../../library/traits';
 import { findTrackSystem } from '../../library/trackSystems';
 import { repository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Badge, Button, EmptyState, Notice, Panel, Segmented, Stepper } from '../../ui/components';
-import { gameModeLabels, type EndCondition, type GameMode } from '../../domain/session/gameState';
+import { Badge, Button, EmptyState, Notice, Panel, Stepper } from '../../ui/components';
+import { defaultPlayMode, PlayModePanel, playerNames, type PlayModeValue } from './PlayModePanel';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { SetupView } from './SetupView';
 
@@ -148,16 +148,7 @@ function Wizard({
   const [twoAxlePercent, setTwoAxlePercent] = useState(Math.round(defaultTwoAxleShare * 100));
   const [seed, setSeed] = useState(newSeed);
   const [saving, setSaving] = useState(false);
-  const [mode, setMode] = useState<GameMode>('solo');
-  const [endKind, setEndKind] = useState<EndCondition['kind']>('free');
-  const [endOrders, setEndOrders] = useState(5);
-  const [endMinutes, setEndMinutes] = useState(60);
-  const endCondition: EndCondition =
-    endKind === 'orders'
-      ? { kind: 'orders', count: endOrders }
-      : endKind === 'duration'
-        ? { kind: 'duration', minutes: endMinutes }
-        : { kind: 'free' };
+  const [playMode, setPlayMode] = useState<PlayModeValue>(defaultPlayMode);
 
   const layout = layouts.find((candidate) => candidate.id === layoutId) ?? null;
   const system = layout ? findTrackSystem(layout.trackSystemId) : undefined;
@@ -227,10 +218,12 @@ function Wizard({
           wagonCount,
           dieRoll,
           twoAxleShare: twoAxlePercent / 100,
-          endCondition,
+          endCondition: playMode.end,
+          ...(playMode.events.enabled ? { events: playMode.events } : {}),
         },
         setup: result.setup,
-        mode,
+        mode: playMode.mode,
+        ...playersOf(playMode),
       });
       navigate({ name: 'session' });
     } catch (error) {
@@ -253,61 +246,7 @@ function Wizard({
 
       {step === 1 && layout && system && (
         <div className="stack">
-          <Panel title="Modus und Spielende">
-            <div className="filter-bar">
-              <Segmented<GameMode>
-                label="Spielmodus"
-                value={mode}
-                onChange={setMode}
-                options={[
-                  { value: 'solo', label: gameModeLabels.solo },
-                  { value: 'free', label: gameModeLabels.free },
-                ]}
-              />
-              <Segmented<EndCondition['kind']>
-                label="Spielende"
-                value={endKind}
-                onChange={setEndKind}
-                options={[
-                  { value: 'free', label: 'Frei' },
-                  { value: 'orders', label: 'Nach Aufträgen' },
-                  { value: 'duration', label: 'Nach Dauer' },
-                ]}
-              />
-              {endKind === 'orders' && (
-                <div className="inline-field">
-                  <span>Aufträge</span>
-                  <Stepper
-                    label="Zahl der Aufträge bis Spielende"
-                    value={endOrders}
-                    min={1}
-                    max={50}
-                    onChange={setEndOrders}
-                  />
-                </div>
-              )}
-              {endKind === 'duration' && (
-                <div className="inline-field">
-                  <span>Minuten</span>
-                  <Stepper
-                    label="Spieldauer in Viertelstunden"
-                    value={endMinutes / 15}
-                    min={1}
-                    max={32}
-                    onChange={(quarters) => setEndMinutes(quarters * 15)}
-                  />
-                  <span>{endMinutes} min</span>
-                </div>
-              )}
-            </div>
-            <p className="small muted">
-              {mode === 'free'
-                ? 'Freier Betrieb: keine Pflichtaufträge; den Anlagenzustand pflegst du selbst. Aufträge lassen sich optional ziehen.'
-                : 'Solo: Du wählst nacheinander Aufträge aus geprüften Angeboten.'}{' '}
-              Die Dauer ist eine Spielendebedingung, keine Wertung. Abwechselnd, kooperativ und
-              Szenarien folgen.
-            </p>
-          </Panel>
+          <PlayModePanel value={playMode} onChange={setPlayMode} />
           <Panel title="Würfel und Wagenzahl">
             <p className="small">
               Standard: 7 + W10 Wagen (8–17). Würfeln oder das Ergebnis eines echten W10 eintragen;
@@ -586,4 +525,9 @@ function VehiclePicker({
       ))}
     </div>
   );
+}
+
+function playersOf(value: PlayModeValue): { players?: string[] } {
+  const players = playerNames(value);
+  return players ? { players } : {};
 }

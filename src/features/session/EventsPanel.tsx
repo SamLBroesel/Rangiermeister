@@ -1,0 +1,214 @@
+// Betriebsbedingungen im Betriebstag: fällige Ereignisse vorschlagen, nach realer Umsetzung
+// bestätigen oder überspringen; aktive Bedingungen anzeigen und beenden.
+import { useEffect, useState } from 'react';
+import { notify, notifyError } from '../../app/toasts';
+import { createId } from '../../domain/entity';
+import {
+  activeConditions,
+  drawEvent,
+  eventDue,
+  eventLabels,
+  type SessionEvent,
+} from '../../domain/session/events';
+import type { OrderRecord } from '../../domain/session/orderRecord';
+import type { Session } from '../../domain/session/session';
+import { sessionVehicleOf } from '../../domain/session/snapshot';
+import { createRng, newSeed } from '../../domain/random';
+import { buildNetwork } from '../../domain/shunting/network';
+import { createModel } from '../../domain/shunting/state';
+import { findTrackSystem } from '../../library/trackSystems';
+import { sessionTraits } from '../../library/traits';
+import { gameRepository, repository } from '../../storage/instance';
+import { ConcurrentEditError } from '../../storage/repository';
+import { Button, Notice, Panel, Tag } from '../../ui/components';
+
+function completedOf(orders: readonly OrderRecord[]): number {
+  return orders.filter((order) => order.status === 'completed').length;
+}
+
+async function propose(session: Session, completed: number): Promise<SessionEvent | null> {
+  const settings = session.settings.events;
+  const system = findTrackSystem(session.trackSystemId);
+  if (!settings || !system) return null;
+  const fleet = (await repository.listVehicles()).flatMap((vehicle) => {
+    const result = sessionVehicleOf(vehicle);
+    return result.eligible ? [result.vehicle] : [];
+  });
+  const model = createModel(buildNetwork(session.layout, system), session.vehicles);
+  const event = drawEvent({
+    session,
+    model,
+    fleet,
+    traits: sessionTraits(),
+    completed,
+    settings,
+    rng: createRng(newSeed()),
+    id: createId(),
+    now: new Date().toISOString(),
+  });
+  if (event) await gameRepository.proposeEvent(session.id, session.revision, event);
+  return event;
+}
+
+/** Schlägt ein fälliges Ereignis automatisch vor (nur ohne offenen Auftrag). */
+export function useEventProposal(session: Session, orders: readonly OrderRecord[] | null) {
+  const completed = orders ? completedOf(orders) : 0;
+  const open = orders?.some((order) => order.status === 'selected') ?? true;
+  const due =
+    session.status === 'active' &&
+    orders !== null &&
+    !open &&
+    eventDue(session.settings.events, session.events ?? [], completed);
+  useEffect(() => {
+    if (!due) return;
+    propose(session, completed).catch((error: unknown) => {
+      if (!(error instanceof ConcurrentEditError)) notifyError(error);
+    });
+    // Je Stand höchstens ein Versuch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [due, session.revision, completed]);
+}
+
+/** Hinweis auf vorgeschlagenes Ereignis und aktive Bedingungen (Auftragsseiten). */
+export function EventNotices({
+  session,
+  orders,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+}) {
+  const events = session.events ?? [];
+  const proposed = events.find((event) => event.status === 'proposed');
+  const active = activeConditions(events, completedOf(orders));
+  return (
+    <>
+      {proposed && (
+        <Notice tone="warning" title={`Ereignis: ${eventLabels[proposed.kind]}`}>
+          {proposed.text} Bestätige oder überspringe es auf der Betriebstagsseite, bevor du einen
+          Auftrag wählst.
+        </Notice>
+      )}
+      {active.map((event) => (
+        <Notice key={event.id} title={eventLabels[event.kind]}>
+          {event.text}
+        </Notice>
+      ))}
+    </>
+  );
+}
+
+export function EventsPanel({
+  session,
+  orders,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+}) {
+  const [busy, setBusy] = useState(false);
+  const settings = session.settings.events;
+  if (!settings?.enabled) return null;
+  const events = session.events ?? [];
+  const completed = completedOf(orders);
+  const proposed = events.find((event) => event.status === 'proposed');
+  const active = activeConditions(events, completed);
+  const open = orders.some((order) => order.status === 'selected');
+  const system = findTrackSystem(session.trackSystemId);
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try {
+      await action();
+      notify(message);
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel title="Betriebsbedingungen">
+      <p className="small muted">
+        <Tag>Entwurf</Tag> Ereignisse wirken erst nach deiner Bestätigung. Während eines offenen
+        Auftrags gibt es keine Ereignisse.
+      </p>
+      {proposed && (
+        <div className="event-card">
+          <strong>{eventLabels[proposed.kind]}</strong>
+          <p>{proposed.text}</p>
+          <div className="button-row">
+            <Button
+              variant="primary"
+              icon="check"
+              disabled={busy || open || !system}
+              onClick={() =>
+                system &&
+                void run(
+                  () =>
+                    gameRepository.confirmEvent(session.id, session.revision, proposed.id, system),
+                  `„${eventLabels[proposed.kind]}“ bestätigt.`,
+                )
+              }
+            >
+              {proposed.change ? 'Real umgesetzt – bestätigen' : 'Bedingung annehmen'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () => gameRepository.skipEvent(session.id, session.revision, proposed.id),
+                  'Ereignis übersprungen.',
+                )
+              }
+            >
+              Überspringen
+            </Button>
+          </div>
+        </div>
+      )}
+      {active.length > 0 && (
+        <ul className="variant-list">
+          {active.map((event) => (
+            <li key={event.id} className="variant-list__item">
+              <span>
+                <strong>{eventLabels[event.kind]}</strong> {event.text}
+                {event.untilCompleted !== undefined &&
+                  ` (bis ${event.untilCompleted - completed} weitere Aufträge erledigt sind)`}
+              </span>
+              <Button
+                size="small"
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => gameRepository.endEvent(session.id, session.revision, event.id),
+                    'Bedingung beendet.',
+                  )
+                }
+              >
+                Beenden
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!proposed && active.length === 0 && (
+        <p className="small">Derzeit gilt keine besondere Betriebsbedingung.</p>
+      )}
+      {settings.trigger.kind === 'manual' && !proposed && (
+        <Button
+          disabled={busy || open}
+          onClick={() =>
+            void run(async () => {
+              const event = await propose(session, completed);
+              if (!event) throw new Error('Kein Ereignis ist derzeit anwendbar.');
+            }, 'Ereignis gezogen.')
+          }
+        >
+          Ereignis ziehen
+        </Button>
+      )}
+    </Panel>
+  );
+}

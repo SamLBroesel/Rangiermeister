@@ -3,6 +3,7 @@
 // Zustand unabhängig, erhöht die Zustandsrevision und schreibt die Historie in derselben
 // Transaktion. Korrekturen machen alte Lösungen ungültig (Revision).
 import { createId, systemClock, touch, type Clock } from '../domain/entity';
+import { applyEventChange, eventLabels, type SessionEvent } from '../domain/session/events';
 import { checkCapturedState, unmetGoal } from '../domain/session/gameState';
 import {
   currentSolutions,
@@ -55,8 +56,13 @@ export class GameRepository {
       }
       const now = this.clock();
       await this.db.orders.put({ ...touch(order, this.clock), status: 'completed', closedAt: now });
+      const scenario = session.scenario;
+      const advanced =
+        scenario && order.scenarioStep === scenario.progress
+          ? { ...session, scenario: { ...scenario, progress: scenario.progress + 1 } }
+          : session;
       return this.saveState(
-        session,
+        advanced,
         placements,
         'orderCompleted',
         `${orderNumberLabel(order.number)} erledigt: ${order.offer.text}`,
@@ -113,6 +119,190 @@ export class GameRepository {
           : this.saveState(session, placements, 'stateCorrected', 'Anlagenzustand korrigiert.');
       },
     );
+  }
+
+  /** Szenario: aktuellen Schritt überspringen (Ziel schon erfüllt oder nicht lösbar). */
+  async skipScenarioStep(
+    sessionId: string,
+    expectedRevision: number,
+    reason: string,
+  ): Promise<Session> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history],
+      async () => {
+        const session = await this.activeSession(sessionId, expectedRevision);
+        const scenario = session.scenario;
+        if (!scenario || scenario.progress >= scenario.steps.length) {
+          throw new SessionError('Es gibt keinen offenen Szenarioschritt.');
+        }
+        await this.requireNoOpenOrder(sessionId);
+        const touched = touch(session, this.clock);
+        const next: Session = {
+          ...touched,
+          scenario: { ...scenario, progress: scenario.progress + 1 },
+        };
+        await this.db.sessions.put(next);
+        await this.history(
+          next,
+          'scenarioStepSkipped',
+          `Szenarioauftrag ${scenario.progress + 1} übersprungen: ${reason}`,
+        );
+        return next;
+      },
+    );
+  }
+
+  /** Vorgeschlagenes Ereignis speichern (nur ohne offenen Auftrag und ohne anderen Vorschlag). */
+  async proposeEvent(
+    sessionId: string,
+    expectedRevision: number,
+    event: SessionEvent,
+  ): Promise<Session> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history],
+      async () => {
+        const session = await this.activeSession(sessionId, expectedRevision);
+        await this.requireNoOpenOrder(sessionId);
+        const events = session.events ?? [];
+        if (events.some((entry) => entry.status === 'proposed')) {
+          throw new SessionError('Es ist bereits ein Ereignis vorgeschlagen.');
+        }
+        const next: Session = { ...touch(session, this.clock), events: [...events, event] };
+        await this.db.sessions.put(next);
+        await this.history(
+          next,
+          'eventProposed',
+          `Ereignis „${eventLabels[event.kind]}“: ${event.text}`,
+        );
+        return next;
+      },
+    );
+  }
+
+  /**
+   * Ereignis nach realer Umsetzung bestätigen. Fahrzeugereignisse ändern Fahrzeuge und Zustand
+   * (neue Revision, alte Lösungen ungültig); atmosphärische Bedingungen werden aktiv.
+   */
+  async confirmEvent(
+    sessionId: string,
+    expectedRevision: number,
+    eventId: string,
+    system: TrackSystem,
+  ): Promise<Session> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history],
+      async () => {
+        const session = await this.activeSession(sessionId, expectedRevision);
+        await this.requireNoOpenOrder(sessionId);
+        const event = (session.events ?? []).find((entry) => entry.id === eventId);
+        if (event?.status !== 'proposed')
+          throw new SessionError('Das Ereignis ist nicht mehr offen.');
+        const mark = (status: SessionEvent['status']) =>
+          (session.events ?? []).map((entry) =>
+            entry.id === eventId ? { ...entry, status } : entry,
+          );
+        if (!event.change) {
+          const next: Session = { ...touch(session, this.clock), events: mark('active') };
+          await this.db.sessions.put(next);
+          await this.history(next, 'eventConfirmed', `„${eventLabels[event.kind]}“ gilt jetzt.`);
+          return next;
+        }
+        const changed = applyEventChange(session, event.change);
+        this.validate(changed, changed.placements, system);
+        const touched = touch(changed, this.clock);
+        const next: Session = {
+          ...touched,
+          events: mark('done'),
+          stateRevision: session.stateRevision + 1,
+        };
+        await this.db.sessions.put(next);
+        await this.history(
+          next,
+          'eventConfirmed',
+          `„${eventLabels[event.kind]}“ umgesetzt: ${event.text}`,
+        );
+        return next;
+      },
+    );
+  }
+
+  async skipEvent(sessionId: string, expectedRevision: number, eventId: string): Promise<Session> {
+    return this.setEventStatus(
+      sessionId,
+      expectedRevision,
+      eventId,
+      'proposed',
+      'skipped',
+      'eventSkipped',
+      'übersprungen',
+    );
+  }
+
+  async endEvent(sessionId: string, expectedRevision: number, eventId: string): Promise<Session> {
+    return this.setEventStatus(
+      sessionId,
+      expectedRevision,
+      eventId,
+      'active',
+      'done',
+      'eventEnded',
+      'beendet',
+    );
+  }
+
+  private async setEventStatus(
+    sessionId: string,
+    expectedRevision: number,
+    eventId: string,
+    from: SessionEvent['status'],
+    to: SessionEvent['status'],
+    action: HistoryAction,
+    verb: string,
+  ): Promise<Session> {
+    return this.db.transaction('rw', [this.db.sessions, this.db.history], async () => {
+      const session = await this.activeSession(sessionId, expectedRevision);
+      const event = (session.events ?? []).find((entry) => entry.id === eventId);
+      if (event?.status !== from)
+        throw new SessionError('Das Ereignis ist nicht in diesem Zustand.');
+      const next: Session = {
+        ...touch(session, this.clock),
+        events: (session.events ?? []).map((entry) =>
+          entry.id === eventId ? { ...entry, status: to } : entry,
+        ),
+      };
+      await this.db.sessions.put(next);
+      await this.history(next, action, `Ereignis „${eventLabels[event.kind]}“ ${verb}.`);
+      return next;
+    });
+  }
+
+  private async requireNoOpenOrder(sessionId: string) {
+    const open = (await this.db.orders.where('sessionId').equals(sessionId).toArray()).some(
+      (order) => !order.deleted && order.status === 'selected',
+    );
+    if (open)
+      throw new SessionError(
+        'Während eines offenen Auftrags gibt es keine Ereignisse oder Szenarioschritte.',
+      );
+  }
+
+  private async history(session: Session, action: HistoryAction, summary: string) {
+    const sequence = await this.db.history
+      .where('[sessionId+sequence]')
+      .between([session.id, 0], [session.id, Infinity])
+      .count();
+    await this.db.history.add({
+      id: createId(),
+      sessionId: session.id,
+      sequence: sequence + 1,
+      action,
+      stateRevision: session.stateRevision,
+      at: session.updatedAt,
+      summary,
+    });
   }
 
   /** Neu berechnete Lösungen für den offenen Auftrag nach einem Zwischenstand speichern. */

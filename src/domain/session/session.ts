@@ -2,7 +2,9 @@
 // spätere Änderungen an den Stammdaten wirken nicht auf sie (docs/Datenmodell.md).
 import type { EntityMeta } from '../entity';
 import type { CouplingType, ImageRef, VehicleKind } from '../fleet/vehicle';
+import type { OrderOffer } from '../shunting/order';
 import type { LayoutContent } from '../track/layout';
+import type { EventSettings, SessionEvent } from './events';
 import type { EndCondition, GameMode } from './gameState';
 
 export const sessionSchemaVersion = 1;
@@ -58,6 +60,8 @@ export interface SetupSettings {
   twoAxleShare: number;
   /** Phase 5; fehlt bei älteren Betriebstagen (= frei). */
   endCondition?: EndCondition;
+  /** Phase 6: Betriebsbedingungen (optional, standardmäßig aus). */
+  events?: EventSettings;
 }
 
 export interface Setup {
@@ -89,6 +93,27 @@ export interface Session extends EntityMeta {
   stateRevision: number;
   confirmedAt: string | null;
   endedAt: string | null;
+  /** Phase 6: Spielernamen (abwechselnd, kooperativ). */
+  players?: string[];
+  /** Phase 6: Szenario mit fester Auftragsfolge. */
+  scenario?: SessionScenario;
+  /** Phase 6: vorgeschlagene, aktive und erledigte Ereignisse. */
+  events?: SessionEvent[];
+}
+
+export interface ScenarioStep {
+  text: string;
+  /** Eingefrorener Auftrag; beim Spielen mit unverändertem Ziel neu gelöst und geprüft. */
+  offer: OrderOffer;
+}
+
+export interface SessionScenario {
+  scenarioId: string;
+  name: string;
+  steps: ScenarioStep[];
+  /** Erledigte bzw. übersprungene Schritte. */
+  progress: number;
+  campaign?: { campaignId: string; name: string; chapter: number };
 }
 
 export type HistoryAction =
@@ -101,7 +126,13 @@ export type HistoryAction =
   | 'orderCompleted'
   | 'orderAborted'
   | 'stateRecorded'
-  | 'stateCorrected';
+  | 'stateCorrected'
+  | 'eventProposed'
+  | 'eventConfirmed'
+  | 'eventSkipped'
+  | 'eventEnded'
+  | 'scenarioStepSkipped'
+  | 'scenarioPrepared';
 
 export interface HistoryEntry {
   id: string;

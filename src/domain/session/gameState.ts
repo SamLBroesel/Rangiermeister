@@ -10,14 +10,43 @@ import {
   type ShuntingState,
 } from '../shunting/state';
 import type { LayoutContent } from '../track/layout';
-import type { Placement } from './session';
+import type { Placement, Session } from './session';
 
-export type GameMode = 'solo' | 'free';
+export type GameMode = 'solo' | 'free' | 'alternating' | 'cooperative' | 'scenario';
 
 export const gameModeLabels: Record<GameMode, string> = {
   solo: 'Solo',
   free: 'Freier Betrieb',
+  alternating: 'Abwechselnd',
+  cooperative: 'Kooperativ',
+  scenario: 'Szenario',
 };
+
+/** Abwechselnd: Spieler am Zug wechselt nach jedem erledigten Auftrag (Entwurf). */
+export function currentPlayer(
+  mode: GameMode,
+  players: readonly string[] | undefined,
+  completedOrders: number,
+): string | null {
+  if (mode !== 'alternating' || !players || players.length === 0) return null;
+  return players[completedOrders % players.length] ?? null;
+}
+
+/** Spielende eines Betriebstags: Szenario (alle Schritte) oder konfigurierte Bedingung. */
+export function sessionEndStatus(
+  session: Session,
+  completedOrders: number,
+  now: number,
+): EndStatus {
+  if (session.scenario) {
+    const { progress, steps } = session.scenario;
+    return {
+      reached: progress >= steps.length,
+      progress: `${progress} von ${steps.length} Szenarioaufträgen`,
+    };
+  }
+  return endStatus(session.settings.endCondition, completedOrders, session.confirmedAt, now);
+}
 
 export type EndCondition =
   { kind: 'free' } | { kind: 'orders'; count: number } | { kind: 'duration'; minutes: number };

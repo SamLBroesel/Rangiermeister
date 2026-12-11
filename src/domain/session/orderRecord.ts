@@ -34,6 +34,10 @@ export interface OrderRecord extends EntityMeta {
    * Angebot gelten dann nicht mehr.
    */
   resolved?: { stateRevision: number; solutions: Record<string, OrderSolution> };
+  /** Phase 6: Spieler am Zug (abwechselnd). */
+  playerName?: string;
+  /** Phase 6: Schritt des Szenarios (0-basiert). */
+  scenarioStep?: number;
   selectedAt: string;
   closedAt: string | null;
 }

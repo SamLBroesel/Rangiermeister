@@ -84,16 +84,26 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
 
   await page.goto('./');
   await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  // Spielende nach einem erledigten Auftrag.
-  await page.getByRole('radio', { name: 'Nach Aufträgen' }).click();
-  for (let i = 0; i < 4; i++) {
-    await page.getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' }).click();
+  // Eine negative Eigenschaft der einzigen Lok kann auf dieser kleinen Anlage jeden Auftrag
+  // ausschließen (korrektes Verhalten). Für einen stabilen Ablauf neu auslosen, bis sie positiv ist.
+  for (let attempt = 0; ; attempt++) {
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    // Spielende nach einem erledigten Auftrag.
+    await page.getByRole('radio', { name: 'Nach Aufträgen' }).click();
+    for (let i = 0; i < 4; i++) {
+      await page
+        .getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' })
+        .click();
+    }
+    await page.getByLabel('Echter Würfel').fill('1');
+    await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
+    await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
+    await page.getByRole('button', { name: 'Übernehmen und aufstellen' }).click();
+    await expect(page.getByRole('button', { name: 'Aufstellung bestätigen' })).toBeVisible();
+    const negative = await page.locator('.loco-trait').getByText('(Negativ)').count();
+    if (negative === 0 || attempt >= 15) break;
+    await page.getByRole('button', { name: 'Verwerfen und neu auslosen' }).click();
   }
-  await page.getByLabel('Echter Würfel').fill('1');
-  await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
-  await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
-  await page.getByRole('button', { name: 'Übernehmen und aufstellen' }).click();
   await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
   await page
     .getByRole('dialog')
@@ -162,6 +172,11 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
   await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
   await page.getByRole('button', { name: 'Zwischenstand speichern' }).click();
+  const recomputing = page.getByText(
+    'Die Musterlösung wird aus dem erfassten Zustand neu berechnet',
+  );
+  await expect(recomputing).toBeVisible();
+  await expect(recomputing).toBeHidden({ timeout: 60_000 });
   await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet', {
     timeout: 60_000,
   });
@@ -187,4 +202,29 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   await expect(page.getByRole('cell', { name: 'verworfen' })).toBeVisible();
   const axe3 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe3.violations.map((violation) => violation.id)).toEqual([]);
+
+  // Phase 6: gespielten Betriebstag als Szenario speichern und starten.
+  await page.getByPlaceholder('Name des Szenarios').fill('Morgenschicht');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await page.goto('./#/szenarien');
+  await expect(page.locator('.variant-list strong', { hasText: 'Morgenschicht' })).toBeVisible();
+  const axe4 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe4.violations.map((violation) => violation.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Starten' }).click();
+  await expect(page.getByText('Szenario', { exact: false }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ja, steht so auf der Anlage' })
+    .click();
+  await page.getByRole('button', { name: 'Aufträge anzeigen' }).click();
+  await expect(page.getByRole('heading', { name: 'Szenarioauftrag 1 von 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Szenarioauftrag übernehmen' })).toBeVisible({
+    timeout: 60_000,
+  });
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/scenario-${test.info().project.name}.png`,
+      fullPage: true,
+    });
 });

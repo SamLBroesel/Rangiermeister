@@ -4,7 +4,9 @@ import type { Placement, Session } from '../src/domain/session/session';
 import type { OrderOffer } from '../src/domain/shunting/order';
 import { generateSetup } from '../src/generator/setup';
 import { openDatabase, type RangiermeisterDatabase } from '../src/storage/db';
+import type { SessionEvent } from '../src/domain/session/events';
 import { GameRepository } from '../src/storage/game';
+import { ScenarioRepository } from '../src/storage/scenarios';
 import { OrderRepository } from '../src/storage/orders';
 import { ConcurrentEditError, Repository } from '../src/storage/repository';
 import { SessionError, SessionRepository } from '../src/storage/sessions';
@@ -412,5 +414,150 @@ describe('Spielablauf', () => {
     await expect(
       orders.selectOrder(session.id, repeat('a3'), { traitId: 'trait-06', locoId: 'lok-2' }),
     ).rejects.toThrow(/bereits eingesetzt/);
+  });
+});
+
+describe('Phase 6: Spieler, Ereignisse, Szenarien', () => {
+  let game: GameRepository;
+  let scenarios: ScenarioRepository;
+  beforeEach(() => {
+    game = new GameRepository(db, clock);
+    scenarios = new ScenarioRepository(db, clock);
+  });
+
+  const wagonsOf = (session: Session) =>
+    session.placements.map((p) => p.vehicleId).filter((id) => id.startsWith('w-'));
+
+  function allIn(_session: Session, order: string[]): Placement[] {
+    return [
+      ...order.map((vehicleId, i) => ({
+        vehicleId,
+        locationId: 'LB',
+        slotId: '',
+        offsetMm: i * 100,
+      })),
+      { vehicleId: 'lok-1', locationId: 'LA', slotId: '', offsetMm: 0 },
+      { vehicleId: 'lok-2', locationId: 'LA', slotId: '', offsetMm: 110 },
+    ];
+  }
+
+  function goalOffer(id: string, wagon: string, revision: number): OrderOffer {
+    const goal = { conditions: [{ kind: 'front' as const, locationId: 'LB', wagonIds: [wagon] }] };
+    const solution = { locoId: 'lok-1', moves: [], optimal: true, goal };
+    return offer(id, {
+      goal,
+      wagonIds: [wagon],
+      sourceRevision: revision,
+      solutions: { 'lok-1': solution },
+      eligibleLocoIds: ['lok-1'],
+      solution,
+    });
+  }
+
+  async function complete(session: Session, wagon: string, id: string, step?: number) {
+    const fresh = await sessions.getSession(session.id);
+    if (!fresh) throw new Error();
+    const order = await orders.selectOrder(
+      fresh.id,
+      goalOffer(id, wagon, fresh.stateRevision),
+      undefined,
+      step === undefined ? {} : { scenarioStep: step },
+    );
+    const rest = wagonsOf(fresh).filter((w) => w !== wagon);
+    return game.completeOrder(
+      order.id,
+      { sessionRevision: fresh.revision },
+      allIn(fresh, [wagon, ...rest]),
+      system,
+    );
+  }
+
+  it('abwechselnd: Spieler am Zug wird am Auftrag gespeichert', async () => {
+    const base = await activeSession();
+    const session = { ...base, mode: 'alternating' as const, players: ['Ada', 'Bo'] };
+    await db.sessions.put(session);
+    const [w] = wagonsOf(session);
+    if (!w) throw new Error();
+    await complete(session, w, 'a');
+    const next = await sessions.getSession(session.id);
+    if (!next) throw new Error();
+    const second = await orders.selectOrder(next.id, goalOffer('b', w, next.stateRevision));
+    const list = await orders.listOrders(session.id);
+    expect(list.map((o) => o.playerName)).toEqual(['Ada', 'Bo']);
+    expect(second.playerName).toBe('Bo');
+  });
+
+  it('Ereignisse: nicht bei offenem Auftrag, sperren die Auswahl, Fahrzeugereignis erhöht die Revision', async () => {
+    const session = await activeSession();
+    const [w1, w2] = wagonsOf(session);
+    if (!w1 || !w2) throw new Error();
+    const pickup: SessionEvent = {
+      id: 'ev',
+      kind: 'pickup',
+      status: 'proposed',
+      atCompleted: 0,
+      change: { removeId: w2 },
+      text: 'Abholung',
+      proposedAt: '',
+    };
+    const open = await orders.selectOrder(session.id, offer('o'));
+    await expect(game.proposeEvent(session.id, session.revision, pickup)).rejects.toThrow(
+      /offenen Auftrags/,
+    );
+    await orders.discardOrder(open.id, open.revision);
+    const proposed = await game.proposeEvent(session.id, session.revision, pickup);
+    await expect(orders.selectOrder(session.id, offer('p'))).rejects.toThrow(/Ereignis/);
+    const done = await game.confirmEvent(session.id, proposed.revision, 'ev', system);
+    expect(done.stateRevision).toBe(2);
+    expect(done.vehicles.some((v) => v.id === w2)).toBe(false);
+    expect(done.events?.[0]?.status).toBe('done');
+    expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('eventConfirmed');
+  });
+
+  it('Szenario: aus Betriebstag speichern, starten, Schritte der Reihe nach, Kampagne mit Übernahme', async () => {
+    const session = await activeSession();
+    const [w1, w2] = wagonsOf(session);
+    if (!w1 || !w2) throw new Error();
+    await expect(scenarios.createFromSession(session.id, 'Leer')).rejects.toThrow(/erledigten/);
+    await complete(session, w1, 'a');
+    await complete(session, w2, 'b');
+    const played = await sessions.getSession(session.id);
+    if (!played) throw new Error();
+    await sessions.endSession(played.id, played.revision);
+    const scenario = await scenarios.createFromSession(session.id, ' Morgenschicht ');
+    expect(scenario).toMatchObject({ name: 'Morgenschicht', start: session.setup.placements });
+    expect(scenario.steps.map((step) => step.offer.id)).toEqual(['a', 'b']);
+
+    const draft = await scenarios.startScenario(scenario.id, system);
+    expect(draft).toMatchObject({ status: 'setup', mode: 'scenario' });
+    const active = await sessions.confirmSetup(draft.id, draft.revision);
+    await expect(complete(active, w2, 'x', 1)).rejects.toThrow(/nächste Szenarioauftrag/);
+    await expect(
+      orders.selectOrder(active.id, goalOffer('y', w1, active.stateRevision)),
+    ).rejects.toThrow(/nächste Szenarioauftrag/);
+    const afterFirst = await complete(active, w1, 'a1', 0);
+    expect(afterFirst.scenario?.progress).toBe(1);
+    const skipped = await game.skipScenarioStep(afterFirst.id, afterFirst.revision, 'Test');
+    expect(skipped.scenario?.progress).toBe(2);
+    await sessions.endSession(skipped.id, skipped.revision);
+
+    const second = await scenarios.createFromSession(session.id, 'Zweites');
+    const campaign = await scenarios.createCampaign('Woche', [scenario.id, second.id]);
+    const chapter1 = await scenarios.startScenario(scenario.id, system, {
+      campaign: { campaignId: campaign.id, name: 'Woche', chapter: 0 },
+    });
+    const c1 = await sessions.confirmSetup(chapter1.id, chapter1.revision);
+    const moved = allIn(c1, [w2, w1, ...wagonsOf(c1).filter((w) => w !== w1 && w !== w2)]);
+    const recorded = await game.recordState(c1.id, c1.revision, moved, system);
+    await expect(
+      scenarios.startScenario(second.id, system, { takeoverFromSessionId: c1.id }),
+    ).rejects.toThrow(/läuft bereits/);
+    await sessions.endSession(recorded.id, recorded.revision);
+    const chapter2 = await scenarios.startScenario(second.id, system, {
+      campaign: { campaignId: campaign.id, name: 'Woche', chapter: 1 },
+      takeoverFromSessionId: c1.id,
+    });
+    expect(chapter2.placements).toEqual(moved);
+    expect(chapter2.scenario?.campaign?.chapter).toBe(1);
   });
 });

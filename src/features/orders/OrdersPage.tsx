@@ -8,14 +8,20 @@ import type { Session } from '../../domain/session/session';
 import { difficultyLabels, type Difficulty } from '../../domain/shunting/order';
 import type { OrderResult } from '../../generator/orders';
 import { notify, notifyError } from '../../app/toasts';
-import { orderRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
+import {
+  gameRepository,
+  orderRepository,
+  sessionRepository,
+  useLiveQuery,
+} from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, EmptyState, Notice, Panel, Segmented, Stepper, Tag } from '../../ui/components';
 import { OrderCard } from './OrderCard';
 import { contextRequest, vehicleLabel } from './orderRequest';
 import { useOrderGeneration, useReevaluation } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
-import { endConditionLabel, endStatus } from '../../domain/session/gameState';
+import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
+import { EventNotices, useEventProposal } from '../session/EventsPanel';
 
 type Filter = 'all' | Difficulty;
 
@@ -60,6 +66,7 @@ function SessionOrders({ session }: { session: Session }) {
     () => orderRepository.listOrders(session.id),
     `orders-${session.id}-${session.revision}`,
   );
+  useEventProposal(session, orders.status === 'ready' ? orders.value : null);
   if (orders.status !== 'ready') return <p className="muted">Lädt …</p>;
   const open = orders.value.find((order) => order.status === 'selected');
   if (open) return <OpenOrder session={session} order={open} />;
@@ -69,13 +76,17 @@ function SessionOrders({ session }: { session: Session }) {
 function OffersOrEnd({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
   const now = useNow();
   const completed = orders.filter((order) => order.status === 'completed').length;
-  const end = endStatus(session.settings.endCondition, completed, session.confirmedAt, now);
+  const end = sessionEndStatus(session, completed, now);
   if (end.reached) {
     return (
       <>
         <PageHeader kicker="Auftragsübersicht" title="Spielende erreicht" />
         <EmptyState
-          title={endConditionLabel(session.settings.endCondition)}
+          title={
+            session.scenario
+              ? `Szenario „${session.scenario.name}“ abgeschlossen`
+              : endConditionLabel(session.settings.endCondition)
+          }
           action={
             <Button variant="primary" onClick={() => navigate({ name: 'session' })}>
               Zum Betriebstag
@@ -88,15 +99,147 @@ function OffersOrEnd({ session, orders }: { session: Session; orders: readonly O
       </>
     );
   }
+  const player = currentPlayer(session.mode, session.players, completed);
+  const progress =
+    [end.progress, player && `Am Zug: ${player}`].filter(Boolean).join(' · ') || null;
+  if ((session.events ?? []).some((event) => event.status === 'proposed')) {
+    return (
+      <>
+        <PageHeader kicker="Auftragsübersicht" title="Ereignis offen" />
+        <EventNotices session={session} orders={orders} />
+        <Button variant="primary" onClick={() => navigate({ name: 'session' })}>
+          Zum Betriebstag
+        </Button>
+      </>
+    );
+  }
+  if (session.scenario) {
+    return (
+      <>
+        <EventNotices session={session} orders={orders} />
+        <ScenarioStepOffer
+          key={`${session.scenario.progress}-${session.stateRevision}`}
+          session={session}
+          orders={orders}
+          progress={progress}
+        />
+      </>
+    );
+  }
   return (
     <>
+      <EventNotices session={session} orders={orders} />
       <Offers
         key={`${session.id}-${session.stateRevision}-${orders.length}`}
         session={session}
         orders={orders}
-        progress={end.progress}
+        progress={progress}
       />
       <PlanB session={session} orders={orders} />
+    </>
+  );
+}
+
+/** Szenario: nur der nächste Schritt, mit unverändertem Ziel neu gelöst und geprüft. */
+function ScenarioStepOffer({
+  session,
+  orders,
+  progress,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+  progress: string | null;
+}) {
+  const scenario = session.scenario;
+  const index = scenario?.progress ?? 0;
+  const step = scenario?.steps[index];
+  const { state, run } = useReevaluation();
+  const [busy, setBusy] = useState(false);
+  const requestId = `${session.id}-s${index}-r${session.stateRevision}`;
+  useEffect(() => {
+    if (!step) return;
+    run({
+      ...contextRequest(session, orders, newSeed()),
+      kind: 'reevaluate',
+      offer: step.offer,
+      id: requestId,
+    });
+    // Je Schritt und Zustand einmal rechnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestId]);
+  if (!scenario || !step) return null;
+  const result = state.status === 'done' && state.requestId === requestId ? state.result : null;
+  const skip = (reason: string) => {
+    setBusy(true);
+    gameRepository
+      .skipScenarioStep(session.id, session.revision, reason)
+      .then(() => notify('Szenarioauftrag übersprungen.'))
+      .catch(notifyError)
+      .finally(() => setBusy(false));
+  };
+  return (
+    <>
+      <PageHeader
+        kicker={`Szenario „${scenario.name}“${progress ? ` · ${progress}` : ''}`}
+        title={`Szenarioauftrag ${index + 1} von ${scenario.steps.length}`}
+        description={step.text}
+      />
+      {state.status === 'running' && (
+        <p aria-live="polite">
+          Der Szenarioauftrag wird aus dem aktuellen Zustand gelöst und geprüft …
+        </p>
+      )}
+      {state.status === 'failed' && <Notice tone="warning">{state.message}</Notice>}
+      {result?.status === 'satisfied' && (
+        <Notice tone="success" title="Ziel bereits erfüllt">
+          Der aktuelle Zustand erfüllt diesen Szenarioauftrag schon.{' '}
+          <Button size="small" disabled={busy} onClick={() => skip('Ziel bereits erfüllt.')}>
+            Als erfüllt weiter
+          </Button>
+        </Notice>
+      )}
+      {(result?.status === 'none' || result?.status === 'invalid') && (
+        <Notice tone="warning" title="Keine geprüfte Lösung">
+          {result.message} Korrigiere den Zustand auf der Betriebstagsseite oder überspringe den
+          Schritt.{' '}
+          <Button
+            size="small"
+            disabled={busy}
+            onClick={() => skip('Aus dem aktuellen Zustand nicht lösbar.')}
+          >
+            Überspringen
+          </Button>
+        </Notice>
+      )}
+      {result?.status === 'solved' && (
+        <div className="order-grid">
+          <OrderCard
+            offer={result.offer}
+            number={index + 1}
+            content={session.layout}
+            vehicles={session.vehicles}
+            footer={
+              <Button
+                variant="primary"
+                icon="check"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  orderRepository
+                    .selectOrder(session.id, result.offer, undefined, { scenarioStep: index })
+                    .then(() => navigate({ name: 'activeOrder' }))
+                    .catch((error: unknown) => {
+                      notifyError(error);
+                      setBusy(false);
+                    });
+                }}
+              >
+                Szenarioauftrag übernehmen
+              </Button>
+            }
+          />
+        </div>
+      )}
     </>
   );
 }

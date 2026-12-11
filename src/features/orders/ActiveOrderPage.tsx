@@ -36,6 +36,7 @@ import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel, Tag } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
+import { EventNotices } from '../session/EventsPanel';
 import { StateEditor } from '../session/StateEditor';
 import { OrderCard } from './OrderCard';
 import { contextRequest, vehicleLabel } from './orderRequest';
@@ -118,7 +119,14 @@ function OrderView({
   return (
     <>
       <PageHeader
-        kicker={`${orderNumberLabel(order.number)} · gewählt`}
+        kicker={[
+          orderNumberLabel(order.number),
+          order.scenarioStep !== undefined && `Szenarioauftrag ${order.scenarioStep + 1}`,
+          order.playerName && `am Zug: ${order.playerName}`,
+          'gewählt',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         title={orderFamilyLabels[offer.family]}
         description={offer.text}
         actions={
@@ -127,6 +135,7 @@ function OrderView({
           </Button>
         }
       />
+      <EventNotices session={session} orders={orders} />
       {order.traitUses.length > 0 && (
         <Notice tone="success">
           {order.traitUses
@@ -155,7 +164,7 @@ function OrderView({
 
       {capture && system ? (
         <StateEditor
-          key={capture}
+          key={`${capture}-${session.stateRevision}-${chosen ? 'solved' : 'open'}`}
           session={session}
           system={system}
           initial={
