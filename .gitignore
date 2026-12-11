@@ -1,0 +1,13 @@
+# Lokale Konfiguration und Zugangsdaten – niemals committen
+.env
+.env.*
+!.env.example
+
+# Abhängigkeiten und Build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Lokale Hilfsdateien
+Claude.bat
+.claude/settings.local.json

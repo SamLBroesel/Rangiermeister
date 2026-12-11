@@ -1,0 +1,92 @@
+/* Semantische Tokens. Einzige Farbquelle ist branding/colors.css (--rm-*, --bg, --surface, --text,
+   --accent, --border). Abstufungen entstehen per color-mix(), nicht durch neue Farbwerte. */
+:root {
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Barlow Condensed', 'DIN Alternate', 'Arial Narrow', sans-serif;
+  --font-historic: Georgia, 'Times New Roman', serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --radius-l: 12px;
+  --touch: 44px;
+  --sidebar-width: 248px;
+  --header-height: 60px;
+  --bottom-nav-height: 64px;
+
+  /* Flächen und Text */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: color-mix(in srgb, var(--surface) 88%, var(--rm-ivory));
+  --color-surface-sunken: color-mix(in srgb, var(--surface) 82%, var(--bg));
+  --color-text: var(--text);
+  --color-text-muted: color-mix(in srgb, var(--text) 72%, var(--surface));
+  --color-border: var(--border);
+  --color-border-soft: color-mix(in srgb, var(--border) 40%, transparent);
+  --color-accent: var(--accent);
+  --color-focus: var(--rm-position);
+
+  /* Messing */
+  --color-brass: var(--rm-brass);
+  --color-brass-strong: color-mix(in srgb, var(--rm-brass) 80%, var(--rm-ink));
+  --color-on-brass: var(--rm-navy);
+  --gradient-brass: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rm-brass) 70%, var(--rm-ivory)) 0%,
+    var(--rm-brass) 45%,
+    color-mix(in srgb, var(--rm-brass) 75%, var(--rm-ink)) 100%
+  );
+
+  /* Kopfleiste ist in beiden Modi nachtblau mit Messingkante (Branding: historisches Betriebsbuch). */
+  --color-chrome: var(--rm-navy);
+  --color-chrome-raised: var(--rm-steel);
+  --color-on-chrome: var(--rm-parchment);
+  --color-on-chrome-muted: color-mix(in srgb, var(--rm-parchment) 70%, var(--rm-navy));
+
+  /* Kategorien – immer zusätzlich mit Text oder Icon */
+  --color-locomotive: var(--rm-locomotive);
+  --color-wagon: var(--rm-wagon);
+  --color-location: var(--rm-location);
+  --color-order: var(--rm-order);
+  --color-position: var(--rm-position);
+  --color-positive: var(--rm-positive);
+  --color-negative: var(--rm-negative);
+  --color-neutral: var(--rm-neutral);
+
+  /* Gleisplan */
+  --color-track: var(--rm-steel);
+  --color-track-rail: color-mix(in srgb, var(--rm-neutral) 50%, var(--rm-ivory));
+  --color-board: color-mix(in srgb, var(--surface) 70%, var(--bg));
+  --color-grid: color-mix(in srgb, var(--border) 22%, transparent);
+
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, var(--rm-ink) 18%, transparent),
+    0 4px 14px color-mix(in srgb, var(--rm-ink) 10%, transparent);
+  --shadow-raised: 0 6px 24px color-mix(in srgb, var(--rm-ink) 25%, transparent);
+  --texture-opacity: 0.55;
+}
+
+[data-theme='dark'] {
+  --color-surface-raised: color-mix(in srgb, var(--surface) 85%, var(--rm-ivory));
+  --color-surface-sunken: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  --color-text-muted: color-mix(in srgb, var(--text) 75%, var(--surface));
+  --color-track: color-mix(in srgb, var(--rm-parchment) 85%, var(--rm-steel));
+  --color-board: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  --color-grid: color-mix(in srgb, var(--rm-brass) 14%, transparent);
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, black 40%, transparent),
+    0 4px 14px color-mix(in srgb, black 25%, transparent);
+  --texture-opacity: 0.08;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+}

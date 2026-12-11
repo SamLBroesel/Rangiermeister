@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tsbuildinfo
+# Aus ../branding erzeugte Web-Ableitungen (scripts/prepare-assets.mjs)
+public/assets/
+.env
+.env.*
