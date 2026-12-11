@@ -25,7 +25,7 @@ const folders = [
 
 /** Dateinamen ohne Umlaute und Großbuchstaben, damit URLs auf jedem Host stabil bleiben. */
 export function toAssetName(fileName) {
-  return parse(fileName)
+  return parse(fileName.normalize('NFC'))
     .name.replaceAll('ä', 'ae')
     .replaceAll('ö', 'oe')
     .replaceAll('ü', 'ue')

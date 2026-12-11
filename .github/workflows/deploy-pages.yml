@@ -1,0 +1,63 @@
+# Bereitstellung auf GitHub Pages – automatisch bei jedem Push auf main,
+# zusätzlich manuell auslösbar (Actions → „Deploy GitHub Pages“ → Run workflow).
+# Voraussetzung: Repository-Einstellungen → Pages → Source: „GitHub Actions“.
+#
+# Derzeit wird der Phase-0-Design-Dummy aus prototype/ veröffentlicht. Sobald die App in Phase 1
+# im Projektstamm entsteht, APP_DIR auf „.“ umstellen (Muster wie ReDo).
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  APP_DIR: prototype
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      # Vollständiger Checkout: der Build liest branding/, data/ und docs/ aus dem Projektstamm.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+        env:
+          # Öffentlicher Dropbox-App-Key (PKCE, kein Geheimnis). Leer → Abgleich nicht verfügbar.
+          # Festlegen unter Settings → Secrets and variables → Actions → Variables.
+          # Der Phase-0-Dummy nutzt ihn noch nicht.
+          VITE_DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ env.APP_DIR }}/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
