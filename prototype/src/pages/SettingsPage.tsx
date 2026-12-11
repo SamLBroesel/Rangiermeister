@@ -1,17 +1,8 @@
 import { useDemo } from '../app/DemoContext';
 import { useTheme } from '../app/theme';
 import { PageHeader } from '../components/AppShell';
-import {
-  Badge,
-  Button,
-  DemoTag,
-  Icon,
-  Notice,
-  Panel,
-  Segmented,
-  Stepper,
-  Toggle,
-} from '../components/ui';
+import { DropboxPanel } from '../components/DropboxPanel';
+import { Button, Icon, Notice, Panel, Segmented, Stepper, Toggle } from '../components/ui';
 import type { Difficulty } from '../model/types';
 
 export function SettingsPage() {
@@ -109,48 +100,7 @@ export function SettingsPage() {
         </div>
 
         <div className="stack">
-          <Panel title="Synchronisierung" actions={<DemoTag>Phase 7</DemoTag>}>
-            <div className="sync-row">
-              <Icon name="cloud" size={28} />
-              <div>
-                <strong>Dropbox</strong>
-                <p className="small muted">
-                  Optional. Ohne Anmeldung ist alles lokal spielbar. Anmeldung per OAuth mit PKCE,
-                  nur App-Ordner.
-                </p>
-                {settings.dropboxDemoConnected ? (
-                  <Badge kind="positive" icon="check">
-                    Verbunden (Demo)
-                  </Badge>
-                ) : (
-                  <Badge kind="neutral">Nicht verbunden</Badge>
-                )}
-              </div>
-            </div>
-            <div className="button-row">
-              <Button
-                icon="cloud"
-                onClick={() => {
-                  updateSettings({ dropboxDemoConnected: !settings.dropboxDemoConnected });
-                  notify(
-                    settings.dropboxDemoConnected
-                      ? 'Abgemeldet (Demo). Lokale Daten bleiben erhalten.'
-                      : 'Simulierte Verbindung – in Phase 0 findet keine Anmeldung statt.',
-                  );
-                }}
-              >
-                {settings.dropboxDemoConnected ? 'Abmelden' : 'Mit Dropbox verbinden'}
-              </Button>
-              <Button
-                variant="ghost"
-                icon="undo"
-                disabled={!settings.dropboxDemoConnected}
-                onClick={() => notify('Abgleich simuliert: keine Konflikte.')}
-              >
-                Jetzt abgleichen
-              </Button>
-            </div>
-          </Panel>
+          <DropboxPanel />
 
           <Panel title="Daten">
             <p className="small">
@@ -180,7 +130,7 @@ export function SettingsPage() {
               <dt>Stand</dt>
               <dd>Phase 0 – Design-Dummy</dd>
               <dt>Daten</dt>
-              <dd>Nur im Arbeitsspeicher; Anzeigemodus lokal gemerkt</dd>
+              <dd>Nur im Arbeitsspeicher; Anzeigemodus und Dropbox-Anmeldung lokal gemerkt</dd>
             </dl>
             <p className="small muted">
               Keine Hardwaresteuerung, keine KI-Pflicht, keine Punkte. Logos realer Betreiber vor

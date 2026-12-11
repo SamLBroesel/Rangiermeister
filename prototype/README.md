@@ -1,7 +1,7 @@
 # Rangiermeister – Phase 0: Design-Dummy
 
 Interaktiver Wegwerf-Prototyp zur Beurteilung von Branding, Bedienkonzept und Navigation.
-**Kein Produktcode**: keine Datenbank, keine Synchronisierung, kein Solver, keine echte Spiellogik.
+**Kein Produktcode**: keine Datenbank, kein Datenabgleich, kein Solver, keine echte Spiellogik.
 Alle Abläufe sind simuliert und als „Demo“ bzw. „nicht solvergeprüft“ gekennzeichnet.
 
 ## Starten
@@ -21,6 +21,9 @@ npm run build
 npm run preview    # http://localhost:4173
 ```
 
+Dropbox (optional): `.env.local` im Projektstamm mit `VITE_DROPBOX_APP_KEY=…`; Einrichtung der
+Dropbox-App und Rücksprungadressen in [`../docs/Dropbox.md`](../docs/Dropbox.md).
+
 Weitere Befehle: `npm test`, `npm run lint`, `npm run typecheck`, `npm run format`.
 
 `npm run dev` und `npm run build` erzeugen vorher automatisch die Web-Grafiken
@@ -33,6 +36,7 @@ Weitere Befehle: `npm test`, `npm run lint`, `npm run typecheck`, `npm run forma
 | `src/app/`        | Routing (Hash), Navigation, Theme, PWA-Update, Demo-Zustand (nur Arbeitsspeicher) |
 | `src/components/` | Wiederverwendbare UI-Bausteine, App-Shell, Gleisbelegung, Auftragskarten          |
 | `src/pages/`      | Eine Datei je Ansicht                                                             |
+| `src/dropbox/`    | Echte Dropbox-Anmeldung (PKCE), API-Zugriff, Verbindungsprüfung – UI-unabhängig   |
 | `src/data/`       | Anbindung von `../data` und `../docs` (CSV-, Markdown-Parser), keine Kopien       |
 | `src/mocks/`      | Beispielfuhrpark und **simulierte** Aufstellung/Angebote                          |
 | `src/model/`      | Vorläufige Ansichtstypen (nicht das Datenmodell aus Phase 1)                      |

@@ -46,7 +46,7 @@ jobs:
         env:
           # Öffentlicher Dropbox-App-Key (PKCE, kein Geheimnis). Leer → Abgleich nicht verfügbar.
           # Festlegen unter Settings → Secrets and variables → Actions → Variables.
-          # Der Phase-0-Dummy nutzt ihn noch nicht.
+          # Einrichtung der Dropbox-App: docs/Dropbox.md.
           VITE_DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:

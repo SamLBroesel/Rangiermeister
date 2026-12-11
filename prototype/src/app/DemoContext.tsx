@@ -1,5 +1,5 @@
 // Zustand des Design-Dummys – ausschließlich im Arbeitsspeicher. Nach einem Neuladen beginnt die Demo
-// mit denselben Beispieldaten. Keine Datenbank, keine Synchronisierung (Phase 1 bzw. 7).
+// mit denselben Beispieldaten. Keine Datenbank, kein Datenabgleich (Phase 1 bzw. 7).
 import {
   createContext,
   useCallback,
@@ -28,7 +28,6 @@ export interface AppSettings {
   revealSolutionByDefault: boolean;
   captureIntermediateStates: boolean;
   confirmBeforeStateChange: boolean;
-  dropboxDemoConnected: boolean;
 }
 
 export interface ActiveOrder {
@@ -217,7 +216,6 @@ const defaultSettings: AppSettings = {
   revealSolutionByDefault: false,
   captureIntermediateStates: true,
   confirmBeforeStateChange: true,
-  dropboxDemoConnected: false,
 };
 
 function locomotiveNames(state: Pick<DemoState, 'locomotives'>, session: DemoSession) {

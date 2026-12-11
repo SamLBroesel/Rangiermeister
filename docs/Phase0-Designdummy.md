@@ -33,7 +33,7 @@ einen Hinweis in der Kopfzeile von jeder Ansicht aus erreichbar.
 | Grafiken | Build-Skript erzeugt WebP-Ableitungen (verkleinert, transparente Ränder beschnitten) in `public/assets/` (gitignored) | Originale ca. 60 MB → 2,4 MB; offline vorab cachebar; `branding/` bleibt unverändert |
 | Funktionsicons | SVG aus `branding/icons` per CSS-Maske in `currentColor` | Kein `innerHTML`, Einfärbung über Tokens |
 | PWA | Workbox-Precache der App-Shell inkl. Grafiken, Update nur nach Zustimmung | Offline nach Erstladen getestet; Muster aus GymTrack/Seedly |
-| Sicherheit | CSP als `<meta>` im Build, keine externen Quellen, keine Zugangsdaten | `.env.local` (Dropbox-Key) per `.gitignore` ausgeschlossen |
+| Sicherheit | CSP als `<meta>` im Build, nur Dropbox-API als externe Verbindung, keine Zugangsdaten | `.env.local` (Dropbox-Key) per `.gitignore` ausgeschlossen |
 | Gleisplan | Reine Geometriefunktionen (`src/trackplan/geometry.ts`) getrennt vom SVG-Canvas | Trennung von Darstellung und Daten; testbar |
 
 ## Verwendete Branding-Ressourcen
@@ -87,7 +87,8 @@ Die Importdaten wurden nicht verändert und keine Verbindungen ergänzt (per Tes
 - Editor: Auswahl, Zoom/Pan (Maus, Rad, zwei Finger), Inspector, Listenansicht und probeweise Standortmarkierung
   mit Rückgängig/Wiederholen. Einfügen, Verschieben und Einrasten von Gleisen folgen in Phase 1.
 - Lokeigenschaften werden angezeigt, aber nicht ausgewertet; die „nicht zulässig“-Hinweise sind zufällig.
-- Dropbox, Export und Import sind nur als Bedienelemente dargestellt.
+- Export und Import sind nur als Bedienelemente dargestellt. Dropbox ist seit der Einrichtung echt angebunden
+  (Anmeldung und Verbindungsprüfung, siehe docs/Dropbox.md); Spieldaten werden noch nicht abgeglichen.
 - `npm audit` meldet vier moderate Hinweise in Build-Abhängigkeiten von vite-plugin-pwa (workbox-build,
   minimatch). Sie betreffen nur die Build-Zeit, nicht die ausgelieferte App; GymTrack hat denselben Stand.
 
@@ -95,7 +96,7 @@ Die Importdaten wurden nicht verändert und keine Verbindungen ergänzt (per Tes
 
 1. **Phase „Einrichtung“:** CLAUDE.md sieht vor Phase 0 die Einrichtung vor (Grundgerüst, GitHub-Pipelines wie
    ReDo, Dropbox-Verbindung). Der Auftrag lautete „ausschließlich Phase 0“. Wann soll die Einrichtung erfolgen?
-   Soll der Dummy dabei per GitHub Pages veröffentlicht werden?
+   Soll der Dummy dabei per GitHub Pages veröffentlicht werden? – *Nachtrag 11.12.2026: auf Wunsch nachgeholt (GitHub-Workflows, Dropbox-Verbindung).*
 2. **Vorlage-Projekt:** ReDo nutzt Preact mit eigenem Service Worker, GymTrack und Seedly nutzen React mit
    vite-plugin-pwa. Für Phase 1 ist React verbindlich. Ist GymTrack/Seedly als technische Vorlage richtig und
    ReDo nur für Pipeline und Dropbox-Sync?

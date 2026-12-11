@@ -27,7 +27,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // Dropbox: Token-Endpunkt und API (Anmeldung selbst läuft als Seitenwechsel zu dropbox.com).
+  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
@@ -51,6 +52,8 @@ function contentSecurityPolicyPlugin(): Plugin {
 
 export default defineConfig({
   base,
+  // .env.local (VITE_DROPBOX_APP_KEY) liegt im Projektstamm, gemeinsam für alle Teilprojekte.
+  envDir: projectRoot,
   server: {
     // data/ und branding/ liegen außerhalb von prototype/ und werden direkt importiert.
     fs: { allow: [projectRoot] },

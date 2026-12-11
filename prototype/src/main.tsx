@@ -10,6 +10,12 @@ import { App } from './App';
 import { DemoProvider } from './app/DemoContext';
 import { startPwa } from './app/pwa';
 import { ThemeProvider } from './app/theme';
+import { completePendingDropboxLogin } from './dropbox/instance';
+import { captureDropboxRedirect } from './dropbox/redirect';
+
+// Rücksprung von der Dropbox-Anmeldung sichern, bevor das Hash-Routing die Adresse verwendet.
+captureDropboxRedirect();
+void completePendingDropboxLogin();
 
 startPwa();
 
