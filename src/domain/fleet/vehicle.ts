@@ -173,3 +173,24 @@ export function emptyVehicle(kind: VehicleKind): VehicleData {
 export function displayName(vehicle: Pick<VehicleData, 'name' | 'number'>): string {
   return vehicle.number ? `${vehicle.name} ${vehicle.number}` : vehicle.name;
 }
+
+/** Reine Fahrzeugdaten ohne Verwaltungsfelder (für Änderungen). */
+export function vehicleDataOf(vehicle: Vehicle): VehicleData {
+  return {
+    kind: vehicle.kind,
+    name: vehicle.name,
+    number: vehicle.number,
+    operator: vehicle.operator,
+    axles: vehicle.axles,
+    vehicleType: vehicle.vehicleType,
+    cargo: vehicle.cargo,
+    image: vehicle.image,
+    measuredLengthMm: vehicle.measuredLengthMm,
+    coupling: vehicle.coupling,
+    sound: vehicle.sound,
+    smoke: vehicle.smoke,
+    light: vehicle.light,
+    available: vehicle.available,
+    notes: vehicle.notes,
+  };
+}

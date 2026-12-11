@@ -10,9 +10,6 @@
 #
 # Einrichtung in GitHub: Claude-GitHub-App für das Repository freigeben (github.com/apps/claude),
 # Secret CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) oder ANTHROPIC_API_KEY anlegen, Label „claude“ anlegen.
-#
-# Derzeit liegt die App in prototype/ (Phase-0-Design-Dummy). Sobald sie in Phase 1 im Projektstamm
-# entsteht, „prototype/“ bzw. „--prefix prototype“ unten entfernen (Muster wie ReDo).
 name: Claude
 
 on:
@@ -65,10 +62,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: prototype/package-lock.json
       # Abhängigkeiten zuerst, damit Claude Typprüfung und Tests ausführen kann.
       - run: npm ci
-        working-directory: prototype
       - uses: anthropics/claude-code-action@v1
         with:
           # Eines der beiden Repository-Secrets setzen: CLAUDE_CODE_OAUTH_TOKEN (Claude-Abo,
@@ -76,4 +71,4 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           label_trigger: claude
-          claude_args: '--allowedTools "Bash(npm --prefix prototype run typecheck),Bash(npm --prefix prototype run test),Bash(npm --prefix prototype test),Bash(npm --prefix prototype run lint),Bash(npm --prefix prototype run format),Bash(npm --prefix prototype run format:check),Bash(npm --prefix prototype run build)"'
+          claude_args: '--allowedTools "Bash(npm run typecheck),Bash(npm run test),Bash(npm test),Bash(npm run lint),Bash(npm run format),Bash(npm run format:check),Bash(npm run build)"'

@@ -10,6 +10,7 @@ import {
   movePieces,
   openPorts,
   piecePorts,
+  reattachPiece,
   removePieces,
   rotatePieces,
 } from '../src/domain/track/placement';
@@ -51,6 +52,22 @@ describe('Gleise anlegen und einrasten', () => {
       validateLayout(content, system).issues.filter((entry) => entry.code === 'connectionMismatch'),
     ).toEqual([]);
     expect(content.connections[0]?.a).toEqual({ pieceId: 'G02', portId: 'C' });
+  });
+
+  it('setzt eine Weiche reihum mit dem nächsten Anschluss an', () => {
+    const { content } = addPiece(start(), system, '24612', {
+      attachTo: { pieceId: 'G01', portId: 'B' },
+    });
+    const second = reattachPiece(content, system, 'G02');
+    expect(second?.connections).toEqual([
+      { a: { pieceId: 'G02', portId: 'B' }, b: { pieceId: 'G01', portId: 'B' } },
+    ]);
+    const third = reattachPiece(second!, system, 'G02');
+    expect(third?.connections[0]?.a.portId).toBe('C');
+    expect(
+      validateLayout(third!, system).issues.filter((entry) => entry.code === 'connectionMismatch'),
+    ).toEqual([]);
+    expect(reattachPiece(start(), system, 'G01')).toBeNull();
   });
 
   it('verweigert Artikel ohne freigegebene Geometrie', () => {

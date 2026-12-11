@@ -2,8 +2,8 @@
 # zusätzlich manuell auslösbar (Actions → „Deploy GitHub Pages“ → Run workflow).
 # Voraussetzung: Repository-Einstellungen → Pages → Source: „GitHub Actions“.
 #
-# Derzeit wird der Phase-0-Design-Dummy aus prototype/ veröffentlicht. Sobald die App in Phase 1
-# im Projektstamm entsteht, APP_DIR auf „.“ umstellen (Muster wie ReDo).
+# Gebaut wird die App im Projektstamm. Der Phase-0-Design-Dummy unter prototype/ wird nicht mehr
+# veröffentlicht und bleibt nur als Referenz im Repository.
 name: Deploy GitHub Pages
 
 on:
@@ -21,7 +21,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_DIR: prototype
   # Öffentlicher Dropbox-App-Key, festgelegt unter Settings → Secrets and variables → Actions,
   # auf Repository-Ebene (nicht im Environment „github-pages“, das sieht der Build-Job nicht).
   # Akzeptiert als Variable oder Secret, Name DROPBOX_APP_KEY oder VITE_DROPBOX_APP_KEY.
@@ -31,17 +30,12 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ${{ env.APP_DIR }}
     steps:
-      # Vollständiger Checkout: der Build liest branding/, data/ und docs/ aus dem Projektstamm.
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -62,7 +56,7 @@ jobs:
           VITE_DROPBOX_APP_KEY: ${{ env.DROPBOX_KEY }}
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ env.APP_DIR }}/dist
+          path: dist
 
   deploy:
     needs: build

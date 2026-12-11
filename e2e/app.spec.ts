@@ -1,0 +1,83 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+async function expectAccessible(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(
+    result.violations.flatMap((violation) =>
+      violation.nodes.map(
+        (node) => `${violation.id}: ${node.target.join(' ')} ${node.failureSummary ?? ''}`,
+      ),
+    ),
+  ).toEqual([]);
+}
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+});
+
+test('Startseite und Navigation', async ({ page }) => {
+  await page.goto('./');
+  await expect(
+    page.getByRole('heading', { name: 'Dein Bahnhof. Dein Betriebstag.' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.goto('./#/einstellungen');
+  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('Beispielanlage ist schreibgeschützt und wegen der DKW nicht freigebbar', async ({ page }) => {
+  await page.goto('./#/anlagen/beispiel/example-timesaver');
+  await expect(page.locator('.trackplan__piece')).toHaveCount(54);
+  await expect(page.locator('.editor__palette')).toHaveCount(0);
+  await expect(page.getByText('Gleis G01 hat keine bestätigte Geometrie')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Als eigene Anlage kopieren' }).click();
+  await expect(page).toHaveURL(/#\/anlagen\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('button', { name: 'Freigeben' })).toBeDisabled();
+  await page.getByRole('radio', { name: /Prüfung/ }).click();
+  await expect(page.locator('.issue', { hasText: 'Anschlüsse nur abgeleitet' })).toBeVisible();
+});
+
+test('Neue Anlage: Gleise ansetzen, rückgängig, gespeichert nach Neuladen', async ({ page }) => {
+  await page.goto('./#/anlagen');
+  await page.getByRole('button', { name: 'Neue Anlage' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('E2E-Anlage');
+  await page.getByRole('dialog').getByRole('button', { name: 'Anlegen' }).click();
+  await expect(page.locator('.editor__palette')).toBeVisible();
+
+  for (const article of ['24188', '24130', '24977']) {
+    await page.locator('.palette__item', { hasText: article }).click();
+  }
+  await expect(page.locator('.trackplan__piece')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('.trackplan__piece')).toHaveCount(2);
+  await expect(page.locator('.save-state')).toHaveText('Gespeichert');
+
+  await page.reload();
+  await expect(page.locator('.trackplan__piece')).toHaveCount(2);
+  // Unverifizierte Geometrie (DKW) ist in der Bibliothek gesperrt.
+  await expect(page.locator('.palette__item', { hasText: '24624' })).toBeDisabled();
+});
+
+test('Fuhrpark: Wagen aus der Bibliothek übernehmen, abstellen, löschen', async ({ page }) => {
+  await page.goto('./#/fuhrpark/wagen');
+  await page.getByRole('button', { name: 'Aus Bibliothek', exact: true }).click();
+  await page.locator('.library-picker__item').first().click();
+  await page.getByRole('dialog').getByLabel('Länge über Puffer (mm)').fill('160');
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  const card = page.locator('.vehicle-card');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText('160 mm');
+  await expectAccessible(page);
+
+  await card.getByRole('switch', { name: 'Einsatzbereit' }).click();
+  await expect(card).toHaveClass(/is-off/);
+  await card.getByRole('button', { name: /löschen/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+  await expect(card).toHaveCount(0);
+});

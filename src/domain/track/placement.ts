@@ -357,3 +357,45 @@ export function applySnap(
 export function contentBounds(content: LayoutContent, system: TrackSystem): Bounds | null {
   return boundsOf(content.pieces.flatMap((piece) => pieceCenterlines(piece, system).flat()));
 }
+
+/**
+ * Setzt ein an genau einem Anschluss verbundenes Stück mit seinem nächsten verbindbaren Anschluss
+ * an dieselbe Stelle (z. B. Weiche mit Abzweig statt Spitze ansetzen). Liefert null, wenn das Stück
+ * nicht genau eine Verbindung hat.
+ */
+export function reattachPiece(
+  content: LayoutContent,
+  system: TrackSystem,
+  pieceId: string,
+): LayoutContent | null {
+  const piece = content.pieces.find((candidate) => candidate.id === pieceId);
+  const item = piece && catalogItemOf(piece, system);
+  if (!piece || !item || piece.derivedPorts) return null;
+  const links = content.connections.filter(
+    (connection) => connection.a.pieceId === pieceId || connection.b.pieceId === pieceId,
+  );
+  const [link] = links;
+  if (links.length !== 1 || !link) return null;
+  const own = link.a.pieceId === pieceId ? link.a : link.b;
+  const other = link.a.pieceId === pieceId ? link.b : link.a;
+  const otherPiece = content.pieces.find((candidate) => candidate.id === other.pieceId);
+  const target =
+    otherPiece && piecePorts(otherPiece, system).find((port) => samePort(port.ref, other));
+  const ports = connectablePorts(item);
+  const index = ports.findIndex((port) => port.id === own.portId);
+  const next = ports[(index + 1) % ports.length];
+  if (!target || !next || ports.length < 2) return null;
+  const pose = attachPose(item, next.id, target);
+  const moved = roundPiece({ ...piece, ...pose });
+  return connectCoincidentPorts(
+    {
+      ...content,
+      pieces: content.pieces.map((candidate) => (candidate.id === pieceId ? moved : candidate)),
+      connections: content.connections.map((connection) =>
+        connection === link ? { a: { pieceId, portId: next.id }, b: other } : connection,
+      ),
+    },
+    system,
+    [pieceId],
+  );
+}

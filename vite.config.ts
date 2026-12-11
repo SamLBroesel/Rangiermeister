@@ -74,5 +74,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // IndexedDB für Speicher-Tests (fake-indexeddb), sonst Node-Umgebung.
     setupFiles: ['tests/setup.ts'],
+    // Tests laufen ohne den lokalen Dropbox-App-Key aus .env.local (unabhängig vom Rechner).
+    env: { VITE_DROPBOX_APP_KEY: '' },
   },
 });
