@@ -6,12 +6,11 @@ die Entwicklung: `CLAUDE.md`, danach `docs/Anforderungen.md`, `docs/Entwicklungs
 
 ## Stand
 
-Phase 2: Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark, grafischer
+Phase 3: Projektgerüst, lokale Datenbank (IndexedDB über Dexie), Fuhrpark, grafischer
 Gleisplaneditor mit Prüfung und Freigabe sowie der Betriebstag: zufälliger Spielaufbau mit Loks,
-Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme. Die
-Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Solver und
-Aufträge folgen in Phase 3. Entscheidungen: `docs/Phase1-Grundlagen.md`,
-`docs/Phase2-Aufstellung.md`, Import: `docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
+Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme sowie Auftragsangebote: Rangiermodell, Solver mit unabhängiger Replay-Prüfung, Generator mit Schwierigkeitsfilter (nur nachgewiesen lösbare Aufträge). Die
+Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Auftragsauswahl und Lokeigenschaften folgen in Phase 4. Entscheidungen: `docs/Phase1-Grundlagen.md`,
+`docs/Phase2-Aufstellung.md`, `docs/Phase3-Rangiermodell.md`, Import: `docs/Gleisplan-Import.md`, Dropbox: `docs/Dropbox.md`.
 
 Der freigegebene Phase-0-Design-Dummy liegt unverändert in `prototype/` und wird nicht mehr
 veröffentlicht.
@@ -35,16 +34,19 @@ eingecheckt. Ohne Key läuft die App ohne Dropbox.
 
 ## Struktur
 
-| Ordner                | Inhalt                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| `src/domain/`         | Fachlogik ohne UI: Geometrie, Gleiskatalog, Anlage, Platzierung, Topologie, Prüfung, Fuhrpark |
-| `src/library/`        | Mitgelieferte Daten: Gleissysteme, Beispielanlagen, Fahrzeugbibliothek                        |
-| `src/storage/`        | Dexie-Datenbank, Repository mit Revisionsprüfung, Bilder                                      |
-| `src/sync/dropbox/`   | Dropbox-Anmeldung (PKCE) und API                                                              |
-| `src/features/`       | Seiten: Start, Anlagen, Editor, Fuhrpark, Einstellungen                                       |
-| `src/ui/`, `src/app/` | Komponenten, Styles, Navigation, Theme, PWA                                                   |
-| `data/`               | Gleisbibliotheken und Beispielanlagen (Originaldaten, nur lesen)                              |
-| `branding/`           | Logos, Farben, Grafiken (Quelle für `public/assets/`)                                         |
+| Ordner                | Inhalt                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain/`         | Fachlogik ohne UI: Geometrie, Gleiskatalog, Anlage, Topologie, Prüfung, Standortlängen, Fuhrpark, Betriebstag, Rangiermodell |
+| `src/generator/`      | Spielaufbau und Auftragsgenerator (deterministisch je Seed)                                                                  |
+| `src/solver/`         | Suche und unabhängige Replay-Prüfung                                                                                         |
+| `src/workers/`        | Web Worker für den Auftragsgenerator                                                                                         |
+| `src/library/`        | Mitgelieferte Daten: Gleissysteme, Beispielanlagen, Fahrzeugbibliothek                                                       |
+| `src/storage/`        | Dexie-Datenbank, Repository mit Revisionsprüfung, Bilder                                                                     |
+| `src/sync/dropbox/`   | Dropbox-Anmeldung (PKCE) und API                                                                                             |
+| `src/features/`       | Seiten: Start, Betriebstag, Aufträge, Anlagen, Editor, Fuhrpark, Einstellungen                                               |
+| `src/ui/`, `src/app/` | Komponenten, Styles, Navigation, Theme, PWA                                                                                  |
+| `data/`               | Gleisbibliotheken und Beispielanlagen (Originaldaten, nur lesen)                                                             |
+| `branding/`           | Logos, Farben, Grafiken (Quelle für `public/assets/`)                                                                        |
 
 ## Veröffentlichung
 

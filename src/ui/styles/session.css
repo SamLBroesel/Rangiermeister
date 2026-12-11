@@ -494,3 +494,104 @@
   background: var(--gradient-brass);
   color: var(--color-on-brass);
 }
+
+/* ---------- Auftragsangebote (Phase 3) ---------- */
+.order-card__proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.model-limits {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+/* ---------- Auftragskarten ---------- */
+.order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px solid var(--color-brass);
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.order-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.order-card__number {
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.order-card__family {
+  margin: 0;
+}
+
+.order-card__text {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.order-card__route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.order-card__wagons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.order-card__wagon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 120px;
+  padding: var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--color-surface-sunken);
+  text-align: center;
+}
+
+.order-card__wagon .asset-image {
+  width: 100%;
+  height: 44px;
+}
+
+.order-card__locos {
+  margin: 0;
+}
+
+.order-card__wagon .asset-image img {
+  height: 100%;
+  object-fit: contain;
+}
+
+.order-card__wagon .asset-image__issue {
+  font-size: 0.6rem;
+}

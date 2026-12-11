@@ -1,12 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addFromLibrary, selectPieceInList } from './helpers';
 
 // Kompletter Ablauf über die Oberfläche: kleine Anlage bauen und freigeben, Fahrzeuge anlegen,
 // Betriebstag auslosen, verringerte Wagenzahl ausdrücklich annehmen, bestätigen, neu laden, beenden.
-
-async function selectPieceInList(page: Page, pieceId: string) {
-  await page.getByRole('radio', { name: 'Liste' }).click();
-  await page.locator('.piece-table').getByRole('button', { name: pieceId, exact: true }).click();
-}
 
 async function buildReleasedLayout(page: Page) {
   await page.goto('./#/anlagen');
@@ -52,15 +48,6 @@ async function buildReleasedLayout(page: Page) {
   await page.getByRole('button', { name: 'Freigeben' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Freigeben' }).click();
   await expect(page.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
-}
-
-async function addFromLibrary(page: Page, kind: 'loks' | 'wagen', index: number, length: string) {
-  await page.goto(`./#/fuhrpark/${kind}`);
-  await page.getByRole('button', { name: 'Aus Bibliothek', exact: true }).click();
-  await page.locator('.library-picker__item').nth(index).click();
-  await page.getByRole('dialog').getByLabel('Länge über Puffer (mm)').fill(length);
-  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', async ({ page }) => {

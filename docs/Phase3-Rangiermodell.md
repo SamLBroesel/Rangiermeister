@@ -1,0 +1,109 @@
+# Phase 3 – Rangierdomäne, Solver, Replay, Generator und Schwierigkeitsfilter
+
+Umfang laut `docs/Entwicklungsphasen.md`: Rangierdomäne, Solver, Replay, Generator und
+Schwierigkeitsfilter. Grundlage sind `docs/Machbarkeitspruefung.md` und `docs/Auftragsgenerator.md`.
+Grundsatz: keine unbewiesenen Aufträge.
+
+## Rangiermodell (`src/domain/shunting/`)
+
+- **Abschnittsnetz** (`network.ts`): Ein Abschnitt ist eine maximale Kette von Gleisen mit genau
+  einem Fahrweg. Abschnitte enden an Weichen, Kreuzungen und Standortgrenzen.
+  - Kapazität = Summe der Katalog-Fahrwege minus Freihaltebereiche, abgerundet. Für Standorte ist
+    das genau die Nutzlänge aus Phase 2.
+  - Fahrstraßen führen von einem Abschnittsende über Weichen und Kreuzungen, nur entlang gültiger
+    Katalog-Fahrwege und ohne Spitzkehre. Sie dürfen weitere Abschnitte durchqueren, die dann frei
+    sein müssen. Keine Weiche wird doppelt befahren.
+  - Rundfahrten zurück in denselben Abschnitt sind ausgeschlossen. Das ist eine Vereinfachung in
+    die sichere Richtung.
+- **Zustand** (`state.ts`): je Abschnitt die Fahrzeugfolge. Positionen in mm werden innerhalb
+  eines Abschnitts nicht geführt, nur Reihenfolge und Gesamtlänge.
+- **Fahrt:** Eine Lok verlässt ihren Abschnitt über ein Ende.
+  - Alles zwischen Lok und diesem Ende schiebt sie mit, dahinter zieht sie 0…n Wagen.
+  - Der Verband muss danach vollständig in den Zielabschnitt passen.
+  - Andere Loks werden weder geschoben noch geschleppt.
+  - Weichenstellungen sind kein Zustand, weil auf Weichen nie Fahrzeuge stehen bleiben.
+- **Ziele** (`goal.ts`): Wagenfolgen je Standort, gezählt ab der Zufahrt (vorderster = der Zufahrt
+  nächster Wagen).
+  - Arten: vorne (`front`), hinten (`back`), genau (`exact`, leer = freiräumen), enthält
+    (`contains`).
+  - Immer gilt zusätzlich: Am Ende stehen alle Fahrzeuge in Standorten.
+  - Nicht genannte Wagen dürfen bewegt werden und beliebig in Standorten stehen (Spielregeln
+    „Betrieb“).
+
+## Solver (`src/solver/solver.ts`)
+
+- Zuerst Breitensuche mit einem Teilbudget. Findet sie eine Lösung, ist die Fahrtenzahl im Modell
+  nachgewiesen minimal („kürzeste im Modell“).
+- Danach eine gerichtete Bestensuche (Fahrten + 2 × Zahl falsch stehender Zielpositionen). Ihre
+  Lösungen werden nicht als kürzeste bezeichnet.
+- Ergebnisse:
+  - **SOLVED:** Lösung gefunden.
+  - **UNSOLVABLE:** nur, wenn eine Suche alle erreichbaren Zustände erschöpft hat.
+  - **UNKNOWN:** Knoten- oder Zeitbudget erschöpft (Startwert 3 s je Kandidat). Solche Aufträge
+    werden nie angeboten.
+- Kanonischer Zustandsschlüssel; deterministische Nachfolgerreihenfolge.
+
+## Unabhängige Prüfung (`src/solver/replay.ts`)
+
+Jede Lösung wird ab dem Ausgangszustand nachgespielt. Die Prüfung ist unabhängig vom Solver
+geschrieben:
+- Der Fahrweg wird Stück für Stück gegen die Gleisverbindungen und die Katalog-Fahrwege geprüft.
+- Durchfahrene Abschnitte müssen frei sein, keine Weiche wird doppelt befahren.
+- Die Kapazität des Ziels wird aus dem Katalog neu berechnet.
+- Geschobene und gezogene Fahrzeuge müssen Wagen sein.
+- Am Ende muss das Zielprädikat erfüllt sein.
+
+Ein Angebot entsteht nur, wenn dieses Replay besteht.
+
+## Generator (`src/generator/orders.ts`, `orderText.ts`)
+
+- **Familien:** Einzeltransport (vorderster, hinterster oder n-ter Wagen von vorn, nie
+  „mittlerer“), Gruppentransport (2–3 Wagen in unveränderter Reihenfolge), Tausch, Reihenfolge
+  umkehren, Freiräumen, Sammeln, Zugbildung (3 Wagen in fester Reihenfolge) und Bauart sammeln.
+- **Pipeline:** Kandidaten werden aus dem bestätigten Zustand gebildet und per Seed reihum über
+  die Familien gemischt. Bereits erfüllte Ziele werden verworfen.
+  - Jeder Kandidat wird je Lok allein gelöst. Geeignete Loks sind die, mit denen er lösbar ist.
+    Die Musterlösung ist die kürzeste unter ihnen.
+- **Schwierigkeit (Entwurf):** bis 4 Fahrten leicht, 5–10 mittel, darüber schwer.
+  - „Fahrt“ heißt: eine Lok bewegt sich von Gleis zu Gleis.
+  - Gibt es keine Kürzeste-Aussage, kann die Einstufung zu hoch ausfallen.
+- **Filter:** Filter und Dublettenprüfung (über die Zielsignatur) sind eingebaut. Werden weniger
+  Angebote gefunden als gewünscht, zeigt die App transparent weniger an.
+- **Reproduzierbarkeit:** Seed, Generator- und Solverversion sowie die Ausgangsrevision werden mit
+  jedem Angebot gespeichert. Gleicher Seed bei gleichem Knotenbudget ergibt gleiche Angebote.
+- Anlagen mit nicht verifizierter Geometrie (`derivedPorts`, z. B. die Doppelkreuzungsweiche des
+  Timesavers) werden abgelehnt.
+
+## Oberfläche
+
+- `#/betriebstag/auftraege` („Aufträge anzeigen“ im laufenden Betriebstag).
+- Der Generator läuft im Web Worker (`src/workers/orders.worker.ts`) mit Fortschritt und Abbruch.
+- Schwierigkeitsfilter, Anzahl 1–5 und „Neue Angebote“ (neuer Seed).
+- Jede Karte zeigt Text, Standorte, Wagenbilder, geeignete Loks und den Nachweis (Fahrten,
+  kürzeste im Modell, nachgespielt).
+- Die Modellgrenzen werden auf der Seite genannt.
+
+## Bewusst offen
+
+- Auftragsauswahl, Lokeigenschaften als Regeln und Anzeige der Musterlösung folgen in Phase 4.
+  Angebote werden deshalb noch nicht gespeichert.
+- Entkupplungsstellen und Kupplungstypen sind nicht modelliert. Kuppeln gilt überall als möglich,
+  bis die reale Anlage vermessen ist.
+- Lokwechsel innerhalb eines Auftrags unterstützt der Solver bereits technisch (mehrere Loks als
+  Akteure). Der Generator nutzt bisher nur je eine Lok.
+- Die Schwellen der Schwierigkeit sind anhand von Testspielen zu kalibrieren.
+
+## Tests
+
+- `tests/shunting.test.ts`:
+  - Netz und Fahrwege, Orientierung ab der Zufahrt, Schieben und Ziehen, Längenprüfung.
+  - Vergleich mit einer erschöpfenden Referenzsuche: kürzeste Lösung zu jedem erreichbaren Zustand.
+  - UNSOLVABLE nach erschöpfter Suche, UNKNOWN bei Knoten- und Zeitbudget.
+  - Replay weist manipulierte Lösungen, falsche Ausgangszustände und zu kurze Ziele zurück.
+- `tests/order-generator.test.ts`:
+  - Nur nachgespielte, nicht erfüllte Angebote.
+  - Determinismus je Seed, Filter und transparente Unterzahl.
+  - Lokeignung (eine lange Lok scheitert am Ausziehgleis).
+  - Ablehnung unverifizierter Geometrie, Gesamtbudget, Texte aller Familien.
+- `e2e/orders.spec.ts`: Weichenanlage über die Oberfläche bauen und freigeben, Betriebstag
+  bestätigen, Angebote erzeugen, Filter „Leicht“ anwenden, neu laden.

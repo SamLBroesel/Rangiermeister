@@ -1,0 +1,95 @@
+// Auftrag als strukturierte Daten (docs/Auftragsgenerator.md „Vertrag“). Der Text wird erst aus
+// diesen Daten erzeugt (generator/orderText.ts).
+import type { Goal } from './goal';
+import type { Move } from './state';
+
+export type OrderFamily =
+  'single' | 'group' | 'swap' | 'reverse' | 'clear' | 'collect' | 'train' | 'type';
+
+export const orderFamilyLabels: Record<OrderFamily, string> = {
+  single: 'Einzeltransport',
+  group: 'Gruppentransport',
+  swap: 'Tausch',
+  reverse: 'Reihenfolge umkehren',
+  clear: 'Freiräumen',
+  collect: 'Sammeln',
+  train: 'Zugbildung',
+  type: 'Bauart sammeln',
+};
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export const difficultyLabels: Record<Difficulty, string> = {
+  easy: 'Leicht',
+  medium: 'Mittel',
+  hard: 'Schwer',
+};
+
+/** Entwurf (docs/Auftragsgenerator.md): bis 4 Fahrten leicht, 5–10 mittel, darüber schwer. */
+export function difficultyOf(moveCount: number): Difficulty {
+  if (moveCount <= 4) return 'easy';
+  if (moveCount <= 10) return 'medium';
+  return 'hard';
+}
+
+export type Side = 'front' | 'back';
+
+/** Parameter für den Text; Positionen sind 0-basiert ab der Zufahrt zum Zeitpunkt des Angebots. */
+export type OrderParams =
+  | {
+      family: 'single';
+      source: string;
+      index: number;
+      count: number;
+      wagon: string;
+      target: string;
+      side: Side;
+    }
+  | {
+      family: 'group';
+      source: string;
+      side: Side;
+      wagons: string[];
+      target: string;
+      targetSide: Side;
+    }
+  | {
+      family: 'swap';
+      first: string;
+      second: string;
+      side: Side;
+      firstWagon: string;
+      secondWagon: string;
+    }
+  | { family: 'reverse'; location: string; wagons: string[] }
+  | { family: 'clear'; location: string; wagons: string[] }
+  | { family: 'collect'; target: string; items: { wagon: string; source: string }[] }
+  | { family: 'train'; target: string; wagons: string[] }
+  | { family: 'type'; target: string; vehicleType: string; wagons: string[] };
+
+export interface OrderSolution {
+  locoId: string;
+  moves: Move[];
+  /** true nur, wenn die Breitensuche die kürzeste Lösung im Modell nachgewiesen hat. */
+  optimal: boolean;
+}
+
+export interface OrderOffer {
+  id: string;
+  family: OrderFamily;
+  params: OrderParams;
+  text: string;
+  goal: Goal;
+  /** Wagen, die der Auftrag benennt (für Bilder in der Ansicht). */
+  wagonIds: string[];
+  sourceLocationIds: string[];
+  targetLocationIds: string[];
+  /** Loks, mit denen der Auftrag allein lösbar ist (ohne Eigenschaften, die folgen in Phase 4). */
+  eligibleLocoIds: string[];
+  solution: OrderSolution;
+  difficulty: Difficulty;
+  sourceRevision: number;
+  seed: number;
+  generatorVersion: string;
+  solverVersion: string;
+}

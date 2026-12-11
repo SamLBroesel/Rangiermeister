@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addFromLibrary, selectPieceInList } from './helpers';
+
+// Weichenanlage über die Oberfläche: Ausziehgleis – Weiche – zwei Stumpfgleise. Danach
+// Betriebstag bestätigen und Auftragsangebote mit Lösungsnachweis erzeugen lassen.
+
+async function chain(page: Page, articles: string[]) {
+  for (const article of articles) {
+    await page.locator('.palette__item', { hasText: article }).click();
+  }
+}
+
+async function attachAtFirstOpenPort(page: Page, pieceId: string) {
+  await selectPieceInList(page, pieceId);
+  await page.getByRole('button', { name: 'hier ansetzen' }).first().click();
+}
+
+async function addLocation(
+  page: Page,
+  index: number,
+  name: string,
+  pieces: string[],
+  access: string,
+) {
+  const [first, ...rest] = pieces;
+  await selectPieceInList(page, first ?? '');
+  await page.getByRole('radio', { name: 'Standorte' }).click();
+  await page.getByLabel('Neuer Standort').fill(name);
+  await page.getByRole('button', { name: 'Anlegen' }).click();
+  const editor = page.locator('.location-editor').nth(index);
+  for (const piece of rest) {
+    await selectPieceInList(page, piece);
+    await page.getByRole('radio', { name: 'Standorte' }).click();
+    await editor.getByRole('button', { name: 'Auswahl zuordnen' }).click();
+  }
+  await editor.getByRole('combobox', { name: 'Zufahrt', exact: true }).selectOption(access);
+  for (const [role, offset] of [
+    ['wagon', '0'],
+    ['wagon', '110'],
+    ['wagon', '220'],
+    ['locomotive', '330'],
+  ] as const) {
+    await editor.getByLabel('Art des Stellplatzes').selectOption(role);
+    await editor.getByLabel('Abstand von der Zufahrt in mm').fill(offset);
+    await editor.getByRole('button', { name: 'Stellplatz', exact: true }).click();
+  }
+  await expect(editor.locator('.slot-list li')).toHaveCount(4);
+}
+
+async function buildSwitchLayout(page: Page) {
+  await page.goto('./#/anlagen');
+  await page.getByRole('button', { name: 'Neue Anlage' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Weichenstraße');
+  await page.getByRole('dialog').getByRole('button', { name: 'Anlegen' }).click();
+  await expect(page.locator('.editor__palette')).toBeVisible();
+
+  // G01 Weiche; Ausziehgleis G02–G04 an G01/A; Gleis 1 G05–G07 an G01/B; Gleis 2 G08–G10 an G01/C.
+  await chain(page, ['24611', '24188', '24188', '24977']);
+  await attachAtFirstOpenPort(page, 'G01');
+  await chain(page, ['24188', '24188', '24977']);
+  await attachAtFirstOpenPort(page, 'G01');
+  await chain(page, ['24188', '24188', '24977']);
+  await expect(page.locator('.trackplan__piece')).toHaveCount(10);
+
+  await addLocation(page, 0, 'Gleis 1', ['G05', 'G06', 'G07'], 'G05:A');
+  await addLocation(page, 1, 'Gleis 2', ['G08', 'G09', 'G10'], 'G08:A');
+  await expect(page.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toHaveCount(2);
+
+  await expect(page.locator('.save-state')).toHaveText('Gespeichert');
+  await page.getByRole('button', { name: 'Freigeben' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Freigeben' }).click();
+  await expect(page.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
+}
+
+test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', async ({ page }) => {
+  test.setTimeout(180_000);
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+  await buildSwitchLayout(page);
+  await addFromLibrary(page, 'loks', 0, '110');
+  for (const index of [0, 1, 2]) await addFromLibrary(page, 'wagen', index, '100');
+
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByLabel('Echter Würfel').fill('1');
+  await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
+  await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
+  await page.getByRole('button', { name: 'Übernehmen und aufstellen' }).click();
+  await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ja, steht so auf der Anlage' })
+    .click();
+
+  await page.getByRole('button', { name: 'Aufträge anzeigen' }).click();
+  await expect(page.getByRole('heading', { name: 'Auftragsangebote' })).toBeVisible();
+  const cards = page.locator('.order-card');
+  await expect(cards.first()).toBeVisible({ timeout: 60_000 });
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(3);
+  await expect(cards.first()).toContainText('Lösung nachgewiesen');
+  await expect(cards.first()).toContainText('unabhängig nachgespielt');
+  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible();
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/orders-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+
+  // Filter: nur leichte Aufträge (oder ein ehrlicher Hinweis, dass keine gefunden wurden).
+  await page.getByRole('radio', { name: 'Leicht' }).click();
+  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+  const labels = await page.locator('.order-card .difficulty__label').allTextContents();
+  for (const label of labels) expect(label).toBe('Leicht');
+  if (labels.length === 0) await expect(page.getByText('Keine passenden Aufträge')).toBeVisible();
+
+  // Direktaufruf nach Neuladen funktioniert.
+  await page.reload();
+  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+});

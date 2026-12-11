@@ -114,9 +114,14 @@ function OpenSession({ session }: { session: Session }) {
               </Button>
             </>
           ) : (
-            <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
-              Betriebstag beenden
-            </Button>
+            <>
+              <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
+                Betriebstag beenden
+              </Button>
+              <Button variant="primary" icon="order" onClick={() => navigate({ name: 'orders' })}>
+                Aufträge anzeigen
+              </Button>
+            </>
           )
         }
       />
@@ -129,8 +134,8 @@ function OpenSession({ session }: { session: Session }) {
         </Notice>
       ) : (
         <Notice>
-          Bestätigter Anlagenzustand (Revision {session.stateRevision}). Aufträge mit
-          Lösungsnachweis folgen in der nächsten Ausbaustufe.
+          Bestätigter Anlagenzustand (Revision {session.stateRevision}). Aus diesem Zustand erzeugt
+          die App Auftragsangebote mit nachgewiesener Lösung.
         </Notice>
       )}
 
