@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import type { LayoutContent, SlotRole } from '../../domain/track/layout';
+import {
+  locationPurposeLabels,
+  type LayoutContent,
+  type SlotRole,
+} from '../../domain/track/layout';
 import {
   addLocation,
   addSlot,
@@ -7,6 +11,7 @@ import {
   removeLocation,
   removeSlot,
   unassignPieces,
+  setLocationPurpose,
   updateLocation,
 } from '../../domain/track/locations';
 import type { TrackSystem } from '../../domain/track/catalog';
@@ -160,6 +165,29 @@ export function LocationsPanel({
                               value={`${port.pieceId}:${port.portId}`}
                             >
                               {port.pieceId}/{port.portId}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span className="field__label">Funktion</span>
+                        <select
+                          className="input"
+                          value={location.purpose ?? 'general'}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            onChange(
+                              setLocationPurpose(
+                                content,
+                                location.id,
+                                value === 'siding' || value === 'engineShed' ? value : null,
+                              ),
+                            );
+                          }}
+                        >
+                          {Object.entries(locationPurposeLabels).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
                             </option>
                           ))}
                         </select>

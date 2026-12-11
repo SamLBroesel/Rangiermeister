@@ -4,6 +4,7 @@ import { titleOf, type Route } from './app/router';
 import { EditorRoute, ExampleRoute } from './features/editor/EditorPage';
 import { FleetPage } from './features/fleet/FleetPage';
 import { HomePage } from './features/home/HomePage';
+import { ActiveOrderPage } from './features/orders/ActiveOrderPage';
 import { OrdersPage } from './features/orders/OrdersPage';
 import { LayoutsPage } from './features/layouts/LayoutsPage';
 import { SessionNewPage } from './features/session/SessionNewPage';
@@ -31,6 +32,8 @@ function Page({ route }: { route: Route }) {
       return <SessionNewPage />;
     case 'orders':
       return <OrdersPage />;
+    case 'activeOrder':
+      return <ActiveOrderPage />;
     case 'settings':
       return <SettingsPage />;
     case 'notFound':

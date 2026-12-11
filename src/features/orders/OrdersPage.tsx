@@ -1,15 +1,18 @@
-// Auftragsangebote aus dem bestätigten Zustand (Phase 3): nur Aufträge mit nachgewiesener,
-// unabhängig nachgespielter Lösung. Auswahl und Lokeigenschaften folgen in Phase 4.
+// Auftragsangebote aus dem bestätigten Zustand: nur Aufträge mit nachgewiesener, unabhängig
+// nachgespielter Lösung unter den Lokeigenschaften. Mit der Wahl verfallen die übrigen Angebote.
 import { useEffect, useState } from 'react';
 import { navigate } from '../../app/navigation';
 import { newSeed } from '../../domain/random';
+import { orderNumberLabel, type OrderRecord } from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
 import { difficultyLabels, type Difficulty } from '../../domain/shunting/order';
 import type { OrderResult } from '../../generator/orders';
-import { sessionRepository, useLiveQuery } from '../../storage/instance';
+import { notify, notifyError } from '../../app/toasts';
+import { orderRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, EmptyState, Notice, Panel, Segmented, Stepper } from '../../ui/components';
 import { OrderCard } from './OrderCard';
+import { contextRequest } from './orderRequest';
 import { useOrderGeneration } from './useOrderGeneration';
 
 type Filter = 'all' | Difficulty;
@@ -47,15 +50,65 @@ export function OrdersPage() {
       </>
     );
   }
-  return <Offers key={`${session.id}-${session.stateRevision}`} session={session} />;
+  return <SessionOrders session={session} />;
 }
 
-function Offers({ session }: { session: Session }) {
+function SessionOrders({ session }: { session: Session }) {
+  const orders = useLiveQuery(
+    () => orderRepository.listOrders(session.id),
+    `orders-${session.id}-${session.revision}`,
+  );
+  if (orders.status !== 'ready') return <p className="muted">Lädt …</p>;
+  const open = orders.value.find((order) => order.status === 'selected');
+  if (open) return <OpenOrder session={session} order={open} />;
+  return (
+    <Offers
+      key={`${session.id}-${session.stateRevision}-${orders.value.length}`}
+      session={session}
+      orders={orders.value}
+    />
+  );
+}
+
+function OpenOrder({ session, order }: { session: Session; order: OrderRecord }) {
+  return (
+    <>
+      <PageHeader kicker="Auftragsübersicht" title="Auftrag gewählt" />
+      <Notice title={`${orderNumberLabel(order.number)} ist gewählt`}>
+        Die übrigen Angebote wurden bei der Auswahl verworfen. Neue Angebote entstehen, sobald
+        dieser Auftrag abgeschlossen oder verworfen ist.
+      </Notice>
+      <div className="order-grid">
+        <OrderCard
+          offer={order.offer}
+          number={order.number}
+          kind="Auftrag"
+          content={session.layout}
+          vehicles={session.vehicles}
+          footer={
+            <Button
+              variant="primary"
+              icon="order"
+              onClick={() => navigate({ name: 'activeOrder' })}
+            >
+              Zum gewählten Auftrag
+            </Button>
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+function Offers({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
   const cacheKey = `${session.id}-${session.stateRevision}`;
   const cached = cache.get(cacheKey);
   const [settings, setSettings] = useState<OfferSettings>(
     cached?.settings ?? { filter: 'all', count: 3, seed: newSeed() },
   );
+  const [selecting, setSelecting] = useState(false);
+  // Gelungene Planung: immer mindestens zwei Angebote zur Wahl.
+  const minCount = session.setup.locomotives.some((entry) => entry.traitId === 'trait-10') ? 2 : 1;
   const { state, start, cancel } = useOrderGeneration();
   const requestKey = `${cacheKey}-${settings.filter}-${settings.count}-${settings.seed}`;
   const cachedResult =
@@ -67,14 +120,9 @@ function Offers({ session }: { session: Session }) {
     if (cachedResult) return;
     start(
       {
-        content: session.layout,
-        trackSystemId: session.trackSystemId,
-        vehicles: session.vehicles,
-        locomotives: session.setup.locomotives,
-        placements: session.placements,
-        stateRevision: session.stateRevision,
-        seed: settings.seed,
-        count: settings.count,
+        ...contextRequest(session, orders, settings.seed),
+        kind: 'offers',
+        count: Math.max(minCount, settings.count),
         difficulties: settings.filter === 'all' ? [] : [settings.filter],
       },
       requestKey,
@@ -116,7 +164,7 @@ function Offers({ session }: { session: Session }) {
           <Stepper
             label="Anzahl Angebote"
             value={settings.count}
-            min={1}
+            min={minCount}
             max={5}
             onChange={(count) => setSettings((old) => ({ ...old, count }))}
           />
@@ -185,6 +233,30 @@ function Offers({ session }: { session: Session }) {
                   number={index + 1}
                   content={session.layout}
                   vehicles={session.vehicles}
+                  footer={
+                    <Button
+                      variant="primary"
+                      icon="check"
+                      disabled={selecting}
+                      onClick={() => {
+                        setSelecting(true);
+                        orderRepository
+                          .selectOrder(session.id, offer)
+                          .then((order) => {
+                            notify(
+                              `${orderNumberLabel(order.number)} übernommen, übrige Angebote verworfen.`,
+                            );
+                            navigate({ name: 'activeOrder' });
+                          })
+                          .catch((error: unknown) => {
+                            notifyError(error);
+                            setSelecting(false);
+                          });
+                      }}
+                    >
+                      Diesen Auftrag übernehmen
+                    </Button>
+                  }
                 />
               ))}
             </div>
@@ -201,8 +273,8 @@ function Offers({ session }: { session: Session }) {
       )}
 
       <Notice>
-        Die Auswahl eines Auftrags, Lokeigenschaften als Regeln und die Musterlösung folgen in der
-        nächsten Ausbaustufe. Die Eignung der Loks berücksichtigt bisher nur Länge und Standort.
+        Die Eignung der Loks berücksichtigt Länge, Standort und ihre Eigenschaft (Regeln im
+        Entwurf). Mit der Übernahme eines Auftrags verfallen die übrigen Angebote.
       </Notice>
 
       <Panel title="Was das Rangiermodell annimmt">

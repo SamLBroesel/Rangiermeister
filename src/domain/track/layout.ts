@@ -46,7 +46,17 @@ export interface LayoutLocation {
   capacityHint: number | null;
   /** Schlüssel einer mitgelieferten Standortgrafik (branding/locations), optional. */
   imageKey: string | null;
+  /** Fachliche Funktion für Lokeigenschaften (Kurze Reichweite, Ölverlust); fehlt = allgemein. */
+  purpose?: LocationPurpose;
 }
+
+export type LocationPurpose = 'siding' | 'engineShed';
+
+export const locationPurposeLabels: Record<LocationPurpose | 'general', string> = {
+  general: 'Allgemein',
+  siding: 'Anschlussgleis',
+  engineShed: 'Lokschuppen',
+};
 
 export type SlotRole = 'wagon' | 'locomotive';
 

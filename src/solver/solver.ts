@@ -6,6 +6,7 @@
 // Erschöpft eine der Suchen alle erreichbaren Zustände, ist das Ziel im Modell UNSOLVABLE.
 // Endet das Budget vorher: UNKNOWN. UNKNOWN wird nie als lösbar angeboten.
 import { goalDistance, goalSatisfied, type Goal } from '../domain/shunting/goal';
+import { noRule, type MoveRule } from '../domain/shunting/rules';
 import {
   possibleMoves,
   stateKey,
@@ -36,6 +37,12 @@ export type SolveResult =
   | { status: 'SOLVED'; moves: Move[]; optimal: boolean; stats: SolveStats }
   | { status: 'UNSOLVABLE'; reason: string; stats: SolveStats }
   | { status: 'UNKNOWN'; reason: string; stats: SolveStats };
+
+interface SearchNode {
+  key: string;
+  state: ShuntingState;
+  tag: string;
+}
 
 interface Visit {
   parent: string | null;
@@ -121,6 +128,7 @@ export function solve(
   locoIds: readonly string[],
   budget: SolveBudget = defaultBudget,
   now: () => number = () => performance.now(),
+  rule: MoveRule = noRule,
 ): SolveResult {
   const deadline = now() + budget.timeMs;
   const breadthNodes = Math.floor(budget.maxNodes * (budget.breadthShare ?? 0.3));
@@ -136,10 +144,11 @@ export function solve(
     return { status: 'SOLVED', moves: [], optimal: true, stats: { expanded: 0, phase: 'breadth' } };
   }
 
-  // Phase 1: Breitensuche.
-  const startKey = stateKey(start);
+  // Phase 1: Breitensuche. Der Suchzustand umfasst die Marke der Fahrregeln.
+  const keyOf = (state: ShuntingState, tag: string) => `${stateKey(state)}#${tag}`;
+  const startKey = keyOf(start, rule.initial);
   let visits = new Map<string, Visit>([[startKey, { parent: null, move: null }]]);
-  const queue: { key: string; state: ShuntingState }[] = [{ key: startKey, state: start }];
+  const queue: SearchNode[] = [{ key: startKey, state: start, tag: rule.initial }];
   let expanded = 0;
   let head = 0;
   while (head < queue.length) {
@@ -153,10 +162,12 @@ export function solve(
     }
     const entry = queue[head++];
     if (!entry) break;
-    const { key, state } = entry;
+    const { key, state, tag } = entry;
     expanded += 1;
-    for (const { move, next } of possibleMoves(model, state, locoIds)) {
-      const nextKey = stateKey(next);
+    for (const { move, next, wagons } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons });
+      if (nextTag === null) continue;
+      const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;
       visits.set(nextKey, { parent: key, move });
       if (goalSatisfied(model, next, goal)) {
@@ -167,7 +178,7 @@ export function solve(
           stats: { expanded, phase: 'breadth' },
         };
       }
-      queue.push({ key: nextKey, state: next });
+      queue.push({ key: nextKey, state: next, tag: nextTag });
     }
   }
   if (head >= queue.length) {
@@ -181,8 +192,12 @@ export function solve(
   // Phase 2: gerichtete Bestensuche mit dem restlichen Budget.
   visits = new Map<string, Visit>([[startKey, { parent: null, move: null }]]);
   const depth = new Map<string, number>([[startKey, 0]]);
-  const heap = new Heap<{ key: string; state: ShuntingState }>();
-  heap.push(2 * goalDistance(model, start, goal), { key: startKey, state: start });
+  const heap = new Heap<SearchNode>();
+  heap.push(2 * goalDistance(model, start, goal), {
+    key: startKey,
+    state: start,
+    tag: rule.initial,
+  });
   while (heap.size > 0) {
     if (expanded >= budget.maxNodes) {
       return {
@@ -200,11 +215,13 @@ export function solve(
     }
     const entry = heap.pop();
     if (!entry) break;
-    const { key, state } = entry;
+    const { key, state, tag } = entry;
     expanded += 1;
     const g = (depth.get(key) ?? 0) + 1;
-    for (const { move, next } of possibleMoves(model, state, locoIds)) {
-      const nextKey = stateKey(next);
+    for (const { move, next, wagons } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons });
+      if (nextTag === null) continue;
+      const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;
       visits.set(nextKey, { parent: key, move });
       depth.set(nextKey, g);
@@ -216,7 +233,11 @@ export function solve(
           stats: { expanded, phase: 'bestFirst' },
         };
       }
-      heap.push(g + 2 * goalDistance(model, next, goal), { key: nextKey, state: next });
+      heap.push(g + 2 * goalDistance(model, next, goal), {
+        key: nextKey,
+        state: next,
+        tag: nextTag,
+      });
     }
   }
   return {

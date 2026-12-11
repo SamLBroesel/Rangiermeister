@@ -11,6 +11,7 @@ export type Route =
   | { name: 'session' }
   | { name: 'sessionNew' }
   | { name: 'orders' }
+  | { name: 'activeOrder' }
   | { name: 'settings' }
   | { name: 'notFound' };
 
@@ -34,7 +35,7 @@ export const navItems: readonly NavItem[] = [
     label: 'Betriebstag',
     short: 'Betrieb',
     icon: 'play',
-    matches: ['session', 'sessionNew', 'orders'],
+    matches: ['session', 'sessionNew', 'orders', 'activeOrder'],
   },
   {
     route: { name: 'layouts' },
@@ -95,6 +96,7 @@ export function parseHash(hash: string): Route {
   if (path === '/betriebstag') return { name: 'session' };
   if (path === '/betriebstag/neu') return { name: 'sessionNew' };
   if (path === '/betriebstag/auftraege') return { name: 'orders' };
+  if (path === '/betriebstag/auftrag') return { name: 'activeOrder' };
   const example = new RegExp(`^/anlagen/beispiel/${idPattern}$`).exec(path);
   if (example?.[1]) return { name: 'example', exampleId: example[1] };
   const editor = new RegExp(`^/anlagen/${idPattern}$`).exec(path);
@@ -120,6 +122,8 @@ export function hrefFor(route: Route): string {
       return '#/betriebstag/neu';
     case 'orders':
       return '#/betriebstag/auftraege';
+    case 'activeOrder':
+      return '#/betriebstag/auftrag';
     case 'settings':
       return '#/einstellungen';
     case 'notFound':
@@ -145,6 +149,8 @@ export function titleOf(route: Route): string {
       return 'Neuer Betriebstag';
     case 'orders':
       return 'Aufträge';
+    case 'activeOrder':
+      return 'Gewählter Auftrag';
     case 'settings':
       return 'Einstellungen';
     case 'notFound':
@@ -162,6 +168,8 @@ export function parentOf(route: Route): Route | null {
     case 'sessionNew':
     case 'orders':
       return { name: 'session' };
+    case 'activeOrder':
+      return { name: 'orders' };
     default:
       return { name: 'home' };
   }

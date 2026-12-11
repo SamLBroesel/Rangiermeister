@@ -61,7 +61,8 @@ export type OrderParams =
       firstWagon: string;
       secondWagon: string;
     }
-  | { family: 'reverse'; location: string; wagons: string[] }
+  /** Reihenfolge umkehren; targetOrder (Umsetzprofi) legt eine andere Zielreihenfolge fest. */
+  | { family: 'reverse'; location: string; wagons: string[]; targetOrder?: string[] }
   | { family: 'clear'; location: string; wagons: string[] }
   | { family: 'collect'; target: string; items: { wagon: string; source: string }[] }
   | { family: 'train'; target: string; wagons: string[] }
@@ -72,6 +73,15 @@ export interface OrderSolution {
   moves: Move[];
   /** true nur, wenn die Breitensuche die kürzeste Lösung im Modell nachgewiesen hat. */
   optimal: boolean;
+  /** Ziel für diese Lok (Grundziel plus Zusatzziel aus der Lokeigenschaft, z. B. Ölverlust). */
+  goal: Goal;
+}
+
+/** Herkunft einer Auftragsvariante aus einer positiven Lokeigenschaft. */
+export interface OrderDerivation {
+  fromOfferId: string;
+  traitId: string;
+  option: string;
 }
 
 export interface OrderOffer {
@@ -84,12 +94,19 @@ export interface OrderOffer {
   wagonIds: string[];
   sourceLocationIds: string[];
   targetLocationIds: string[];
-  /** Loks, mit denen der Auftrag allein lösbar ist (ohne Eigenschaften, die folgen in Phase 4). */
+  /** Loks, mit denen der Auftrag unter ihren Eigenschaften allein lösbar ist. */
   eligibleLocoIds: string[];
+  /** Nachgewiesene Lösung je geeigneter Lok (Musterlösung). */
+  solutions: Record<string, OrderSolution>;
+  /** Kürzeste der Lösungen; bestimmt die Schwierigkeit. */
   solution: OrderSolution;
+  /** Nicht geeignete Loks mit Grund. */
+  ineligible: { locoId: string; reason: string }[];
+  derivedFrom?: OrderDerivation;
   difficulty: Difficulty;
   sourceRevision: number;
   seed: number;
   generatorVersion: string;
   solverVersion: string;
+  traitRuleVersion: string;
 }

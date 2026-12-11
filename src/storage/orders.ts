@@ -1,0 +1,231 @@
+// Gewählte Aufträge: Auswahl (übrige Angebote verfallen), Lokwahl, Varianten aus positiven
+// Eigenschaften, Anzeige der Musterlösung, Verwerfen. Änderungen mit Historie in einer
+// Transaktion; Revisionen werden geprüft. Je Betriebstag höchstens ein offener Auftrag.
+import { createId, newMeta, systemClock, touch, type Clock } from '../domain/entity';
+import {
+  orderNumberLabel,
+  orderSchemaVersion,
+  type OrderRecord,
+  type TraitUse,
+} from '../domain/session/orderRecord';
+import type { HistoryAction, Session } from '../domain/session/session';
+import type { OrderOffer } from '../domain/shunting/order';
+import { traitRule, type TraitOption } from '../domain/traits/traitRules';
+import type { RangiermeisterDatabase } from './db';
+import { ConcurrentEditError, NotFoundError } from './repository';
+import { SessionError } from './sessions';
+
+const byNumber = (a: OrderRecord, b: OrderRecord) => a.number - b.number;
+
+export class OrderRepository {
+  constructor(
+    readonly db: RangiermeisterDatabase,
+    private readonly clock: Clock = systemClock,
+  ) {}
+
+  async listOrders(sessionId: string): Promise<OrderRecord[]> {
+    const all = await this.db.orders.where('sessionId').equals(sessionId).toArray();
+    return all.filter((order) => !order.deleted).sort(byNumber);
+  }
+
+  async currentOrder(sessionId: string): Promise<OrderRecord | undefined> {
+    return (await this.listOrders(sessionId)).find((order) => order.status === 'selected');
+  }
+
+  async getOrder(id: string): Promise<OrderRecord | undefined> {
+    const order = await this.db.orders.get(id);
+    return order && !order.deleted ? order : undefined;
+  }
+
+  /** Lok je abgeschlossenem Auftrag in zeitlicher Reihenfolge (Einsatzgrenzen). */
+  async completedLocoIds(sessionId: string): Promise<string[]> {
+    return (await this.listOrders(sessionId))
+      .filter((order) => order.status === 'completed' && order.locoId)
+      .map((order) => order.locoId ?? '');
+  }
+
+  /** Ein Angebot übernehmen; es muss aus dem aktuell bestätigten Zustand stammen. */
+  async selectOrder(sessionId: string, offer: OrderOffer): Promise<OrderRecord> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history],
+      async () => {
+        const session = await this.activeSession(sessionId);
+        if (offer.sourceRevision !== session.stateRevision) {
+          throw new SessionError(
+            'Das Angebot stammt aus einem älteren Anlagenzustand. Bitte neue Angebote erzeugen.',
+          );
+        }
+        const orders = await this.listOrders(sessionId);
+        if (orders.some((order) => order.status === 'selected')) {
+          throw new SessionError('Es ist bereits ein Auftrag gewählt.');
+        }
+        const now = this.clock();
+        const record: OrderRecord = {
+          ...newMeta(orderSchemaVersion, this.clock),
+          sessionId,
+          number: orders.length + 1,
+          status: 'selected',
+          offer: structuredClone(offer),
+          originalOffer: structuredClone(offer),
+          locoId: offer.eligibleLocoIds.length === 1 ? (offer.eligibleLocoIds[0] ?? null) : null,
+          traitUses: [],
+          revealedSteps: 0,
+          selectedAt: now,
+          closedAt: null,
+        };
+        await this.db.orders.add(record);
+        await this.addHistory(
+          session,
+          'orderSelected',
+          `${orderNumberLabel(record.number)} gewählt: ${offer.text}`,
+        );
+        return record;
+      },
+    );
+  }
+
+  async chooseLoco(
+    orderId: string,
+    expectedRevision: number,
+    locoId: string,
+  ): Promise<OrderRecord> {
+    return this.change(orderId, expectedRevision, async (order) => {
+      if (!order.offer.eligibleLocoIds.includes(locoId)) {
+        throw new SessionError('Diese Lok ist für den Auftrag nicht geeignet.');
+      }
+      return { ...order, locoId };
+    });
+  }
+
+  /** Variante aus einer positiven Eigenschaft der gewählten Lok übernehmen. */
+  async applyVariant(
+    orderId: string,
+    expectedRevision: number,
+    variant: OrderOffer,
+    use: { traitId: string; option: TraitOption; locoId: string },
+  ): Promise<OrderRecord> {
+    return this.change(
+      orderId,
+      expectedRevision,
+      async (order, session) => {
+        const rule = traitRule(use.traitId);
+        const owner = session.setup.locomotives.find((entry) => entry.vehicleId === use.locoId);
+        if (!rule || rule.option !== use.option || owner?.traitId !== use.traitId) {
+          throw new SessionError('Diese Eigenschaft gehört nicht zur gewählten Lok.');
+        }
+        if (variant.derivedFrom?.fromOfferId !== order.offer.id) {
+          throw new SessionError('Die Variante gehört nicht zu diesem Auftrag.');
+        }
+        if (variant.sourceRevision !== session.stateRevision) {
+          throw new SessionError('Die Variante stammt aus einem älteren Anlagenzustand.');
+        }
+        if (!variant.eligibleLocoIds.includes(use.locoId)) {
+          throw new SessionError('Die Variante ist mit dieser Lok nicht lösbar.');
+        }
+        if (order.traitUses.some((entry) => entry.traitId === use.traitId)) {
+          throw new SessionError('Die Eigenschaft wurde für diesen Auftrag bereits eingesetzt.');
+        }
+        if (rule.optionScope === 'session') {
+          const used = (await this.listOrders(order.sessionId)).some((entry) =>
+            entry.traitUses.some((u) => u.traitId === use.traitId),
+          );
+          if (used)
+            throw new SessionError(
+              'Die Eigenschaft wurde in diesem Betriebstag bereits eingesetzt.',
+            );
+        }
+        const traitUse: TraitUse = { ...use, fromOfferId: order.offer.id, at: this.clock() };
+        return {
+          ...order,
+          offer: structuredClone(variant),
+          locoId: use.locoId,
+          revealedSteps: 0,
+          traitUses: [...order.traitUses, traitUse],
+        };
+      },
+      (order, session) => {
+        const name = session.traits.find((trait) => trait.id === use.traitId)?.name ?? use.traitId;
+        return {
+          action: 'traitUsed',
+          summary: `Eigenschaft „${name}“ eingesetzt: ${order.offer.text}`,
+        };
+      },
+    );
+  }
+
+  async revealSteps(
+    orderId: string,
+    expectedRevision: number,
+    steps: number,
+  ): Promise<OrderRecord> {
+    return this.change(orderId, expectedRevision, async (order) => ({
+      ...order,
+      revealedSteps: Math.max(0, Math.round(steps)),
+    }));
+  }
+
+  /** Auswahl verwerfen, solange real noch nichts bestätigt ist; der Zustand bleibt unverändert. */
+  async discardOrder(orderId: string, expectedRevision: number): Promise<OrderRecord> {
+    return this.change(
+      orderId,
+      expectedRevision,
+      async (order, _session, now) => ({ ...order, status: 'discarded', closedAt: now }),
+      (order) => ({
+        action: 'orderDiscarded',
+        summary: `${orderNumberLabel(order.number)} verworfen.`,
+      }),
+    );
+  }
+
+  private async activeSession(sessionId: string): Promise<Session> {
+    const session = await this.db.sessions.get(sessionId);
+    if (!session || session.deleted) throw new NotFoundError('Der Betriebstag');
+    if (session.status !== 'active') throw new SessionError('Der Betriebstag läuft nicht.');
+    return session;
+  }
+
+  private async addHistory(session: Session, action: HistoryAction, summary: string) {
+    const sequence = await this.db.history
+      .where('[sessionId+sequence]')
+      .between([session.id, 0], [session.id, Infinity])
+      .count();
+    await this.db.history.add({
+      id: createId(),
+      sessionId: session.id,
+      sequence: sequence + 1,
+      action,
+      stateRevision: session.stateRevision,
+      at: this.clock(),
+      summary,
+    });
+  }
+
+  private async change(
+    orderId: string,
+    expectedRevision: number,
+    apply: (order: OrderRecord, session: Session, now: string) => Promise<OrderRecord>,
+    history?: (order: OrderRecord, session: Session) => { action: HistoryAction; summary: string },
+  ): Promise<OrderRecord> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history],
+      async () => {
+        const current = await this.db.orders.get(orderId);
+        if (!current || current.deleted) throw new NotFoundError('Der Auftrag');
+        if (current.revision !== expectedRevision) throw new ConcurrentEditError('Der Auftrag');
+        if (current.status !== 'selected')
+          throw new SessionError('Der Auftrag ist nicht mehr offen.');
+        const session = await this.activeSession(current.sessionId);
+        const touched = touch(current, this.clock);
+        const next = await apply(touched, session, touched.updatedAt);
+        await this.db.orders.put(next);
+        if (history) {
+          const entry = history(next, session);
+          await this.addHistory(session, entry.action, entry.summary);
+        }
+        return next;
+      },
+    );
+  }
+}

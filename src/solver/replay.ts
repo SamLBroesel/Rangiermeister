@@ -5,11 +5,13 @@
 // - durchfahrene Abschnitte frei, keine Weiche doppelt befahren,
 // - Kapazität des Zielabschnitts aus den Katalog-Fahrweglängen neu berechnet,
 // - geschobene Fahrzeuge sind Wagen, gezogene Wagen hängen direkt hinter der Lok,
+// - Fahrregeln aus Lokeigenschaften sind eingehalten,
 // - am Ende ist das Zielprädikat erfüllt.
 import type { TrackSystem } from '../domain/track/catalog';
 import { portKey, type LayoutContent, type PortRef } from '../domain/track/layout';
 import { catalogItemOf } from '../domain/track/placement';
 import { goalSatisfied, type Goal } from '../domain/shunting/goal';
+import { noRule, type MoveRule } from '../domain/shunting/rules';
 import type { Move, ShuntingModel, ShuntingState } from '../domain/shunting/state';
 
 export type ReplayResult =
@@ -22,6 +24,7 @@ export function replay(
   start: ShuntingState,
   moves: readonly Move[],
   goal: Goal,
+  rule: MoveRule = noRule,
 ): ReplayResult {
   const partner = new Map<string, PortRef>();
   for (const { a, b } of content.connections) {
@@ -48,6 +51,7 @@ export function replay(
   const lengthOf = (ids: readonly string[]) =>
     ids.reduce((sum, id) => sum + (model.vehicles.get(id)?.lengthMm ?? Number.NaN), 0);
 
+  let tag = rule.initial;
   let lists = start.segments.map((list) => [...list]);
   const seen = new Set<string>();
   for (const list of lists) {
@@ -94,6 +98,9 @@ export function replay(
     if ([...pushedIds, ...pulledIds].some((id) => model.vehicles.get(id)?.kind !== 'wagon')) {
       return fail('Eine andere Lok stünde im Verband.');
     }
+    const nextTag = rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds] });
+    if (nextTag === null) return fail('Die Fahrt verstößt gegen eine Lokeigenschaft.');
+    tag = nextTag;
 
     // Fahrweg prüfen.
     let port: PortRef = source.segment.ends[move.exitEnd];

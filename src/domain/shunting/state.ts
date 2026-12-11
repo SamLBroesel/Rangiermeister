@@ -113,13 +113,20 @@ function lengthOf(model: ShuntingModel, ids: readonly string[]): number {
   return sum;
 }
 
+export interface MoveOption {
+  move: Move;
+  next: ShuntingState;
+  /** Bewegte Wagen (geschoben und gezogen), in Fahrtrichtung. */
+  wagons: string[];
+}
+
 /** Alle in diesem Zustand möglichen Fahrten der angegebenen Loks, in fester Reihenfolge. */
 export function possibleMoves(
   model: ShuntingModel,
   state: ShuntingState,
   locoIds: readonly string[],
-): { move: Move; next: ShuntingState }[] {
-  const result: { move: Move; next: ShuntingState }[] = [];
+): MoveOption[] {
+  const result: MoveOption[] = [];
   const { network } = model;
   for (const locoId of locoIds) {
     const segmentIndex = state.segments.findIndex((list) => list.includes(locoId));
@@ -180,6 +187,7 @@ export function possibleMoves(
               steps: route.steps,
             },
             next: { segments },
+            wagons: consist.filter((id) => id !== locoId),
           });
         }
       }

@@ -1,7 +1,7 @@
 // Zielprädikate eines Auftrags (docs/Phase3-Rangiermodell.md). Folgen zählen ab der Zufahrt und
 // betrachten nur Wagen; Loks dürfen überall in Standorten stehen. Zusätzlich gilt immer: Am Ende
 // steht jedes Fahrzeug in einem Standort (sonst ist der Zustand in der App nicht abbildbar).
-import { wagonSequence, type ShuntingModel, type ShuntingState } from './state';
+import { locationSequence, wagonSequence, type ShuntingModel, type ShuntingState } from './state';
 
 export type GoalCondition =
   /** Die ersten Wagen ab der Zufahrt sind genau diese, in dieser Reihenfolge. */
@@ -11,13 +11,17 @@ export type GoalCondition =
   /** Der Standort enthält genau diese Wagen in dieser Reihenfolge (leer = freiräumen). */
   | { kind: 'exact'; locationId: string; wagonIds: string[] }
   /** Der Standort enthält mindestens diese Wagen, Reihenfolge beliebig. */
-  | { kind: 'contains'; locationId: string; wagonIds: string[] };
+  | { kind: 'contains'; locationId: string; wagonIds: string[] }
+  /** Ein Fahrzeug (z. B. eine Lok) steht am Ende in einem dieser Standorte. */
+  | { kind: 'vehicleIn'; vehicleId: string; locationIds: string[] };
+
+type SequenceCondition = Exclude<GoalCondition, { kind: 'vehicleIn' }>;
 
 export interface Goal {
   conditions: GoalCondition[];
 }
 
-function conditionMismatch(sequence: readonly string[], condition: GoalCondition): number {
+function sequenceMismatch(sequence: readonly string[], condition: SequenceCondition): number {
   const wanted = condition.wagonIds;
   switch (condition.kind) {
     case 'front':
@@ -43,28 +47,42 @@ function strayVehicles(model: ShuntingModel, state: ShuntingState): number {
   return count;
 }
 
+function conditionMismatch(
+  model: ShuntingModel,
+  state: ShuntingState,
+  condition: GoalCondition,
+): number {
+  if (condition.kind === 'vehicleIn') {
+    return condition.locationIds.some((id) =>
+      locationSequence(model, state, id).includes(condition.vehicleId),
+    )
+      ? 0
+      : 1;
+  }
+  return sequenceMismatch(wagonSequence(model, state, condition.locationId), condition);
+}
+
 /** Schätzwert für die Suche: Zahl der falsch stehenden Zielpositionen (nicht zulässig im Sinne
  * von A*, daher wird mit ihm keine Kürzeste-Lösung-Aussage getroffen). */
 export function goalDistance(model: ShuntingModel, state: ShuntingState, goal: Goal): number {
   let distance = strayVehicles(model, state);
-  for (const condition of goal.conditions) {
-    distance += conditionMismatch(wagonSequence(model, state, condition.locationId), condition);
-  }
+  for (const condition of goal.conditions) distance += conditionMismatch(model, state, condition);
   return distance;
 }
 
 export function goalSatisfied(model: ShuntingModel, state: ShuntingState, goal: Goal): boolean {
   if (strayVehicles(model, state) > 0) return false;
-  return goal.conditions.every(
-    (condition) =>
-      conditionMismatch(wagonSequence(model, state, condition.locationId), condition) === 0,
-  );
+  return goal.conditions.every((condition) => conditionMismatch(model, state, condition) === 0);
 }
 
 /** Eindeutige Signatur eines Ziels (Dubletten erkennen). */
 export function goalSignature(goal: Goal): string {
   return goal.conditions
-    .map((condition) => `${condition.kind}:${condition.locationId}:${condition.wagonIds.join(',')}`)
+    .map((condition) =>
+      condition.kind === 'vehicleIn'
+        ? `vehicleIn:${condition.vehicleId}:${condition.locationIds.join(',')}`
+        : `${condition.kind}:${condition.locationId}:${condition.wagonIds.join(',')}`,
+    )
     .sort()
     .join(';');
 }

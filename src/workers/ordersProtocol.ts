@@ -1,16 +1,33 @@
 // Nachrichtenformat zwischen Oberfläche und Auftrags-Worker (nur strukturiert klonbare Daten).
 import type { Placement, SessionLocomotive, SessionVehicle } from '../domain/session/session';
-import type { Difficulty } from '../domain/shunting/order';
+import type { Difficulty, OrderOffer } from '../domain/shunting/order';
+import type { TraitOption } from '../domain/traits/traitRules';
 import type { LayoutContent } from '../domain/track/layout';
 
-export interface OrderRequest {
+export interface OrderContextRequest {
   content: LayoutContent;
   trackSystemId: string;
   vehicles: SessionVehicle[];
   locomotives: SessionLocomotive[];
   placements: Placement[];
   stateRevision: number;
+  completedLocoIds: string[];
   seed: number;
+}
+
+export interface OffersRequest extends OrderContextRequest {
+  kind: 'offers';
   count: number;
   difficulties: Difficulty[];
 }
+
+export interface VariantsRequest extends OrderContextRequest {
+  kind: 'variants';
+  offer: OrderOffer;
+  locoId: string;
+  traitId: string;
+  option: TraitOption;
+  slot?: number;
+}
+
+export type OrderRequest = OffersRequest | VariantsRequest;

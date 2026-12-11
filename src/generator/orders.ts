@@ -4,7 +4,8 @@
 // 1. Zustand aus dem bestätigten Snapshot, Abschnittsnetz der freigegebenen Anlage.
 // 2. Kandidaten aller Familien aus aktuellen Wagen und Standorten, per Seed gemischt.
 // 3. Bereits erfüllte Ziele verwerfen.
-// 4. Je Lok lösen; nur SOLVED mit bestandenem Replay zählt (UNKNOWN nie anbieten).
+// 4. Je Lok mit den Regeln ihrer Eigenschaft lösen; nur SOLVED mit bestandenem Replay zählt
+//    (UNKNOWN nie anbieten).
 // 5. Schwierigkeit aus der Fahrtenzahl, Filter, Dubletten vermeiden.
 // 6. Bis zu N Angebote; bei weniger transparent weniger.
 import { createRng, shuffle, type Rng } from '../domain/random';
@@ -16,6 +17,7 @@ import { goalSatisfied, goalSignature, type Goal } from '../domain/shunting/goal
 import {
   difficultyOf,
   type Difficulty,
+  type OrderDerivation,
   type OrderOffer,
   type OrderParams,
   type OrderSolution,
@@ -27,28 +29,43 @@ import {
   type ShuntingModel,
   type ShuntingState,
 } from '../domain/shunting/state';
+import {
+  locoRules,
+  locoUsage,
+  traitEnvironment,
+  traitRuleVersion,
+  type CandidateFacts,
+  type TraitEnvironment,
+} from '../domain/traits/traitRules';
 import { replay } from '../solver/replay';
 import { solve, solverVersion, type SolveBudget } from '../solver/solver';
-import { orderText } from './orderText';
+import { orderText, type TextNames } from './orderText';
 
-export const generatorVersion = 'orders-1';
+export const generatorVersion = 'orders-2';
 
-export interface OrderInput {
+export interface OrderContextInput {
   content: LayoutContent;
   system: TrackSystem;
   vehicles: readonly SessionVehicle[];
   locomotives: readonly SessionLocomotive[];
   placements: readonly Placement[];
   stateRevision: number;
+  /** Lok je abgeschlossenem Auftrag in zeitlicher Reihenfolge (für Einsatzgrenzen). */
+  completedLocoIds?: readonly string[];
+  /** Budget je Kandidat (auf die Loks aufgeteilt). */
+  budget?: SolveBudget;
+  now?: () => number;
+}
+
+export interface OrderInput extends OrderContextInput {
   seed: number;
   count: number;
   /** Erlaubte Schwierigkeiten; leer = alle. */
   difficulties: readonly Difficulty[];
-  /** Budget je Kandidat (auf die Loks aufgeteilt). */
-  budget?: SolveBudget;
   /** Gesamtbudget in ms. */
   totalTimeMs?: number;
-  now?: () => number;
+  /** Signaturen von Zielen, die nicht erneut angeboten werden sollen. */
+  excludeSignatures?: readonly string[];
   onProgress?: (progress: OrderProgress) => void;
 }
 
@@ -77,7 +94,7 @@ export const defaultCandidateBudget: SolveBudget = {
   breadthShare: 0.3,
 };
 
-interface Candidate {
+export interface Candidate {
   params: OrderParams;
   goal: Goal;
   wagonIds: string[];
@@ -85,194 +102,25 @@ interface Candidate {
   targetLocationIds: string[];
 }
 
-function enumerateCandidates(
-  model: ShuntingModel,
-  state: ShuntingState,
-  locationIds: readonly string[],
-  vehicles: ReadonlyMap<string, SessionVehicle>,
-  rng: Rng,
-): Candidate[] {
-  const seq = new Map(locationIds.map((id) => [id, wagonSequence(model, state, id)]));
-  const candidates: Candidate[] = [];
-  const located = new Map<string, string>();
-  for (const [locationId, wagons] of seq)
-    for (const wagon of wagons) located.set(wagon, locationId);
-
-  for (const [source, wagons] of seq) {
-    const count = wagons.length;
-    // Einzeltransport.
-    wagons.forEach((wagon, index) => {
-      for (const target of locationIds) {
-        if (target === source) continue;
-        for (const side of ['front', 'back'] as const) {
-          candidates.push({
-            params: { family: 'single', source, index, count, wagon, target, side },
-            goal: { conditions: [{ kind: side, locationId: target, wagonIds: [wagon] }] },
-            wagonIds: [wagon],
-            sourceLocationIds: [source],
-            targetLocationIds: [target],
-          });
-        }
-      }
-    });
-    // Gruppentransport (2–3 zusammenhängende Wagen vom vorderen oder hinteren Ende).
-    for (const size of [2, 3]) {
-      if (count < size) continue;
-      for (const side of ['front', 'back'] as const) {
-        const group = side === 'front' ? wagons.slice(0, size) : wagons.slice(count - size);
-        for (const target of locationIds) {
-          if (target === source) continue;
-          for (const targetSide of ['front', 'back'] as const) {
-            candidates.push({
-              params: { family: 'group', source, side, wagons: group, target, targetSide },
-              goal: { conditions: [{ kind: targetSide, locationId: target, wagonIds: group }] },
-              wagonIds: group,
-              sourceLocationIds: [source],
-              targetLocationIds: [target],
-            });
-          }
-        }
-      }
-    }
-    // Reihenfolge umkehren (2–3 Wagen) und Freiräumen (1–3 Wagen).
-    if (count >= 2 && count <= 3) {
-      candidates.push({
-        params: { family: 'reverse', location: source, wagons },
-        goal: {
-          conditions: [{ kind: 'exact', locationId: source, wagonIds: [...wagons].reverse() }],
-        },
-        wagonIds: wagons,
-        sourceLocationIds: [source],
-        targetLocationIds: [source],
-      });
-    }
-    if (count >= 1 && count <= 3) {
-      candidates.push({
-        params: { family: 'clear', location: source, wagons },
-        goal: { conditions: [{ kind: 'exact', locationId: source, wagonIds: [] }] },
-        wagonIds: wagons,
-        sourceLocationIds: [source],
-        targetLocationIds: [],
-      });
-    }
-  }
-
-  // Tausch der vordersten bzw. hintersten Wagen zweier Standorte.
-  for (const [i, first] of locationIds.entries()) {
-    for (const second of locationIds.slice(i + 1)) {
-      const a = seq.get(first) ?? [];
-      const b = seq.get(second) ?? [];
-      for (const side of ['front', 'back'] as const) {
-        const firstWagon = side === 'front' ? a[0] : a.at(-1);
-        const secondWagon = side === 'front' ? b[0] : b.at(-1);
-        if (!firstWagon || !secondWagon) continue;
-        candidates.push({
-          params: { family: 'swap', first, second, side, firstWagon, secondWagon },
-          goal: {
-            conditions: [
-              { kind: side, locationId: first, wagonIds: [secondWagon] },
-              { kind: side, locationId: second, wagonIds: [firstWagon] },
-            ],
-          },
-          wagonIds: [firstWagon, secondWagon],
-          sourceLocationIds: [first, second],
-          targetLocationIds: [second, first],
-        });
-      }
-    }
-  }
-
-  // Sammeln: vorderste Wagen zweier Standorte in einen dritten.
-  for (const target of locationIds) {
-    const sources = locationIds.filter((id) => id !== target && (seq.get(id) ?? []).length > 0);
-    for (const [i, s1] of sources.entries()) {
-      for (const s2 of sources.slice(i + 1)) {
-        const w1 = seq.get(s1)?.[0];
-        const w2 = seq.get(s2)?.[0];
-        if (!w1 || !w2) continue;
-        const items = [
-          { wagon: w1, source: s1 },
-          { wagon: w2, source: s2 },
-        ];
-        candidates.push({
-          params: { family: 'collect', target, items },
-          goal: {
-            conditions: [
-              { kind: 'contains', locationId: target, wagonIds: items.map((item) => item.wagon) },
-            ],
-          },
-          wagonIds: items.map((item) => item.wagon),
-          sourceLocationIds: [s1, s2],
-          targetLocationIds: [target],
-        });
-      }
-    }
-  }
-
-  // Zugbildung: drei zufällig gezogene Wagen in fester Reihenfolge ab der Zufahrt eines Standorts.
-  const allWagons = [...located.keys()];
-  if (allWagons.length >= 3) {
-    for (const target of locationIds) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const wagons = shuffle(rng, allWagons).slice(0, 3);
-        candidates.push({
-          params: { family: 'train', target, wagons },
-          goal: { conditions: [{ kind: 'front', locationId: target, wagonIds: wagons }] },
-          wagonIds: wagons,
-          sourceLocationIds: [...new Set(wagons.map((wagon) => located.get(wagon) ?? ''))],
-          targetLocationIds: [target],
-        });
-      }
-    }
-  }
-
-  // Bauart sammeln: alle Wagen einer Bauart (2–3 Stück) in einen Standort.
-  const byType = new Map<string, string[]>();
-  for (const wagon of allWagons) {
-    const type = vehicles.get(wagon)?.vehicleType.trim() ?? '';
-    if (type) byType.set(type, [...(byType.get(type) ?? []), wagon]);
-  }
-  for (const [vehicleType, wagons] of byType) {
-    if (wagons.length < 2 || wagons.length > 3) continue;
-    for (const target of locationIds) {
-      candidates.push({
-        params: { family: 'type', target, vehicleType, wagons },
-        goal: { conditions: [{ kind: 'contains', locationId: target, wagonIds: wagons }] },
-        wagonIds: wagons,
-        sourceLocationIds: [...new Set(wagons.map((wagon) => located.get(wagon) ?? ''))],
-        targetLocationIds: [target],
-      });
-    }
-  }
-  return candidates;
+export interface GenerationContext {
+  input: OrderContextInput;
+  model: ShuntingModel;
+  state: ShuntingState;
+  env: TraitEnvironment;
+  locationIds: string[];
+  locoIds: string[];
+  traitOf: Map<string, string>;
+  sequences: Map<string, string[]>;
+  located: Map<string, string>;
+  vehicles: Map<string, SessionVehicle>;
+  names: TextNames;
+  perLoco: SolveBudget;
+  now: () => number;
 }
 
-/** Abwechslung: je Familie mischen, dann reihum in zufälliger Familienreihenfolge ziehen. */
-function interleaveFamilies(rng: Rng, candidates: readonly Candidate[]): Candidate[] {
-  const byFamily = new Map<string, Candidate[]>();
-  for (const candidate of candidates) {
-    const family = candidate.params.family;
-    byFamily.set(family, [...(byFamily.get(family) ?? []), candidate]);
-  }
-  const queues = shuffle(rng, [...byFamily.keys()].sort()).map((family) =>
-    shuffle(rng, byFamily.get(family) ?? []),
-  );
-  const result: Candidate[] = [];
-  for (let round = 0; result.length < candidates.length; round++) {
-    for (const queue of queues) {
-      const next = queue[round];
-      if (next) result.push(next);
-    }
-  }
-  return result;
-}
-
-export function generateOrders(input: OrderInput): OrderResult {
-  const now = input.now ?? (() => performance.now());
-  const started = now();
-  const totalTimeMs = input.totalTimeMs ?? 30_000;
-  const budget = input.budget ?? defaultCandidateBudget;
-
+export function createContext(
+  input: OrderContextInput,
+): { status: 'ok'; context: GenerationContext } | { status: 'invalid'; message: string } {
   if (input.content.pieces.some((piece) => piece.derivedPorts)) {
     return { status: 'invalid', message: 'Die Anlage enthält nicht verifizierte Gleisgeometrie.' };
   }
@@ -292,27 +140,369 @@ export function generateOrders(input: OrderInput): OrderResult {
     .filter((id) => model.vehicles.has(id));
   if (locoIds.length === 0) return { status: 'invalid', message: 'Keine Lok im Betriebstag.' };
 
-  const rng = createRng(input.seed);
+  const sequences = new Map(locationIds.map((id) => [id, wagonSequence(model, state, id)]));
+  const located = new Map<string, string>();
+  for (const [locationId, wagons] of sequences) {
+    for (const wagon of wagons) located.set(wagon, locationId);
+  }
   const vehicles = new Map(input.vehicles.map((vehicle) => [vehicle.id, vehicle]));
-  const candidates = interleaveFamilies(
-    rng,
-    enumerateCandidates(model, state, locationIds, vehicles, rng),
-  );
   const locationName = new Map(
     input.content.locations.map((location) => [location.id, location.name]),
   );
-  const names = {
-    location: (id: string) => locationName.get(id) ?? id,
-    wagon: (id: string) => {
-      const vehicle = vehicles.get(id);
-      return vehicle ? [vehicle.name, vehicle.number].filter(Boolean).join(' ') : id;
+  const budget = input.budget ?? defaultCandidateBudget;
+  return {
+    status: 'ok',
+    context: {
+      input,
+      model,
+      state,
+      env: traitEnvironment(network, input.content.locations),
+      locationIds,
+      locoIds,
+      traitOf: new Map(input.locomotives.map((entry) => [entry.vehicleId, entry.traitId])),
+      sequences,
+      located,
+      vehicles,
+      names: {
+        location: (id) => locationName.get(id) ?? id,
+        wagon: (id) => {
+          const vehicle = vehicles.get(id);
+          return vehicle ? [vehicle.name, vehicle.number].filter(Boolean).join(' ') : id;
+        },
+      },
+      perLoco: {
+        ...budget,
+        maxNodes: Math.max(1, Math.floor(budget.maxNodes / locoIds.length)),
+        timeMs: budget.timeMs / locoIds.length,
+      },
+      now: input.now ?? (() => performance.now()),
     },
   };
-  const perLoco: SolveBudget = {
-    ...budget,
-    maxNodes: Math.max(1, Math.floor(budget.maxNodes / locoIds.length)),
-    timeMs: budget.timeMs / locoIds.length,
+}
+
+/** Ziel und Kennzahlen eines Auftrags aus seinen Parametern. */
+export function candidateFromParams(
+  context: Pick<GenerationContext, 'located'>,
+  params: OrderParams,
+): Candidate {
+  const origins = (wagons: readonly string[]) => [
+    ...new Set(wagons.map((wagon) => context.located.get(wagon) ?? '').filter(Boolean)),
+  ];
+  switch (params.family) {
+    case 'single':
+      return {
+        params,
+        goal: {
+          conditions: [{ kind: params.side, locationId: params.target, wagonIds: [params.wagon] }],
+        },
+        wagonIds: [params.wagon],
+        sourceLocationIds: [params.source],
+        targetLocationIds: [params.target],
+      };
+    case 'group':
+      return {
+        params,
+        goal: {
+          conditions: [
+            { kind: params.targetSide, locationId: params.target, wagonIds: params.wagons },
+          ],
+        },
+        wagonIds: params.wagons,
+        sourceLocationIds: [params.source],
+        targetLocationIds: [params.target],
+      };
+    case 'swap':
+      return {
+        params,
+        goal: {
+          conditions: [
+            { kind: params.side, locationId: params.first, wagonIds: [params.secondWagon] },
+            { kind: params.side, locationId: params.second, wagonIds: [params.firstWagon] },
+          ],
+        },
+        wagonIds: [params.firstWagon, params.secondWagon],
+        sourceLocationIds: [params.first, params.second],
+        targetLocationIds: [params.second, params.first],
+      };
+    case 'reverse':
+      return {
+        params,
+        goal: {
+          conditions: [
+            {
+              kind: 'exact',
+              locationId: params.location,
+              wagonIds: params.targetOrder ?? [...params.wagons].reverse(),
+            },
+          ],
+        },
+        wagonIds: params.wagons,
+        sourceLocationIds: [params.location],
+        targetLocationIds: [params.location],
+      };
+    case 'clear':
+      return {
+        params,
+        goal: { conditions: [{ kind: 'exact', locationId: params.location, wagonIds: [] }] },
+        wagonIds: params.wagons,
+        sourceLocationIds: [params.location],
+        targetLocationIds: [],
+      };
+    case 'collect': {
+      const wagons = params.items.map((item) => item.wagon);
+      return {
+        params,
+        goal: { conditions: [{ kind: 'contains', locationId: params.target, wagonIds: wagons }] },
+        wagonIds: wagons,
+        sourceLocationIds: params.items.map((item) => item.source),
+        targetLocationIds: [params.target],
+      };
+    }
+    case 'train':
+      return {
+        params,
+        goal: {
+          conditions: [{ kind: 'front', locationId: params.target, wagonIds: params.wagons }],
+        },
+        wagonIds: params.wagons,
+        sourceLocationIds: origins(params.wagons),
+        targetLocationIds: [params.target],
+      };
+    case 'type':
+      return {
+        params,
+        goal: {
+          conditions: [{ kind: 'contains', locationId: params.target, wagonIds: params.wagons }],
+        },
+        wagonIds: params.wagons,
+        sourceLocationIds: origins(params.wagons),
+        targetLocationIds: [params.target],
+      };
+  }
+}
+
+function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
+  const { sequences: seq, locationIds, located, vehicles } = context;
+  const result: OrderParams[] = [];
+  for (const [source, wagons] of seq) {
+    const count = wagons.length;
+    wagons.forEach((wagon, index) => {
+      for (const target of locationIds) {
+        if (target === source) continue;
+        for (const side of ['front', 'back'] as const) {
+          result.push({ family: 'single', source, index, count, wagon, target, side });
+        }
+      }
+    });
+    for (const size of [2, 3]) {
+      if (count < size) continue;
+      for (const side of ['front', 'back'] as const) {
+        const group = side === 'front' ? wagons.slice(0, size) : wagons.slice(count - size);
+        for (const target of locationIds) {
+          if (target === source) continue;
+          for (const targetSide of ['front', 'back'] as const) {
+            result.push({ family: 'group', source, side, wagons: group, target, targetSide });
+          }
+        }
+      }
+    }
+    if (count >= 2 && count <= 3) result.push({ family: 'reverse', location: source, wagons });
+    if (count >= 1 && count <= 3) result.push({ family: 'clear', location: source, wagons });
+  }
+  for (const [i, first] of locationIds.entries()) {
+    for (const second of locationIds.slice(i + 1)) {
+      const a = seq.get(first) ?? [];
+      const b = seq.get(second) ?? [];
+      for (const side of ['front', 'back'] as const) {
+        const firstWagon = side === 'front' ? a[0] : a.at(-1);
+        const secondWagon = side === 'front' ? b[0] : b.at(-1);
+        if (!firstWagon || !secondWagon) continue;
+        result.push({ family: 'swap', first, second, side, firstWagon, secondWagon });
+      }
+    }
+  }
+  for (const target of locationIds) {
+    const sources = locationIds.filter((id) => id !== target && (seq.get(id) ?? []).length > 0);
+    for (const [i, s1] of sources.entries()) {
+      for (const s2 of sources.slice(i + 1)) {
+        const w1 = seq.get(s1)?.[0];
+        const w2 = seq.get(s2)?.[0];
+        if (!w1 || !w2) continue;
+        result.push({
+          family: 'collect',
+          target,
+          items: [
+            { wagon: w1, source: s1 },
+            { wagon: w2, source: s2 },
+          ],
+        });
+      }
+    }
+  }
+  const allWagons = [...located.keys()];
+  if (allWagons.length >= 3) {
+    for (const target of locationIds) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        result.push({ family: 'train', target, wagons: shuffle(rng, allWagons).slice(0, 3) });
+      }
+    }
+  }
+  const byType = new Map<string, string[]>();
+  for (const wagon of allWagons) {
+    const type = vehicles.get(wagon)?.vehicleType.trim() ?? '';
+    if (type) byType.set(type, [...(byType.get(type) ?? []), wagon]);
+  }
+  for (const [vehicleType, wagons] of byType) {
+    if (wagons.length < 2 || wagons.length > 3) continue;
+    for (const target of locationIds) result.push({ family: 'type', target, vehicleType, wagons });
+  }
+  return result;
+}
+
+/** Abwechslung: je Familie mischen, dann reihum in zufälliger Familienreihenfolge ziehen. */
+function interleaveFamilies(rng: Rng, params: readonly OrderParams[]): OrderParams[] {
+  const byFamily = new Map<string, OrderParams[]>();
+  for (const entry of params) {
+    byFamily.set(entry.family, [...(byFamily.get(entry.family) ?? []), entry]);
+  }
+  const queues = shuffle(rng, [...byFamily.keys()].sort()).map((family) =>
+    shuffle(rng, byFamily.get(family) ?? []),
+  );
+  const result: OrderParams[] = [];
+  for (let round = 0; result.length < params.length; round++) {
+    for (const queue of queues) {
+      const next = queue[round];
+      if (next) result.push(next);
+    }
+  }
+  return result;
+}
+
+export function candidateFacts(context: GenerationContext, candidate: Candidate): CandidateFacts {
+  return {
+    wagonIds: candidate.wagonIds,
+    positions: candidate.wagonIds.map((wagonId) => {
+      const sequence = context.sequences.get(context.located.get(wagonId) ?? '') ?? [];
+      return { wagonId, index: sequence.indexOf(wagonId), count: sequence.length };
+    }),
   };
+}
+
+export type Evaluation =
+  | { status: 'solved'; offer: OrderOffer }
+  | { status: 'satisfied' }
+  | { status: 'unsolvable' }
+  | { status: 'unknown' };
+
+/** Löst einen Kandidaten je Lok unter ihren Eigenschaften und prüft jede Lösung per Replay. */
+export function evaluateCandidate(
+  context: GenerationContext,
+  candidate: Candidate,
+  meta: { id: string; seed: number; derivedFrom?: OrderDerivation },
+): Evaluation {
+  const { model, state, input } = context;
+  if (goalSatisfied(model, state, candidate.goal)) return { status: 'satisfied' };
+  const facts = candidateFacts(context, candidate);
+  const completed = input.completedLocoIds ?? [];
+  const solutions: Record<string, OrderSolution> = {};
+  const ineligible: { locoId: string; reason: string }[] = [];
+  let anyUnknown = false;
+  for (const locoId of context.locoIds) {
+    const rules = locoRules(
+      context.traitOf.get(locoId) ?? null,
+      locoId,
+      context.env,
+      facts,
+      locoUsage(completed, locoId),
+    );
+    if (rules.blocked) {
+      ineligible.push({ locoId, reason: rules.blocked });
+      continue;
+    }
+    const goal: Goal = rules.extraGoal
+      ? { conditions: [...candidate.goal.conditions, rules.extraGoal] }
+      : candidate.goal;
+    const result = solve(
+      model,
+      state,
+      goal,
+      [locoId],
+      context.perLoco,
+      context.now,
+      rules.moveRule,
+    );
+    if (result.status === 'UNKNOWN') {
+      anyUnknown = true;
+      ineligible.push({ locoId, reason: 'Keine Lösung im Zeitbudget gefunden.' });
+      continue;
+    }
+    if (result.status !== 'SOLVED' || result.moves.length === 0) {
+      ineligible.push({
+        locoId,
+        reason:
+          result.status === 'SOLVED'
+            ? 'Ziel ist mit dieser Lok bereits erfüllt.'
+            : 'Mit dieser Lok und ihrer Eigenschaft im Modell nicht lösbar.',
+      });
+      continue;
+    }
+    const checked = replay(
+      input.content,
+      input.system,
+      model,
+      state,
+      result.moves,
+      goal,
+      rules.moveRule,
+    );
+    if (!checked.ok) {
+      ineligible.push({ locoId, reason: 'Lösung hat die unabhängige Prüfung nicht bestanden.' });
+      continue;
+    }
+    solutions[locoId] = { locoId, moves: result.moves, optimal: result.optimal, goal };
+  }
+  let best: OrderSolution | null = null;
+  for (const entry of Object.values(solutions)) {
+    if (!best || entry.moves.length < best.moves.length) best = entry;
+  }
+  if (!best) return anyUnknown ? { status: 'unknown' } : { status: 'unsolvable' };
+  return {
+    status: 'solved',
+    offer: {
+      id: meta.id,
+      family: candidate.params.family,
+      params: candidate.params,
+      text: orderText(candidate.params, context.names),
+      goal: candidate.goal,
+      wagonIds: candidate.wagonIds,
+      sourceLocationIds: candidate.sourceLocationIds,
+      targetLocationIds: candidate.targetLocationIds,
+      eligibleLocoIds: context.locoIds.filter((id) => solutions[id]),
+      solutions,
+      solution: best,
+      ineligible,
+      ...(meta.derivedFrom ? { derivedFrom: meta.derivedFrom } : {}),
+      difficulty: difficultyOf(best.moves.length),
+      sourceRevision: input.stateRevision,
+      seed: meta.seed,
+      generatorVersion,
+      solverVersion,
+      traitRuleVersion,
+    },
+  };
+}
+
+export function generateOrders(input: OrderInput): OrderResult {
+  const created = createContext(input);
+  if (created.status === 'invalid') return created;
+  const { context } = created;
+  const { now } = context;
+  const started = now();
+  const totalTimeMs = input.totalTimeMs ?? 30_000;
+  const rng = createRng(input.seed);
+  const candidates = interleaveFamilies(rng, enumerateParams(context, rng)).map((params) =>
+    candidateFromParams(context, params),
+  );
 
   const stats: OrderStats = {
     candidates: candidates.length,
@@ -323,7 +513,7 @@ export function generateOrders(input: OrderInput): OrderResult {
     filtered: 0,
   };
   const offers: OrderOffer[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(input.excludeSignatures ?? []);
   let timedOut = false;
 
   for (const candidate of candidates) {
@@ -335,63 +525,34 @@ export function generateOrders(input: OrderInput): OrderResult {
     const signature = goalSignature(candidate.goal);
     if (seen.has(signature)) continue;
     seen.add(signature);
-    if (goalSatisfied(model, state, candidate.goal)) continue;
+    const evaluation = evaluateCandidate(context, candidate, {
+      id: `${input.stateRevision}-${input.seed}-${offers.length + 1}`,
+      seed: input.seed,
+    });
+    if (evaluation.status === 'satisfied') continue;
     stats.examined += 1;
     input.onProgress?.({
       examined: stats.examined,
       candidates: candidates.length,
       found: offers.length,
     });
-
-    const eligible: string[] = [];
-    let best: OrderSolution | null = null;
-    let anyUnknown = false;
-    for (const locoId of locoIds) {
-      const result = solve(model, state, candidate.goal, [locoId], perLoco, now);
-      if (result.status === 'UNKNOWN') anyUnknown = true;
-      if (result.status !== 'SOLVED' || result.moves.length === 0) continue;
-      const checked = replay(
-        input.content,
-        input.system,
-        model,
-        state,
-        result.moves,
-        candidate.goal,
-      );
-      if (!checked.ok) continue; // Modellfehler: nie anbieten.
-      eligible.push(locoId);
-      if (!best || result.moves.length < best.moves.length) {
-        best = { locoId, moves: result.moves, optimal: result.optimal };
-      }
+    if (evaluation.status === 'unknown') {
+      stats.unknown += 1;
+      continue;
     }
-    if (!best) {
-      if (anyUnknown) stats.unknown += 1;
-      else stats.unsolvable += 1;
+    if (evaluation.status === 'unsolvable') {
+      stats.unsolvable += 1;
       continue;
     }
     stats.solved += 1;
-    const difficulty = difficultyOf(best.moves.length);
-    if (input.difficulties.length > 0 && !input.difficulties.includes(difficulty)) {
+    if (
+      input.difficulties.length > 0 &&
+      !input.difficulties.includes(evaluation.offer.difficulty)
+    ) {
       stats.filtered += 1;
       continue;
     }
-    offers.push({
-      id: `${input.stateRevision}-${input.seed}-${offers.length + 1}`,
-      family: candidate.params.family,
-      params: candidate.params,
-      text: orderText(candidate.params, names),
-      goal: candidate.goal,
-      wagonIds: candidate.wagonIds,
-      sourceLocationIds: candidate.sourceLocationIds,
-      targetLocationIds: candidate.targetLocationIds,
-      eligibleLocoIds: eligible,
-      solution: best,
-      difficulty,
-      sourceRevision: input.stateRevision,
-      seed: input.seed,
-      generatorVersion,
-      solverVersion,
-    });
+    offers.push(evaluation.offer);
   }
   return { status: 'ok', offers, stats, timedOut };
 }

@@ -85,7 +85,13 @@ export interface Session extends EntityMeta {
   endedAt: string | null;
 }
 
-export type HistoryAction = 'setupConfirmed' | 'sessionEnded' | 'setupDiscarded';
+export type HistoryAction =
+  | 'setupConfirmed'
+  | 'sessionEnded'
+  | 'setupDiscarded'
+  | 'orderSelected'
+  | 'orderDiscarded'
+  | 'traitUsed';
 
 export interface HistoryEntry {
   id: string;

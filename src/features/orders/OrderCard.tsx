@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SessionVehicle } from '../../domain/session/session';
 import {
   difficultyLabels,
@@ -38,11 +39,15 @@ export function OrderCard({
   number,
   content,
   vehicles,
+  footer,
+  kind = 'Angebot',
 }: {
   offer: OrderOffer;
   number: number;
   content: LayoutContent;
   vehicles: readonly SessionVehicle[];
+  footer?: ReactNode;
+  kind?: 'Angebot' | 'Auftrag';
 }) {
   const locationName = (id: string) =>
     content.locations.find((location) => location.id === id)?.name ?? id;
@@ -60,10 +65,12 @@ export function OrderCard({
   return (
     <article
       className="order-card"
-      aria-label={`Angebot ${number}: ${orderFamilyLabels[offer.family]}`}
+      aria-label={`${kind} ${number}: ${orderFamilyLabels[offer.family]}`}
     >
       <header className="order-card__header">
-        <span className="order-card__number">Angebot {number}</span>
+        <span className="order-card__number">
+          {kind} {String(number).padStart(kind === 'Auftrag' ? 3 : 1, '0')}
+        </span>
         <DifficultyPlate difficulty={offer.difficulty} size="small" />
       </header>
       <h3 className="order-card__family">{orderFamilyLabels[offer.family]}</h3>
@@ -99,6 +106,7 @@ export function OrderCard({
         {plural(moves, 'Fahrt', 'Fahrten')} mit {label(offer.solution.locoId)}
         {offer.solution.optimal ? ' (kürzeste im Modell)' : ''}, unabhängig nachgespielt.
       </p>
+      {footer}
     </article>
   );
 }

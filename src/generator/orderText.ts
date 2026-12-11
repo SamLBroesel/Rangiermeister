@@ -37,7 +37,9 @@ export function orderText(params: OrderParams, names: TextNames): string {
     case 'swap':
       return `Tausche den ${sideAdjectiveDative[params.side]} Wagen von ${loc(params.first)} (${names.wagon(params.firstWagon)}) mit dem ${sideAdjectiveDative[params.side]} Wagen von ${loc(params.second)} (${names.wagon(params.secondWagon)}).`;
     case 'reverse':
-      return `Kehre die Reihenfolge der ${params.wagons.length} Wagen in ${loc(params.location)} um.`;
+      return params.targetOrder
+        ? `Sortiere die Wagen in ${loc(params.location)} um: ab der Zufahrt ${listJoin(params.targetOrder.map(names.wagon))}.`
+        : `Kehre die Reihenfolge der ${params.wagons.length} Wagen in ${loc(params.location)} um.`;
     case 'clear':
       return params.wagons.length === 1
         ? `Räume ${loc(params.location)} frei: Der Wagen ${names.wagon(params.wagons[0] ?? '')} muss in einen anderen Standort.`

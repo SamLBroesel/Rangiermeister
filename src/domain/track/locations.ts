@@ -1,7 +1,13 @@
 // Standorte und Stellplätze einer Anlage (reine Funktionen). Ein Gleisstück gehört höchstens zu
 // einem Standort; Stellplätze gehören zu einem Standort und werden mit ihm entfernt.
 import { createId } from '../entity';
-import type { LayoutContent, LayoutLocation, LayoutSlot, SlotRole } from './layout';
+import type {
+  LayoutContent,
+  LayoutLocation,
+  LayoutSlot,
+  LocationPurpose,
+  SlotRole,
+} from './layout';
 
 export function addLocation(
   content: LayoutContent,
@@ -31,6 +37,23 @@ export function updateLocation(
     locations: content.locations.map((location) =>
       location.id === locationId ? { ...location, ...patch } : location,
     ),
+  };
+}
+
+/** Setzt die fachliche Funktion; null = allgemein (Feld entfällt). */
+export function setLocationPurpose(
+  content: LayoutContent,
+  locationId: string,
+  purpose: LocationPurpose | null,
+): LayoutContent {
+  return {
+    ...content,
+    locations: content.locations.map((location) => {
+      if (location.id !== locationId) return location;
+      const { purpose: _old, ...rest } = location;
+      void _old;
+      return purpose ? { ...rest, purpose } : rest;
+    }),
   };
 }
 

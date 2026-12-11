@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { addFromLibrary, selectPieceInList } from './helpers';
 
@@ -120,4 +121,34 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   // Direktaufruf nach Neuladen funktioniert.
   await page.reload();
   await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+
+  // Auswahl: übrige Angebote verfallen, Lok (einzige geeignete) ist gesetzt, Musterlösung optional.
+  await page.getByRole('radio', { name: 'Alle' }).click();
+  await expect(cards.first()).toBeVisible({ timeout: 60_000 });
+  await cards.first().getByRole('button', { name: 'Diesen Auftrag übernehmen' }).click();
+  await expect(page.getByText('Auftrag 001', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet');
+  await expect(page.locator('.solution-steps')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ersten Schritt zeigen' }).click();
+  await expect(page.locator('.solution-steps li')).toHaveCount(1);
+  await expect(page.locator('.solution-steps li').first()).toContainText('fährt von');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations.map((violation) => violation.id)).toEqual([]);
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/active-order-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+
+  // Nach Neuladen bleibt der Auftrag samt aufgedecktem Schritt erhalten.
+  await page.reload();
+  await expect(page.locator('.solution-steps li')).toHaveCount(1);
+  await page.goto('./#/betriebstag/auftraege');
+  await expect(page.getByRole('heading', { name: 'Auftrag gewählt' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zum gewählten Auftrag' }).click();
+
+  await page.getByRole('button', { name: 'Auswahl verwerfen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(page.getByRole('heading', { name: 'Auftragsangebote' })).toBeVisible();
+  await expect(cards.first()).toBeVisible({ timeout: 60_000 });
 });

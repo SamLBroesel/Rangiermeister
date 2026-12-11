@@ -8,6 +8,7 @@ import { sessionRepository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
 import { SetupView } from './SetupView';
+import { TraitRulesPanel } from './TraitRulesPanel';
 
 function formatTime(iso: string | null): string {
   if (!iso) return '–';
@@ -152,6 +153,8 @@ function OpenSession({ session }: { session: Session }) {
       ) : (
         <Notice tone="warning">Gleissystem „{session.trackSystemId}“ ist nicht verfügbar.</Notice>
       )}
+
+      {system && session.traits.length > 0 && <TraitRulesPanel session={session} system={system} />}
 
       {history.status === 'ready' && history.value.length > 0 && (
         <Panel title="Verlauf">

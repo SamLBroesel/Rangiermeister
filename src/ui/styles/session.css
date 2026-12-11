@@ -595,3 +595,103 @@
 .order-card__wagon .asset-image__issue {
   font-size: 0.6rem;
 }
+
+/* ---------- Gewählter Auftrag (Phase 4) ---------- */
+.loco-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loco-choice__item {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.loco-choice__item.is-active {
+  border-color: var(--color-brass);
+  background: color-mix(in srgb, var(--color-brass) 14%, var(--color-surface));
+}
+
+.loco-choice__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.loco-choice__image {
+  flex: none;
+  width: 72px;
+  height: 44px;
+}
+
+.loco-choice__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.trait-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.variant-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.variant-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--color-surface-sunken);
+}
+
+.solution-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding-left: 1.4rem;
+}
+
+.trait-rules {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trait-rules__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.trait-rules__item .small {
+  flex-basis: 100%;
+}
