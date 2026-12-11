@@ -1,0 +1,14 @@
+dist
+public/assets
+node_modules
+package-lock.json
+# Phase-0-Design-Dummy: eigenes Teilprojekt mit eigener Formatprüfung
+prototype
+# Mitgelieferte Quelldaten und Fachdokumente bleiben unverändert
+data
+branding
+docs
+.specify
+CLAUDE.md
+playwright-report
+test-results

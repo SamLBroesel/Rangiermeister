@@ -11,3 +11,10 @@ dist/
 # Lokale Hilfsdateien
 Claude.bat
 .claude/settings.local.json
+
+# Aus branding/ erzeugte Web-Ableitungen (scripts/prepare-assets.mjs)
+public/assets/
+
+# Playwright
+playwright-report/
+test-results/
