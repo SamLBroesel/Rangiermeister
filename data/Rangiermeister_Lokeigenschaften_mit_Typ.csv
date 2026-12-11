@@ -1,0 +1,19 @@
+﻿Name;Typ;Beschreibung
+Flexible Kupplung;Positiv;Einmal pro Auftrag darf statt des geforderten vordersten, mittleren oder hintersten Wagens ein anderer Wagen aus demselben Gleis gewählt werden.
+Disponent;Positiv;Nachdem die Standortkarten gezogen wurden, darf eine davon einmal neu gezogen werden.
+Ortskenntnis;Positiv;Einmal pro Auftrag darfst du Start- und Zielstandort tauschen.
+Improvisation;Positiv;Einmal pro Partie darfst du eine Auftragskarte vollständig austauschen.
+Zugbildner;Positiv;Du darfst zwei Wagengruppen zu einer gemeinsamen Wagengruppe zusammenfassen, auch wenn die Aufgabe das nicht ausdrücklich verlangt.
+Plan B;Positiv;Einmal pro Partie darfst du einen bereits erledigten Auftrag erneut ausführen.
+Taktiker;Positiv;Nachdem alle Standortkarten gezogen wurden, darfst du entscheiden, welcher Standort [A], [B] oder [C] zugeordnet wird.
+Meisterdisponent;Positiv;Ziehe für jeden benötigten Standort eine zusätzliche Standortkarte und wähle jeweils eine der beiden Karten aus.
+Umsetzprofi;Positiv;Muss ein Auftrag Wagen innerhalb desselben Gleises umsortieren, darfst du die Reihenfolge der Wagen am Ende frei bestimmen.
+Gelungene Planung;Positiv;Ziehe zwei Auftragskarten und entscheide dich für eine. Die andere Karte kommt unter den Auftragsstapel.
+Schwacher Motor;Negativ;Diese Lok darf höchstens zwei Wagen gleichzeitig bewegen.
+Ölverlust;Negativ;Nach jedem Auftrag muss diese Lok zunächst in den Lokschuppen fahren, bevor sie erneut eingesetzt werden darf.
+Starrer Rangierer;Negativ;Aufgaben, bei denen ein mittlerer Wagen bewegt werden muss, dürfen mit dieser Lok nicht ausgeführt werden.
+Kurze Reichweite;Negativ;Diese Lok darf pro Auftrag nur ein Anschlussgleis bedienen. Muss während des Auftrags ein weiteres Anschlussgleis angefahren werden, muss dafür eine andere Lok eingesetzt werden.
+Schwere Kupplung;Negativ;Diese Lok darf keine einzelnen Wagen aufnehmen. Sie muss immer mindestens eine Wagengruppe aus zwei Wagen bewegen.
+Rangierpause;Negativ;Nachdem diese Lok zwei Aufträge erledigt hat, muss sie beim folgenden Auftrag aussetzen.
+Begrenzter Kraftstoff;Negativ;Diese Lok darf während einer Partie höchstens drei Aufträge übernehmen.
+Spezialist;Negativ;Diese Lok darf ausschließlich Aufträge übernehmen, bei denen genau ein Wagen bewegt wird.

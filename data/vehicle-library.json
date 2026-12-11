@@ -1,0 +1,170 @@
+[
+  {
+    "id": "autotransport",
+    "kind": "wagon",
+    "image": "branding/wagons/autotransport.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "bauwagen-zweiachsig",
+    "kind": "wagon",
+    "image": "branding/wagons/bauwagen-zweiachsig.png",
+    "measuredLengthMm": null,
+    "axles": 2,
+    "requiresVerification": true
+  },
+  {
+    "id": "bp-kessel",
+    "kind": "wagon",
+    "image": "branding/wagons/bp-kessel.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "db-planenwagen",
+    "kind": "wagon",
+    "image": "branding/wagons/db-planenwagen.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "falns",
+    "kind": "wagon",
+    "image": "branding/wagons/falns.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "fals",
+    "kind": "wagon",
+    "image": "branding/wagons/fals.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "flachwagen",
+    "kind": "wagon",
+    "image": "branding/wagons/flachwagen.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "gatx",
+    "kind": "wagon",
+    "image": "branding/wagons/gatx.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "gedeckt",
+    "kind": "wagon",
+    "image": "branding/wagons/gedeckt.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "holz",
+    "kind": "wagon",
+    "image": "branding/wagons/holz.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "kohle-zweiachsig",
+    "kind": "wagon",
+    "image": "branding/wagons/kohle-zweiachsig.png",
+    "measuredLengthMm": null,
+    "axles": 2,
+    "requiresVerification": true
+  },
+  {
+    "id": "offener-wagen",
+    "kind": "wagon",
+    "image": "branding/wagons/offener-wagen.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "schiebewand",
+    "kind": "wagon",
+    "image": "branding/wagons/schiebewand.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "schuettgut",
+    "kind": "wagon",
+    "image": "branding/wagons/schuettgut.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "schwerlast",
+    "kind": "wagon",
+    "image": "branding/wagons/schwerlast.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "vtg-kessel",
+    "kind": "wagon",
+    "image": "branding/wagons/vtg-kessel.png",
+    "measuredLengthMm": null,
+    "axles": 4,
+    "requiresVerification": true
+  },
+  {
+    "id": "br365-db",
+    "kind": "locomotive",
+    "image": "branding/locomotives/br365-db.png",
+    "measuredLengthMm": null,
+    "axles": null,
+    "requiresVerification": true
+  },
+  {
+    "id": "br365-railadventure",
+    "kind": "locomotive",
+    "image": "branding/locomotives/br365-railadventure.png",
+    "measuredLengthMm": null,
+    "axles": null,
+    "requiresVerification": true
+  },
+  {
+    "id": "br80",
+    "kind": "locomotive",
+    "image": "branding/locomotives/br80.png",
+    "measuredLengthMm": null,
+    "axles": null,
+    "requiresVerification": true
+  },
+  {
+    "id": "dr106-2",
+    "kind": "locomotive",
+    "image": "branding/locomotives/dr106-2.png",
+    "measuredLengthMm": null,
+    "axles": null,
+    "requiresVerification": true
+  },
+  {
+    "id": "g6",
+    "kind": "locomotive",
+    "image": "branding/locomotives/g6.png",
+    "measuredLengthMm": null,
+    "axles": null,
+    "requiresVerification": true
+  }
+]

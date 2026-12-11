@@ -1,0 +1,1977 @@
+{
+  "schemaVersion": "draft-glp-1",
+  "name": "Timesaver René Helbig – teilbar",
+  "trackSystem": "maerklin-c",
+  "boardMm": {
+    "width": 1940,
+    "height": 600
+  },
+  "solverEnabled": false,
+  "sourceScaleMmPerUnit": 2.5,
+  "pieces": [
+    {
+      "id": "G01",
+      "articleNumber": "24624",
+      "sourceIndex": 0,
+      "sourceType": 37,
+      "sourcePose": {
+        "x": 486.0,
+        "y": 129.50238037109375,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1215.0,
+        "y": 323.7559509277344
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        },
+        {
+          "sourcePort": 3,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "articleNumber": "24612",
+      "sourceIndex": 1,
+      "sourceType": 34,
+      "sourcePose": {
+        "x": 417.321533203125,
+        "y": 109.69793701171875,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1043.3038330078125,
+        "y": 274.2448425292969
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "articleNumber": "24611",
+      "sourceIndex": 2,
+      "sourceType": 33,
+      "sourcePose": {
+        "x": 617.94873046875,
+        "y": 210.7205810546875,
+        "angle": -204
+      },
+      "estimatedAnchorMm": {
+        "x": 1544.871826171875,
+        "y": 526.8014526367188
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "articleNumber": "24612",
+      "sourceIndex": 3,
+      "sourceType": 34,
+      "sourcePose": {
+        "x": 479.29534912109375,
+        "y": 171.6884765625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1198.2383728027344,
+        "y": 429.22119140625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "articleNumber": "24172",
+      "sourceIndex": 4,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 417.32000732421875,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1043.3000183105469,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "articleNumber": "24064",
+      "sourceIndex": 5,
+      "sourceType": 10,
+      "sourcePose": {
+        "x": 391.6015625,
+        "y": 109.69793701171875,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 979.00390625,
+        "y": 274.2448425292969
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "articleNumber": "24064",
+      "sourceIndex": 6,
+      "sourceType": 10,
+      "sourcePose": {
+        "x": 391.60003662109375,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 979.0000915527344,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "articleNumber": "24077",
+      "sourceIndex": 7,
+      "sourceType": 8,
+      "sourcePose": {
+        "x": 448.29534912109375,
+        "y": 171.6884765625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1120.7383728027344,
+        "y": 429.22119140625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "articleNumber": "24077",
+      "sourceIndex": 8,
+      "sourceType": 8,
+      "sourcePose": {
+        "x": 417.29534912109375,
+        "y": 171.6884765625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1043.2383728027344,
+        "y": 429.22119140625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "articleNumber": "24071",
+      "sourceIndex": 9,
+      "sourceType": 9,
+      "sourcePose": {
+        "x": 492.64154052734375,
+        "y": 109.69793701171875,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1231.6038513183594,
+        "y": 274.2448425292969
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "articleNumber": "24612",
+      "sourceIndex": 10,
+      "sourceType": 34,
+      "sourcePose": {
+        "x": 596.2815551757812,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 1490.7038879394531,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "articleNumber": "24094",
+      "sourceIndex": 11,
+      "sourceType": 5,
+      "sourcePose": {
+        "x": 522.4970092773438,
+        "y": 102.41253662109375,
+        "angle": 156
+      },
+      "estimatedAnchorMm": {
+        "x": 1306.2425231933594,
+        "y": 256.0313415527344
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "articleNumber": "24224",
+      "sourceIndex": 12,
+      "sourceType": 18,
+      "sourcePose": {
+        "x": 417.90985107421875,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1044.7746276855469,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "articleNumber": "24064",
+      "sourceIndex": 13,
+      "sourceType": 10,
+      "sourcePose": {
+        "x": 392.18988037109375,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 980.4747009277344,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "articleNumber": "24064",
+      "sourceIndex": 14,
+      "sourceType": 10,
+      "sourcePose": {
+        "x": 391.57537841796875,
+        "y": 171.6884765625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 978.9384460449219,
+        "y": 429.22119140625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G16",
+      "articleNumber": "24224",
+      "sourceIndex": 15,
+      "sourceType": 18,
+      "sourcePose": {
+        "x": 317.8155212402344,
+        "y": 156.58538818359375,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 794.5388031005859,
+        "y": 391.4634704589844
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G17",
+      "articleNumber": "24172",
+      "sourceIndex": 16,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 322.8953857421875,
+        "y": 171.6884765625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 807.2384643554688,
+        "y": 429.22119140625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G18",
+      "articleNumber": "24612",
+      "sourceIndex": 17,
+      "sourceType": 34,
+      "sourcePose": {
+        "x": 249.11087036132812,
+        "y": 187.5738525390625,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 622.7771759033203,
+        "y": 468.93463134765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G19",
+      "articleNumber": "24611",
+      "sourceIndex": 18,
+      "sourceType": 33,
+      "sourcePose": {
+        "x": 391.6015625,
+        "y": 135.0947265625,
+        "angle": -180
+      },
+      "estimatedAnchorMm": {
+        "x": 979.00390625,
+        "y": 337.73681640625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        },
+        {
+          "sourcePort": 2,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G20",
+      "articleNumber": "24997",
+      "sourceIndex": 19,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 354.5098876953125,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 886.2747192382812,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G21",
+      "articleNumber": "24997",
+      "sourceIndex": 20,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 321.3560791015625,
+        "y": 133.42138671875,
+        "angle": 204
+      },
+      "estimatedAnchorMm": {
+        "x": 803.3901977539062,
+        "y": 333.553466796875
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G22",
+      "articleNumber": "24997",
+      "sourceIndex": 21,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 214.76919555664062,
+        "y": 203.0797119140625,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 536.9229888916016,
+        "y": 507.69927978515625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G23",
+      "articleNumber": "24997",
+      "sourceIndex": 22,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 633.9615478515625,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 1584.9038696289062,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G24",
+      "articleNumber": "24997",
+      "sourceIndex": 23,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 561.3200073242188,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1403.3000183105469,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G25",
+      "articleNumber": "24997",
+      "sourceIndex": 24,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 659.2025146484375,
+        "y": 210.91778564453125,
+        "angle": 156
+      },
+      "estimatedAnchorMm": {
+        "x": 1648.0062866210938,
+        "y": 527.2944641113281
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G26",
+      "articleNumber": "24997",
+      "sourceIndex": 25,
+      "sourceType": 7,
+      "sourcePose": {
+        "x": 553.0798950195312,
+        "y": 187.5738525390625,
+        "angle": 336
+      },
+      "estimatedAnchorMm": {
+        "x": 1382.6997375488281,
+        "y": 468.93463134765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G27",
+      "articleNumber": "24172",
+      "sourceIndex": 26,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 587.4215698242188,
+        "y": 203.0797119140625,
+        "angle": 336
+      },
+      "estimatedAnchorMm": {
+        "x": 1468.5539245605469,
+        "y": 507.69927978515625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G28",
+      "articleNumber": "24172",
+      "sourceIndex": 27,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 650.0167236328125,
+        "y": 231.342529296875,
+        "angle": 336
+      },
+      "estimatedAnchorMm": {
+        "x": 1625.0418090820312,
+        "y": 578.3563232421875
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G29",
+      "articleNumber": "24978",
+      "sourceIndex": 28,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 712.6118774414062,
+        "y": 259.6053466796875,
+        "angle": 336
+      },
+      "estimatedAnchorMm": {
+        "x": 1781.5296936035156,
+        "y": 649.0133666992188
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": false
+        }
+      ]
+    },
+    {
+      "id": "G30",
+      "articleNumber": "24172",
+      "sourceIndex": 29,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 721.7976684570312,
+        "y": 239.18060302734375,
+        "angle": 156
+      },
+      "estimatedAnchorMm": {
+        "x": 1804.4941711425781,
+        "y": 597.9515075683594
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G31",
+      "articleNumber": "24172",
+      "sourceIndex": 30,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 784.392822265625,
+        "y": 267.44342041015625,
+        "angle": 156
+      },
+      "estimatedAnchorMm": {
+        "x": 1960.9820556640625,
+        "y": 668.6085510253906
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G32",
+      "articleNumber": "24978",
+      "sourceIndex": 31,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 812.6463012695312,
+        "y": 280.20037841796875,
+        "angle": 156
+      },
+      "estimatedAnchorMm": {
+        "x": 2031.6157531738281,
+        "y": 700.5009460449219
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": false
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G33",
+      "articleNumber": "24172",
+      "sourceIndex": 32,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 599.0,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1497.5,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G34",
+      "articleNumber": "24172",
+      "sourceIndex": 33,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 667.6799926757812,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1669.1999816894531,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G35",
+      "articleNumber": "24172",
+      "sourceIndex": 34,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 702.6415405273438,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 1756.6038513183594,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G36",
+      "articleNumber": "24172",
+      "sourceIndex": 35,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 771.321533203125,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 1928.3038330078125,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G37",
+      "articleNumber": "24172",
+      "sourceIndex": 36,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 285.82989501953125,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 714.5747375488281,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G38",
+      "articleNumber": "24172",
+      "sourceIndex": 37,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 217.14990234375,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 542.874755859375,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G39",
+      "articleNumber": "24172",
+      "sourceIndex": 38,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 148.46990966796875,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 371.1747741699219,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G40",
+      "articleNumber": "24188",
+      "sourceIndex": 39,
+      "sourceType": 38,
+      "sourcePose": {
+        "x": 316.28155517578125,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 790.7038879394531,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G41",
+      "articleNumber": "24188",
+      "sourceIndex": 40,
+      "sourceType": 38,
+      "sourcePose": {
+        "x": 240.9615478515625,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 602.4038696289062,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G42",
+      "articleNumber": "24188",
+      "sourceIndex": 41,
+      "sourceType": 38,
+      "sourcePose": {
+        "x": 165.64154052734375,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 414.1038513183594,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G43",
+      "articleNumber": "24978",
+      "sourceIndex": 42,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 90.321533203125,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 225.8038330078125,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": false
+        }
+      ]
+    },
+    {
+      "id": "G44",
+      "articleNumber": "24188",
+      "sourceIndex": 43,
+      "sourceType": 38,
+      "sourcePose": {
+        "x": 287.014404296875,
+        "y": 148.92724609375,
+        "angle": 204
+      },
+      "estimatedAnchorMm": {
+        "x": 717.5360107421875,
+        "y": 372.318115234375
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G45",
+      "articleNumber": "24188",
+      "sourceIndex": 44,
+      "sourceType": 38,
+      "sourcePose": {
+        "x": 218.36752319335938,
+        "y": 179.9224853515625,
+        "angle": 204
+      },
+      "estimatedAnchorMm": {
+        "x": 545.9188079833984,
+        "y": 449.80621337890625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G46",
+      "articleNumber": "24094",
+      "sourceIndex": 45,
+      "sourceType": 5,
+      "sourcePose": {
+        "x": 149.72064208984375,
+        "y": 210.917724609375,
+        "angle": 204
+      },
+      "estimatedAnchorMm": {
+        "x": 374.3016052246094,
+        "y": 527.2943115234375
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G47",
+      "articleNumber": "24978",
+      "sourceIndex": 46,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 115.37896728515625,
+        "y": 226.423583984375,
+        "angle": 204
+      },
+      "estimatedAnchorMm": {
+        "x": 288.4474182128906,
+        "y": 566.0589599609375
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": false
+        }
+      ]
+    },
+    {
+      "id": "G48",
+      "articleNumber": "24172",
+      "sourceIndex": 47,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 152.17401123046875,
+        "y": 231.342529296875,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 380.4350280761719,
+        "y": 578.3563232421875
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G49",
+      "articleNumber": "24172",
+      "sourceIndex": 48,
+      "sourceType": 39,
+      "sourcePose": {
+        "x": 89.57882690429688,
+        "y": 259.6053466796875,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 223.9470672607422,
+        "y": 649.0133666992188
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G50",
+      "articleNumber": "24978",
+      "sourceIndex": 49,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 61.3253173828125,
+        "y": 272.3623046875,
+        "angle": 24
+      },
+      "estimatedAnchorMm": {
+        "x": 153.31329345703125,
+        "y": 680.90576171875
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": false
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G51",
+      "articleNumber": "24978",
+      "sourceIndex": 50,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 117.46990966796875,
+        "y": 63.1832275390625,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 293.6747741699219,
+        "y": 157.95806884765625
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": false
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G52",
+      "articleNumber": "24978",
+      "sourceIndex": 51,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 802.321533203125,
+        "y": 118.29791259765625,
+        "angle": 180
+      },
+      "estimatedAnchorMm": {
+        "x": 2005.8038330078125,
+        "y": 295.7447814941406
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": false
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G53",
+      "articleNumber": "24094",
+      "sourceIndex": 52,
+      "sourceType": 5,
+      "sourcePose": {
+        "x": 736.3599853515625,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1840.8999633789062,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": true
+        }
+      ]
+    },
+    {
+      "id": "G54",
+      "articleNumber": "24978",
+      "sourceIndex": 53,
+      "sourceType": 12,
+      "sourcePose": {
+        "x": 774.0399780273438,
+        "y": 140.70001220703125,
+        "angle": 0
+      },
+      "estimatedAnchorMm": {
+        "x": 1935.0999450683594,
+        "y": 351.7500305175781
+      },
+      "ports": [
+        {
+          "sourcePort": 0,
+          "connected": true
+        },
+        {
+          "sourcePort": 1,
+          "connected": false
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": {
+        "pieceId": "G01",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G05",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G01",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G24",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G01",
+        "sourcePort": 2
+      },
+      "to": {
+        "pieceId": "G02",
+        "sourcePort": 2
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G01",
+        "sourcePort": 3
+      },
+      "to": {
+        "pieceId": "G03",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G02",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G06",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G02",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G10",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G03",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G25",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G03",
+        "sourcePort": 2
+      },
+      "to": {
+        "pieceId": "G04",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G04",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G08",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G04",
+        "sourcePort": 2
+      },
+      "to": {
+        "pieceId": "G26",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G05",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G07",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G06",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G19",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G07",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G16",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G08",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G09",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G09",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G15",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G10",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G11",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G11",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G23",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G11",
+        "sourcePort": 2
+      },
+      "to": {
+        "pieceId": "G12",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G12",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G13",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G13",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G14",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G14",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G20",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G15",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G17",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G16",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G18",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G17",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G18",
+        "sourcePort": 2
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G18",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G22",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G19",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G40",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G19",
+        "sourcePort": 2
+      },
+      "to": {
+        "pieceId": "G21",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G20",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G37",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G21",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G44",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G22",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G48",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G23",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G35",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G24",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G33",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G25",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G30",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G26",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G27",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G27",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G28",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G28",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G29",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G30",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G31",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G31",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G32",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G33",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G34",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G34",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G53",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G35",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G36",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G36",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G52",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G37",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G38",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G38",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G39",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G39",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G51",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G40",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G41",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G41",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G42",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G42",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G43",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G44",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G45",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G45",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G46",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G46",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G47",
+        "sourcePort": 0
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G48",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G49",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G49",
+        "sourcePort": 0
+      },
+      "to": {
+        "pieceId": "G50",
+        "sourcePort": 1
+      }
+    },
+    {
+      "from": {
+        "pieceId": "G53",
+        "sourcePort": 1
+      },
+      "to": {
+        "pieceId": "G54",
+        "sourcePort": 0
+      }
+    }
+  ],
+  "openEnds": [
+    {
+      "pieceId": "G29",
+      "sourcePort": 1
+    },
+    {
+      "pieceId": "G32",
+      "sourcePort": 0
+    },
+    {
+      "pieceId": "G43",
+      "sourcePort": 1
+    },
+    {
+      "pieceId": "G47",
+      "sourcePort": 1
+    },
+    {
+      "pieceId": "G50",
+      "sourcePort": 0
+    },
+    {
+      "pieceId": "G51",
+      "sourcePort": 0
+    },
+    {
+      "pieceId": "G52",
+      "sourcePort": 0
+    },
+    {
+      "pieceId": "G54",
+      "sourcePort": 1
+    }
+  ],
+  "gameDefaults": {
+    "wagonSlots": 20,
+    "locomotives": 3,
+    "wagonBase": 7,
+    "wagonDie": 10
+  }
+}

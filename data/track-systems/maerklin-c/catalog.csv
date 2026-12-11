@@ -1,0 +1,49 @@
+﻿articleNumber;name;type;lengthMm;radiusMm;angleDeg;geometryStatus;solverEnabled;icon;note
+24064;Gerades Gleis;straight;64.3;;;nominal;True;icons/24064.svg;
+24071;Gerades Gleis;straight;70.8;;;nominal;True;icons/24071.svg;
+24077;Gerades Gleis;straight;77.5;;;nominal;True;icons/24077.svg;
+24094;Gerades Gleis;straight;94.2;;;nominal;True;icons/24094.svg;
+24172;Gerades Gleis;straight;171.7;;;nominal;True;icons/24172.svg;
+24188;Gerades Gleis;straight;188.3;;;nominal;True;icons/24188.svg;
+24229;Gerades Gleis;straight;229.3;;;nominal;True;icons/24229.svg;
+24236;Gerades Gleis;straight;236.1;;;nominal;True;icons/24236.svg;
+24360;Gerades Gleis;straight;360;;;nominal;True;icons/24360.svg;
+24107;Gebogenes Gleis;curve;47.12388980384689;360;7.5;nominal;True;icons/24107.svg;
+24115;Gebogenes Gleis;curve;94.24777960769379;360;15;nominal;True;icons/24115.svg;
+24130;Gebogenes Gleis;curve;188.49555921538757;360;30;nominal;True;icons/24130.svg;
+24206;Gebogenes Gleis;curve;43.52414822160859;437.5;5.7;nominal;True;icons/24206.svg;
+24207;Gebogenes Gleis;curve;57.26861608106393;437.5;7.5;nominal;True;icons/24207.svg;
+24215;Gebogenes Gleis;curve;114.53723216212786;437.5;15;nominal;True;icons/24215.svg;
+24224;Gebogenes Gleis;curve;185.55031610264717;437.5;24.3;nominal;True;icons/24224.svg;
+24230;Gebogenes Gleis;curve;229.07446432425573;437.5;30;nominal;True;icons/24230.svg;
+24315;Gebogenes Gleis;curve;134.82668471656194;515;15;nominal;True;icons/24315.svg;
+24330;Gebogenes Gleis;curve;269.6533694331239;515;30;nominal;True;icons/24330.svg;
+24430;Gebogenes Gleis;curve;303.32077070409446;579.3;30;nominal;True;icons/24430.svg;
+24530;Gebogenes Gleis;curve;336.98817197506514;643.6;30;nominal;True;icons/24530.svg;
+24912;Gebogenes Gleis;curve;235.3866220970184;1114.6;12.1;nominal;True;icons/24912.svg;
+24194;Schaltgleis gebogen;curve;94.24777960769379;360;15;nominal;True;icons/24194.svg;
+24294;Schaltgleis gebogen;curve;114.53723216212786;437.5;15;nominal;True;icons/24294.svg;
+24611;Weiche links;turnout;188.3;437.5;24.3;nominal;True;icons/24611.svg;"Nenngeometrie; Böschung und Grenzzeichen separat prüfen."
+24612;Weiche rechts;turnout;188.3;437.5;24.3;nominal;True;icons/24612.svg;"Nenngeometrie; Böschung und Grenzzeichen separat prüfen."
+24711;Schlanke Weiche links;turnout;236.1;1114.6;12.1;nominal;True;icons/24711.svg;"Nenngeometrie; Böschung und Grenzzeichen separat prüfen."
+24712;Schlanke Weiche rechts;turnout;236.1;1114.6;12.1;nominal;True;icons/24712.svg;"Nenngeometrie; Böschung und Grenzzeichen separat prüfen."
+24630;Dreiwegweiche;turnout;188.3;437.5;24.3;derived;True;icons/24630.svg;"Nennmodell aus Standardweichen; logische Zustände exklusiv, Antriebszuordnung und physische Geometrie nicht geprüft."
+24671;Bogenweiche links;curvedTurnout;;360;30;derived;False;icons/24671.svg;"Hypothese: 77,5 mm Gerade vor Außenbogen. Anschlusslage nicht anhand Zeichnung bestätigt; nicht freigegeben."
+24672;Bogenweiche rechts;curvedTurnout;;360;30;derived;False;icons/24672.svg;"Hypothese: 77,5 mm Gerade vor Außenbogen. Anschlusslage nicht anhand Zeichnung bestätigt; nicht freigegeben."
+24771;Bogenweiche links;curvedTurnout;;515;30;review;False;icons/24771.svg;"Innenbogen bekannt; Außenbogen und Anschlusslage offen. Symbol schematisch."
+24772;Bogenweiche rechts;curvedTurnout;;515;30;review;False;icons/24772.svg;"Innenbogen bekannt; Außenbogen und Anschlusslage offen. Symbol schematisch."
+24640;Kreuzung;crossing;188.3;;24.3;derived;False;icons/24640.svg;"Symmetrisches Nennmodell; Länge als Fahrweglänge angenommen, Herstellerzeichnung noch nicht abgeglichen. Gemeinsame Konfliktzone erforderlich."
+24649;Kreuzung;crossing;103.3;;48.6;derived;False;icons/24649.svg;"Symmetrisches Nennmodell; Länge als Fahrweglänge angenommen, Herstellerzeichnung noch nicht abgeglichen. Gemeinsame Konfliktzone erforderlich."
+24740;Kreuzung;crossing;236.1;;12.1;derived;False;icons/24740.svg;"Symmetrisches Nennmodell; Länge als Fahrweglänge angenommen, Herstellerzeichnung noch nicht abgeglichen. Gemeinsame Konfliktzone erforderlich."
+24624;Doppelkreuzungsweiche;doubleSlip;188.3;;24.3;review;False;icons/24624.svg;"Gerade Anschlussgeometrie als symmetrische Hypothese; Abzweigpfade und Schaltlogik nicht bestätigt. Keine Solverfreigabe."
+24720;Doppelkreuzungsweiche;doubleSlip;236.1;;12.1;review;False;icons/24720.svg;"Gerade Anschlussgeometrie als symmetrische Hypothese; Abzweigpfade und Schaltlogik nicht bestätigt. Keine Solverfreigabe."
+24088;Anschlussgleis;straight;188.3;;;nominal;True;icons/24088.svg;
+24977;Prellbockgleis;buffer;77.5;;;nominal;True;icons/24977.svg;
+24978;Prellbock beleuchtet;buffer;77.5;;;nominal;True;icons/24978.svg;
+24994;Schaltgleis gerade;straight;94.2;;;nominal;True;icons/24994.svg;
+24995;Kontaktgleis (Einzelstück aus Zweiersatz);straight;94.2;;;nominal;True;icons/24995.svg;
+24997;Entkupplungsgleis;straight;94.2;;;nominal;True;icons/24997.svg;
+24922;Übergang C/K;transition;180;;;nominal;False;icons/24922.svg;
+24951;Übergang C/M;transition;180;;;nominal;False;icons/24951.svg;
+74861;C-Gleis-Drehscheibe;turntable;263;;;review;False;icons/74861.svg;"Bewegliche Anschlüsse und Verriegelung nicht modelliert; Symbol schematisch."
+72941;Schiebebühne;transfer;;;;review;False;icons/72941.svg;"Bewegliche Anschlüsse und Verriegelung nicht modelliert; Symbol schematisch."

@@ -1,0 +1,57 @@
+﻿Kategorie;Auftragstext;Voraussetzung_A;Voraussetzung_B;Ergebnis;Schwierigkeit
+Kreuztausch;Tausche die beiden vordersten Wagen von [A] mit den beiden hintersten Wagen von [B].;mindestens 2 Wagen;mindestens 2 Wagen;je 2 Wagen werden getauscht;Schwer
+Kreuztausch;Tausche die beiden hintersten Wagen von [A] mit den beiden vordersten Wagen von [B].;mindestens 2 Wagen;mindestens 2 Wagen;je 2 Wagen werden getauscht;Schwer
+Kreuztausch;Tausche die beiden vordersten Wagen von [A] mit dem hintersten Wagen von [B].;mindestens 2 Wagen;"mindestens 1 Wagen; Platz für 1 zusätzlichen Wagen";2 Wagen gegen 1 Wagen;Schwer
+Kreuztausch;Tausche den hintersten Wagen von [A] mit den beiden vordersten Wagen von [B].;"mindestens 1 Wagen; Platz für 1 zusätzlichen Wagen";mindestens 2 Wagen;1 Wagen gegen 2 Wagen;Schwer
+Kreuztausch;Tausche die beiden hintersten Wagen von [A] mit dem vordersten Wagen von [B].;mindestens 2 Wagen;"mindestens 1 Wagen; Platz für 1 zusätzlichen Wagen";2 Wagen gegen 1 Wagen;Schwer
+Kreuztausch;Tausche den vordersten Wagen von [A] mit den beiden hintersten Wagen von [B].;"mindestens 1 Wagen; Platz für 1 zusätzlichen Wagen";mindestens 2 Wagen;1 Wagen gegen 2 Wagen;Schwer
+Kreuztausch;Tausche eine zusammenhängende Zweiergruppe aus [A] mit einer zusammenhängenden Zweiergruppe aus [B].;mindestens 2 Wagen;mindestens 2 Wagen;je 2 frei gewählte Wagen werden getauscht;Schwer
+Kreuztausch;Tausche alle Wagen von [A] mit den beiden vordersten Wagen von [B].;"1 bis 3 Wagen; ausreichende Kapazität";"mindestens 2 Wagen; ausreichende Kapazität";gesamter Inhalt von [A] gegen 2 Wagen;Schwer
+Kreuztausch;Tausche die beiden äußeren Wagen von [A] mit den beiden äußeren Wagen von [B].;mindestens 3 Wagen;mindestens 3 Wagen;vorderster und hinterster Wagen beider Gleise werden getauscht;Schwer
+Kreuztausch;Tausche den mittleren Wagen von [A] mit den beiden äußeren Wagen von [B].;"mindestens 3 Wagen; Platz für 1 zusätzlichen Wagen";mindestens 3 Wagen;1 Wagen gegen 2 Wagen;Schwer
+Sortieraufgabe;Stelle die beiden vordersten Wagen von [A] gemeinsam an das hintere Ende desselben Gleises.;mindestens 3 Wagen;nicht benötigt;eine Zweiergruppe wird nach hinten versetzt;Mittel
+Sortieraufgabe;Stelle die beiden hintersten Wagen von [A] gemeinsam an die Spitze desselben Gleises.;mindestens 3 Wagen;nicht benötigt;eine Zweiergruppe wird nach vorn versetzt;Mittel
+Sortieraufgabe;Bringe den zweiten Wagen von vorn in [A] an die Spitze.;mindestens 2 Wagen;nicht benötigt;zweiter Wagen wird erster Wagen;Mittel
+Sortieraufgabe;Bringe den zweiten Wagen von hinten in [A] an das Gleisende.;mindestens 2 Wagen;nicht benötigt;vorletzter Wagen wird letzter Wagen;Mittel
+Sortieraufgabe;Tausche in [A] den vordersten Wagen mit dem zweiten Wagen von hinten.;mindestens 3 Wagen;nicht benötigt;zwei Wagen wechseln ihre Position;Schwer
+Sortieraufgabe;Tausche in [A] den hintersten Wagen mit dem zweiten Wagen von vorn.;mindestens 3 Wagen;nicht benötigt;zwei Wagen wechseln ihre Position;Schwer
+Sortieraufgabe;Stelle in [A] die beiden äußeren Wagen direkt nebeneinander an die Spitze.;mindestens 3 Wagen;nicht benötigt;vorderster und hinterster Wagen stehen vorn zusammen;Schwer
+Sortieraufgabe;Stelle in [A] die beiden äußeren Wagen direkt nebeneinander an das Gleisende.;mindestens 3 Wagen;nicht benötigt;vorderster und hinterster Wagen stehen hinten zusammen;Schwer
+Sortieraufgabe;Lasse den vordersten Wagen in [A] unverändert stehen und kehre die Reihenfolge aller übrigen Wagen um.;mindestens 3 Wagen;nicht benötigt;"erster Wagen bleibt; Rest wird umgekehrt";Schwer
+Sortieraufgabe;Lasse den hintersten Wagen in [A] unverändert stehen und kehre die Reihenfolge aller übrigen Wagen um.;mindestens 3 Wagen;nicht benötigt;"letzter Wagen bleibt; Rest wird umgekehrt";Schwer
+Sammelaufgabe;Sammle alle Wagen aus [A] in [B] und stelle sie dort vor die bereits vorhandenen Wagen.;mindestens 1 Wagen;aufnahmefähig;"[A] wird leer; Wagen aus [A] stehen vorn in [B]";Mittel
+Sammelaufgabe;Sammle alle Wagen aus [A] in [B] und stelle sie dort hinter die bereits vorhandenen Wagen.;mindestens 1 Wagen;aufnahmefähig;"[A] wird leer; Wagen aus [A] stehen hinten in [B]";Mittel
+Sammelaufgabe;Sammle den vordersten und den hintersten Wagen aus [A] gemeinsam an der Spitze von [B].;mindestens 2 Wagen;Platz für 2 Wagen;2 ausgewählte Wagen stehen vorn in [B];Schwer
+Sammelaufgabe;Sammle die beiden mittleren Wagen aus [A] gemeinsam in [B].;mindestens 4 Wagen mit gerader Wagenzahl;Platz für 2 Wagen;die beiden mittleren Wagen wechseln nach [B];Schwer
+Sammelaufgabe;Sammle alle Wagen bis auf die beiden äußeren aus [A] in [B].;mindestens 4 Wagen;ausreichend Platz;in [A] bleiben nur der vorderste und hinterste Wagen;Schwer
+Sammelaufgabe;Sammle alle Wagen bis auf die beiden vordersten aus [A] in [B].;mindestens 3 Wagen;ausreichend Platz;in [A] bleiben 2 Wagen vorn zurück;Mittel
+Sammelaufgabe;Sammle alle Wagen bis auf die beiden hintersten aus [A] in [B].;mindestens 3 Wagen;ausreichend Platz;in [A] bleiben 2 Wagen hinten zurück;Mittel
+Sammelaufgabe;Sammle genau drei Wagen deiner Wahl aus [A] in [B].;mindestens 3 Wagen;Platz für 3 Wagen;3 frei gewählte Wagen wechseln nach [B];Mittel
+Sammelaufgabe;Sammle eine zusammenhängende Dreiergruppe aus [A] in [B], ohne ihre Reihenfolge zu verändern.;mindestens 3 Wagen;Platz für 3 Wagen;3 benachbarte Wagen wechseln als Gruppe;Schwer
+Verteilen;Verteile alle Wagen aus [A] so auf [A] und [B], dass in [B] genau ein Wagen mehr steht als in [A].;mindestens 2 Wagen;aufnahmefähig;[B] enthält genau 1 Wagen mehr als [A];Schwer
+Verteilen;Verteile alle Wagen aus [A] so auf [A] und [B], dass in [A] genau ein Wagen mehr steht als in [B].;mindestens 2 Wagen;aufnahmefähig;[A] enthält genau 1 Wagen mehr als [B];Schwer
+Verteilen;Bringe jeden zweiten Wagen aus [A], beginnend mit dem vordersten, nach [B].;mindestens 3 Wagen;ausreichend Platz;abwechselnde Wagen wechseln nach [B];Schwer
+Verteilen;Bringe jeden zweiten Wagen aus [A], beginnend mit dem hintersten, nach [B].;mindestens 3 Wagen;ausreichend Platz;abwechselnde Wagen wechseln nach [B];Schwer
+Verteilen;Verteile die drei vordersten Wagen aus [A]: Einer bleibt in [A], zwei kommen nach [B].;mindestens 3 Wagen;Platz für 2 Wagen;von 3 Wagen wechseln genau 2 nach [B];Mittel
+Verteilen;Verteile die drei hintersten Wagen aus [A]: Zwei bleiben in [A], einer kommt nach [B].;mindestens 3 Wagen;Platz für 1 Wagen;von 3 Wagen wechselt genau 1 nach [B];Mittel
+Verteilen;Teile die Wagen aus [A] in zwei möglichst gleich große Gruppen und bringe eine Gruppe nach [B].;mindestens 2 Wagen;ausreichend Platz;beide Gleise enthalten ähnlich große Gruppen;Mittel
+Verteilen;Bringe alle Wagen an ungeraden Positionen aus [A] nach [B].;mindestens 3 Wagen;ausreichend Platz;Wagen 1, 3, 5 usw. wechseln nach [B];Schwer
+Verteilen;Bringe alle Wagen an geraden Positionen aus [A] nach [B].;mindestens 2 Wagen;ausreichend Platz;Wagen 2, 4, 6 usw. wechseln nach [B];Schwer
+Freiräumen;Räume [A] vollständig und stelle alle Wagen in [B] ab, ohne ihre Reihenfolge zu verändern.;mindestens 1 Wagen;ausreichend Platz;[A] ist leer;Mittel
+Freiräumen;"Räume [A] vollständig und stelle alle Wagen in [B] ab; die Reihenfolge darf frei gewählt werden.";mindestens 1 Wagen;ausreichend Platz;[A] ist leer;Leicht
+Freiräumen;Räume die vordere Hälfte von [A] und bringe sie nach [B].;mindestens 2 Wagen;ausreichend Platz;vordere Hälfte von [A] wird frei;Mittel
+Freiräumen;Räume die hintere Hälfte von [A] und bringe sie nach [B].;mindestens 2 Wagen;ausreichend Platz;hintere Hälfte von [A] wird frei;Mittel
+Freiräumen;Räume in [A] den Bereich vor dem mittleren Wagen. Der mittlere Wagen und alle Wagen dahinter bleiben stehen.;mindestens 3 Wagen;ausreichend Platz;vordere Wagen wechseln nach [B];Schwer
+Freiräumen;Räume in [A] den Bereich hinter dem mittleren Wagen. Der mittlere Wagen und alle Wagen davor bleiben stehen.;mindestens 3 Wagen;ausreichend Platz;hintere Wagen wechseln nach [B];Schwer
+Freiräumen;Räume [A] so weit, dass dort nur die beiden äußersten Wagen zurückbleiben.;mindestens 3 Wagen;ausreichend Platz;nur vorderster und hinterster Wagen bleiben in [A];Schwer
+Freiräumen;Räume [A] so weit, dass dort nur eine zusammenhängende Zweiergruppe zurückbleibt.;mindestens 3 Wagen;ausreichend Platz;genau 2 benachbarte Wagen bleiben in [A];Mittel
+Freiräumen;Räume [A] so weit, dass dort nur der mittlere Wagen zurückbleibt.;ungerade Wagenzahl, mindestens 3 Wagen;ausreichend Platz;genau der mittlere Wagen bleibt in [A];Schwer
+Wagengruppe;Bringe eine zusammenhängende Dreiergruppe von [A] an die Spitze von [B], ohne ihre Reihenfolge zu verändern.;mindestens 3 Wagen;Platz für 3 Wagen;3 Wagen wechseln als Gruppe nach vorn in [B];Schwer
+Wagengruppe;Bringe eine zusammenhängende Dreiergruppe von [A] an das Ende von [B], ohne ihre Reihenfolge zu verändern.;mindestens 3 Wagen;Platz für 3 Wagen;3 Wagen wechseln als Gruppe nach hinten in [B];Schwer
+Wagengruppe;Bringe die drei vordersten Wagen von [A] nach [B] und kehre ihre Reihenfolge um.;mindestens 3 Wagen;Platz für 3 Wagen;3 Wagen wechseln mit umgekehrter Reihenfolge;Schwer
+Wagengruppe;Bringe die drei hintersten Wagen von [A] nach [B] und kehre ihre Reihenfolge um.;mindestens 3 Wagen;Platz für 3 Wagen;3 Wagen wechseln mit umgekehrter Reihenfolge;Schwer
+Wagengruppe;Bringe zwei benachbarte Wagen deiner Wahl aus [A] an die Spitze von [B].;mindestens 2 Wagen;Platz für 2 Wagen;frei gewählte Zweiergruppe steht vorn in [B];Mittel
+Wagengruppe;Bringe zwei benachbarte Wagen deiner Wahl aus [A] an das Ende von [B].;mindestens 2 Wagen;Platz für 2 Wagen;frei gewählte Zweiergruppe steht hinten in [B];Mittel
+Wagengruppe;Bringe die beiden mittleren Wagen aus [A] gemeinsam nach [B], ohne ihre Reihenfolge zu verändern.;gerade Wagenzahl, mindestens 4 Wagen;Platz für 2 Wagen;mittlere Zweiergruppe wechselt nach [B];Schwer
+Wagengruppe;Bringe alle Wagen außer einer zusammenhängenden Zweiergruppe von [A] nach [B].;mindestens 3 Wagen;ausreichend Platz;genau 2 benachbarte Wagen bleiben in [A];Schwer
+Wagengruppe;Bringe die längstmögliche zusammenhängende Wagengruppe von [A] nach [B], sodass in [A] genau ein Wagen zurückbleibt.;mindestens 2 Wagen;ausreichend Platz;alle bis auf 1 Wagen wechseln als Gruppe;Mittel

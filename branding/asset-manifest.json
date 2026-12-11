@@ -1,0 +1,266 @@
+[
+  {
+    "path": "branding/logos/wordmark.png",
+    "source": "a_clean_isolated_graphic_logo_badge_on_a_transpare.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/logos/historisches-logo.png",
+    "source": "a_clean_vector_graphic_logo_badge_on_a_transparent.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/logos/titelmotiv.png",
+    "source": "a_highly_detailed_illustrated_game_box_label_style.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/locomotives/br365-db.png",
+    "source": "a_digital_illustration_in_a_vintage_style_features.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/locomotives/br365-railadventure.png",
+    "source": "a_detailed_realistic_digital_illustration_depicts.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/locomotives/br80.png",
+    "source": "a_digital_illustration_features_a_vintage_br_80_st.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/locomotives/dr106-2.png",
+    "source": "a_digital_illustration_in_a_semi_realistic_detail.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/locomotives/g6.png",
+    "source": "a_clean_high_resolution_poster_style_image_on_a.png",
+    "alpha": false,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/kohle-zweiachsig.png",
+    "source": "a_clean_detailed_realistic_style_illustration_3d.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/bauwagen-zweiachsig.png",
+    "source": "a_highly_detailed_realistic_high_resolution_side.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/vtg-kessel.png",
+    "source": "a_highly_detailed_photorealistic_clean_cutout_is.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/bp-kessel.png",
+    "source": "a_highly_detailed_photorealistic_illustration_of.png",
+    "alpha": false,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/fals.png",
+    "source": "a_highly_detailed_realistic_clean_vector_illustr.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/flachwagen.png",
+    "source": "a_highly_detailed_realistic_digital_illustration.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/holz.png",
+    "source": "a_highly_detailed_realistic_isolated_cutout_tran.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/autotransport.png",
+    "source": "a_highly_detailed_realistic_side_on_isolated_cut.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/offener-wagen.png",
+    "source": "a_highly_detailed_realistic_side_view_illustratio.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/gatx.png",
+    "source": "a_highly_detailed_realistic_stylized_illustratio.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/db-planenwagen.png",
+    "source": "a_highly_detailed_realistic_vector_illustration_s.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/gedeckt.png",
+    "source": "a_clean_isolated_product_style_illustration_photor.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/schiebewand.png",
+    "source": "a_clean_isolated_studio_like_high_detail_side_vi.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/schwerlast.png",
+    "source": "a_detailed_clean_isolated_high_resolution_side.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/schuettgut.png",
+    "source": "a_clean_isolated_product_style_cutout_image_of_a_r.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/wagons/falns.png",
+    "source": "a_detailed_isolated_high_resolution_photorealist.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/zweiachser-set-1.png",
+    "source": "a_clean_composite_illustration_on_a_transparent_ba.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/zweiachser-set-2.png",
+    "source": "a_clean_cutout_collage_illustration_sheet_on_a_tra.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/zweiachser-set-3.png",
+    "source": "a_clean_png_style_collage_on_a_transparent_checker.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/vierachser-set-1.png",
+    "source": "a_clean_high_resolution_illustration_graphic_coll.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/vierachser-set-2.png",
+    "source": "a_clean_composite_illustration_scene_on_a_transpar.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/legacy/vierachser-set-3.png",
+    "source": "a_clean_png_style_composite_scene_on_a_transparent.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/eigenschaft.png",
+    "source": "a_centered_isolated_emblem_badge_graphic_on_a_tra.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/lok.png",
+    "source": "a_clean_vector_graphic_style_emblem_on_a_transpare.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/standort.png",
+    "source": "a_clean_high_resolution_graphic_icon_on_a_transpa.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/wagen.png",
+    "source": "a_clean_detailed_vector_illustration_style_icon_o.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/auftrag.png",
+    "source": "a_clean_graphic_icon_on_a_transparent_background.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/ereignis.png",
+    "source": "a_clean_isolated_graphic_on_a_transparent_backgrou.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/leicht.png",
+    "source": "a_digital_photograph_features_a_rectangular_vinta.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/mittel.png",
+    "source": "a_digital_3d_rendered_image_showcases_a_rectangula.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/schwer.png",
+    "source": "a_digital_photograph_features_a_rectangular_brass.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/plakette.png",
+    "source": "a_clean_isolated_product_style_illustration_on_a_t.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/backgrounds/pergament.png",
+    "source": "a_full_frame_close_up_of_a_single_piece_of_old_vi.png",
+    "alpha": false,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/backgrounds/gleis-overlay.png",
+    "source": "a_clean_graphic_png_style_illustration_with_a_tran.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/backgrounds/kartenrueckseite.png",
+    "source": "a_highly_detailed_ornate_steampunk_art_deco_style.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/mockups/historische-designstudie.png",
+    "source": "a_detailed_multi_panel_app_style_branding_and_requ.png",
+    "alpha": true,
+    "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  }
+]

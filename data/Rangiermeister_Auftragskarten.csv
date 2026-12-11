@@ -1,0 +1,59 @@
+﻿Kategorie;Auftragstext;Voraussetzung_A;Voraussetzung_B;Ergebnis;Schwierigkeit
+Einzeltransport;Bringe den vordersten Wagen von [A] an die vorderste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Leicht
+Einzeltransport;Bringe den vordersten Wagen von [A] an die hinterste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe den hintersten Wagen von [A] an die vorderste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe den hintersten Wagen von [A] an die hinterste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Leicht
+Einzeltransport;Bringe den mittleren Wagen von [A] an die vorderste Position in [B].;mindestens 3 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Schwer
+Einzeltransport;Bringe den mittleren Wagen von [A] an die hinterste Position in [B].;mindestens 3 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Schwer
+Einzeltransport;Bringe den zweiten Wagen von vorn aus [A] an die vorderste Position in [B].;mindestens 2 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe den zweiten Wagen von vorn aus [A] an die hinterste Position in [B].;mindestens 2 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe den zweiten Wagen von hinten aus [A] an die vorderste Position in [B].;mindestens 2 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe den zweiten Wagen von hinten aus [A] an die hinterste Position in [B].;mindestens 2 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Einzeltransport;Bringe einen beliebigen Wagen aus [A] an die vorderste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Leicht
+Einzeltransport;Bringe einen beliebigen Wagen aus [A] an die hinterste Position in [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Leicht
+Einzeltransport;Bringe den einzigen Wagen aus [A] nach [B].;genau 1 Wagen;frei oder aufnahmefähig;A wird leer;Leicht
+Einzeltransport;Bringe den vordersten Wagen von [A] in das leere Gleis [B].;mindestens 1 Wagen;leer;1 Wagen steht allein in B;Leicht
+Einzeltransport;Bringe den hintersten Wagen von [A] in das leere Gleis [B].;mindestens 1 Wagen;leer;1 Wagen steht allein in B;Mittel
+Einzeltransport;Bringe den mittleren Wagen von [A] in das leere Gleis [B].;mindestens 3 Wagen;leer;1 Wagen steht allein in B;Schwer
+Einzeltransport;Entnimm einen Wagen deiner Wahl aus [A] und stelle ihn allein in [B] ab.;mindestens 1 Wagen;leer;1 Wagen steht allein in B;Leicht
+Einzeltransport;Bringe den Wagen an der Lokseite von [A] an das gleisinnere Ende von [B].;mindestens 1 Wagen;frei oder aufnahmefähig;1 Wagen wird versetzt;Mittel
+Gruppentransport;Bringe die beiden vordersten Wagen von [A] nach [B], ohne ihre Reihenfolge zu verändern.;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden versetzt;Mittel
+Gruppentransport;Bringe die beiden hintersten Wagen von [A] nach [B], ohne ihre Reihenfolge zu verändern.;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden versetzt;Mittel
+Gruppentransport;Bringe die beiden vordersten Wagen von [A] nach [B] und kehre ihre Reihenfolge um.;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden versetzt und gedreht;Schwer
+Gruppentransport;Bringe die beiden hintersten Wagen von [A] nach [B] und kehre ihre Reihenfolge um.;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden versetzt und gedreht;Schwer
+Gruppentransport;Bringe den vordersten und den hintersten Wagen von [A] nach [B].;mindestens 2 Wagen;Platz für 2 Wagen;2 getrennte Wagen werden versetzt;Schwer
+Gruppentransport;Bringe zwei beliebige Wagen aus [A] nach [B].;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden versetzt;Leicht
+Gruppentransport;Bringe alle Wagen von [A] nach [B].;mindestens 1 Wagen;ausreichend Platz;A wird leer;Mittel
+Gruppentransport;Bringe alle Wagen bis auf den vordersten von [A] nach [B].;mindestens 2 Wagen;ausreichend Platz;1 Wagen bleibt in A;Schwer
+Gruppentransport;Bringe alle Wagen bis auf den hintersten von [A] nach [B].;mindestens 2 Wagen;ausreichend Platz;1 Wagen bleibt in A;Schwer
+Gruppentransport;Bringe alle Wagen bis auf den mittleren von [A] nach [B].;ungerade Zahl, mindestens 3 Wagen;ausreichend Platz;nur der mittlere Wagen bleibt in A;Schwer
+Gruppentransport;Verteile die beiden vordersten Wagen aus [A] so, dass einer vorn und einer hinten in [B] steht.;mindestens 2 Wagen;Platz für 2 Wagen;2 Wagen werden getrennt einsortiert;Schwer
+Gruppentransport;Bringe eine zusammenhängende Gruppe aus zwei Wagen von [A] nach [B].;mindestens 2 Wagen;Platz für 2 Wagen;2 benachbarte Wagen werden versetzt;Mittel
+Wagentausch;Tausche den vordersten Wagen von [A] mit dem vordersten Wagen von [B].;mindestens 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Mittel
+Wagentausch;Tausche den hintersten Wagen von [A] mit dem hintersten Wagen von [B].;mindestens 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Mittel
+Wagentausch;Tausche den vordersten Wagen von [A] mit dem hintersten Wagen von [B].;mindestens 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche den hintersten Wagen von [A] mit dem vordersten Wagen von [B].;mindestens 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche den mittleren Wagen von [A] mit dem vordersten Wagen von [B].;mindestens 3 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche den mittleren Wagen von [A] mit dem hintersten Wagen von [B].;mindestens 3 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche den vordersten Wagen von [A] mit dem mittleren Wagen von [B].;mindestens 1 Wagen;mindestens 3 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche den hintersten Wagen von [A] mit dem mittleren Wagen von [B].;mindestens 1 Wagen;mindestens 3 Wagen;je 1 Wagen wechselt das Gleis;Schwer
+Wagentausch;Tausche die beiden vordersten Wagen von [A] mit den beiden vordersten Wagen von [B].;mindestens 2 Wagen;mindestens 2 Wagen;je 2 Wagen wechseln das Gleis;Schwer
+Wagentausch;Tausche die beiden hintersten Wagen von [A] mit den beiden hintersten Wagen von [B].;mindestens 2 Wagen;mindestens 2 Wagen;je 2 Wagen wechseln das Gleis;Schwer
+Wagentausch;Tausche den einzigen Wagen von [A] mit dem vordersten Wagen von [B].;genau 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Mittel
+Wagentausch;Tausche den einzigen Wagen von [A] mit dem hintersten Wagen von [B].;genau 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Mittel
+Wagentausch;Tausche einen Wagen deiner Wahl aus [A] mit einem Wagen deiner Wahl aus [B].;mindestens 1 Wagen;mindestens 1 Wagen;je 1 Wagen wechselt das Gleis;Leicht
+Wagentausch;Tausche alle Wagen von [A] mit allen Wagen von [B].;mindestens 1 Wagen;"mindestens 1 Wagen; Kapazitäten müssen passen";beide Gleisinhalte werden vertauscht;Schwer
+Umordnen;Stelle den vordersten Wagen von [A] an das hintere Ende desselben Gleises.;mindestens 2 Wagen;nicht benötigt;Reihenfolge in A ändert sich;Mittel
+Umordnen;Stelle den hintersten Wagen von [A] an das vordere Ende desselben Gleises.;mindestens 2 Wagen;nicht benötigt;Reihenfolge in A ändert sich;Mittel
+Umordnen;Tausche den vordersten und den hintersten Wagen in [A].;mindestens 2 Wagen;nicht benötigt;erster und letzter Wagen tauschen;Schwer
+Umordnen;Stelle den mittleren Wagen von [A] an die vorderste Position.;mindestens 3 Wagen;nicht benötigt;mittlerer Wagen wird erster;Schwer
+Umordnen;Stelle den mittleren Wagen von [A] an die hinterste Position.;mindestens 3 Wagen;nicht benötigt;mittlerer Wagen wird letzter;Schwer
+Umordnen;Kehre die Reihenfolge aller Wagen in [A] vollständig um.;mindestens 2 Wagen;nicht benötigt;gesamte Reihenfolge wird umgekehrt;Schwer
+Umordnen;Tausche die beiden vordersten Wagen in [A].;mindestens 2 Wagen;nicht benötigt;erste zwei Wagen tauschen;Mittel
+Umordnen;Tausche die beiden hintersten Wagen in [A].;mindestens 2 Wagen;nicht benötigt;letzte zwei Wagen tauschen;Mittel
+Umordnen;Stelle den zweiten Wagen von vorn an das hintere Ende von [A].;mindestens 2 Wagen;nicht benötigt;zweiter Wagen wird letzter;Mittel
+Umordnen;Stelle den zweiten Wagen von hinten an das vordere Ende von [A].;mindestens 2 Wagen;nicht benötigt;vorletzter Wagen wird erster;Mittel
+Gleiszustand;Räume [A] vollständig und verteile seine Wagen beliebig auf [B] und ein weiteres freies Gleis.;mindestens 2 Wagen;aufnahmefähig;A wird leer;Schwer
+Gleiszustand;Fülle [B] mit genau zwei Wagen aus [A]. Welche Wagen du wählst, ist frei.;mindestens 2 Wagen;Platz für genau 2 Wagen;B enthält danach 2 zusätzliche Wagen;Leicht
+Gleiszustand;Sorge dafür, dass in [A] nur noch ein Wagen steht. Alle übrigen Wagen kommen nach [B].;mindestens 2 Wagen;ausreichend Platz;in A bleibt genau 1 Wagen;Mittel
+Gleiszustand;Sorge dafür, dass [A] und [B] anschließend gleich viele Wagen enthalten.;zusammen mindestens 2 Wagen;zusammen mindestens 2 Wagen;Wagenzahl wird ausgeglichen;Schwer

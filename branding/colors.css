@@ -1,0 +1,18 @@
+:root {
+  --rm-navy: #142630;
+  --rm-steel: #294653;
+  --rm-brass: #B89555;
+  --rm-parchment: #E8D8B7;
+  --rm-ink: #25282A;
+  --rm-ivory: #F5EFE2;
+  --rm-locomotive: #326DA8;
+  --rm-location: #79519A;
+  --rm-wagon: #C77B30;
+  --rm-positive: #527B43;
+  --rm-negative: #A83C35;
+  --rm-order: #C5A137;
+  --rm-position: #268D91;
+  --rm-neutral: #777D82;
+  --bg: #E8D8B7; --surface: #F5EFE2; --text: #25282A; --accent: #78551F; --border: #94733F;
+}
+[data-theme="dark"] { --bg: #142630; --surface: #294653; --text: #F5EFE2; --accent: #D9BB83; --border: #B89555; }

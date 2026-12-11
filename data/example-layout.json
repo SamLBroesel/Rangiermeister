@@ -1,0 +1,42 @@
+{
+  "name": "Fiktive Demoanlage",
+  "isExample": true,
+  "locations": [
+    {
+      "name": "Güterschuppen",
+      "capacityHint": 3,
+      "lengthMm": 450
+    },
+    {
+      "name": "Unteres Tanklager",
+      "capacityHint": 3,
+      "lengthMm": 450
+    },
+    {
+      "name": "Oberes Tanklager",
+      "capacityHint": 3,
+      "lengthMm": 450
+    },
+    {
+      "name": "Schüttgutterminal",
+      "capacityHint": 3,
+      "lengthMm": 450
+    },
+    {
+      "name": "Stückgutterminal 1",
+      "capacityHint": 2,
+      "lengthMm": 300
+    },
+    {
+      "name": "Stückgutterminal 2",
+      "capacityHint": 2,
+      "lengthMm": 300
+    },
+    {
+      "name": "Übergabegleis",
+      "capacityHint": 4,
+      "lengthMm": 600
+    }
+  ],
+  "topologyStatus": "notConfigured"
+}
