@@ -1,5 +1,5 @@
 /** Unterscheidbare Standortfarben (mittlere Helligkeit, mit heller Schrift in Hell- und Dunkelmodus lesbar). */
-export const locationColors: readonly string[] = [
+export const locationColors = [
   '#2f7fb5',
   '#c0582b',
   '#4a8f4a',
@@ -8,9 +8,11 @@ export const locationColors: readonly string[] = [
   '#b04a6e',
   '#2f958f',
   '#6f7a2f',
-];
+] as const;
 
 /** Farbe eines Standorts anhand seiner Position in der Standortliste. */
 export function locationColor(index: number): string {
-  return locationColors[index % locationColors.length] ?? locationColors[0]!;
+  const count = locationColors.length;
+  const safeIndex = ((index % count) + count) % count;
+  return locationColors[safeIndex] ?? locationColors[0];
 }
