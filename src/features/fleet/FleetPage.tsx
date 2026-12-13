@@ -193,6 +193,7 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
                 {[
                   vehicle.vehicleType,
                   vehicle.operator,
+                  [vehicle.manufacturer, vehicle.articleNumber].filter(Boolean).join(' '),
                   vehicle.axles ? `${vehicle.axles} Achsen` : null,
                   kind === 'wagon' ? vehicle.cargo : null,
                 ]
