@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyContent, type LayoutContent } from '../src/domain/track/layout';
-import { locationGeometry } from '../src/domain/track/locationGeometry';
+import { accessOptions, locationGeometry } from '../src/domain/track/locationGeometry';
 import { addLocation, updateLocation } from '../src/domain/track/locations';
 import { addPiece } from '../src/domain/track/placement';
 import { validateLayout } from '../src/domain/track/validation';
@@ -99,5 +99,21 @@ describe('Nutzlänge eines Standorts', () => {
     expect(validateLayout(noAccess, system).issues.map((entry) => entry.code)).toContain(
       'locationGeometry',
     );
+  });
+});
+
+describe('Mögliche Zufahrten', () => {
+  it('bietet nur nach außen zeigende Anschlüsse an', () => {
+    const content = withLocation(stub(), ['G02', 'G03'], null);
+    const options = accessOptions(content, system, content.locations[0]!);
+    expect(options.map((o) => `${o.ref.pieceId}:${o.ref.portId}`)).toEqual(['G02:A']);
+    expect(options[0]?.outsidePieceId).toBe('G01');
+  });
+
+  it('bietet offene Enden an, aber keine Prellböcke', () => {
+    const content = withLocation(stub(), ['G01', 'G02', 'G03'], null);
+    const options = accessOptions(content, system, content.locations[0]!);
+    expect(options.map((o) => `${o.ref.pieceId}:${o.ref.portId}`)).toEqual(['G01:A']);
+    expect(options[0]?.outsidePieceId).toBeNull();
   });
 });

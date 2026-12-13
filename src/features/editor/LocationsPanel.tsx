@@ -10,7 +10,7 @@ import {
   updateLocation,
 } from '../../domain/track/locations';
 import type { TrackSystem } from '../../domain/track/catalog';
-import { farEndLabels, locationGeometry } from '../../domain/track/locationGeometry';
+import { accessOptions, farEndLabels, locationGeometry } from '../../domain/track/locationGeometry';
 import { locationImages } from '../../ui/assets';
 import { Button, EmptyState } from '../../ui/components';
 
@@ -88,19 +88,14 @@ export function LocationsPanel({
           {content.locations.map((location, index) => {
             const isOpen = openIds.has(location.id);
             const allows = locationAllows(content, location);
-            const portOptions = location.pieceIds.flatMap((pieceId) =>
-              content.connections
-                .filter(
-                  (connection) =>
-                    connection.a.pieceId === pieceId || connection.b.pieceId === pieceId,
-                )
-                .map((connection) =>
-                  connection.a.pieceId === pieceId ? connection.a : connection.b,
-                ),
-            );
+            const portOptions = accessOptions(content, system, location);
             const accessValue = location.accessPort
               ? `${location.accessPort.pieceId}:${location.accessPort.portId}`
               : '';
+            // Eine veraltete Zufahrt (nicht mehr möglich) bleibt sichtbar, damit sie korrigiert wird.
+            const accessStale =
+              accessValue !== '' &&
+              !portOptions.some((port) => `${port.ref.pieceId}:${port.ref.portId}` === accessValue);
             return (
               <li
                 key={location.id}
@@ -182,15 +177,26 @@ export function LocationsPanel({
                               }}
                             >
                               <option value="">nicht festgelegt</option>
+                              {accessStale && (
+                                <option value={accessValue}>{accessValue} (nicht mehr möglich)</option>
+                              )}
                               {portOptions.map((port) => (
                                 <option
-                                  key={`${port.pieceId}:${port.portId}`}
-                                  value={`${port.pieceId}:${port.portId}`}
+                                  key={`${port.ref.pieceId}:${port.ref.portId}`}
+                                  value={`${port.ref.pieceId}:${port.ref.portId}`}
                                 >
-                                  {port.pieceId}/{port.portId}
+                                  {port.ref.pieceId}/{port.ref.portId}
+                                  {port.outsidePieceId
+                                    ? ` – von Gleis ${port.outsidePieceId}`
+                                    : ' – offenes Ende'}
                                 </option>
                               ))}
                             </select>
+                            <span className="field__hint">
+                              {portOptions.length === 0
+                                ? 'Keine Zufahrt möglich: Gleise wählen, die mit der übrigen Anlage verbunden sind.'
+                                : 'Nur Anschlüsse, die nach außen zeigen. Der Pfeil im Plan zeigt die Einfahrt.'}
+                            </span>
                           </label>
                           <label className="field">
                             <span className="field__label">Kapazität (Hinweis)</span>
