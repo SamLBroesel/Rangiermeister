@@ -135,6 +135,30 @@ export function VehicleDialog({
           </Field>
         </div>
         <div className="form-row">
+          <Field label="Hersteller" hint={errors.get('manufacturer')}>
+            {(id) => (
+              <input
+                id={id}
+                className="input"
+                value={data.manufacturer}
+                maxLength={60}
+                onChange={(event) => set('manufacturer', event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Artikelnummer" hint={errors.get('articleNumber')}>
+            {(id) => (
+              <input
+                id={id}
+                className="input"
+                value={data.articleNumber}
+                maxLength={40}
+                onChange={(event) => set('articleNumber', event.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+        <div className="form-row">
           <Field label="Bauart">
             {(id) => (
               <>

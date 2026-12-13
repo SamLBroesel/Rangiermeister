@@ -50,6 +50,10 @@ export interface VehicleData {
   number: string;
   /** Bahngesellschaft/Beschriftung, frei. */
   operator: string;
+  /** Hersteller (z. B. Märklin, Roco), frei. */
+  manufacturer: string;
+  /** Artikelnummer des Herstellers, frei. */
+  articleNumber: string;
   axles: number | null;
   vehicleType: string;
   cargo: string;
@@ -106,6 +110,8 @@ export const vehicleDataSchema = z.object({
   name: z.string().trim().min(1, 'Bezeichnung fehlt').max(80),
   number: z.string().trim().max(40),
   operator: z.string().trim().max(40),
+  manufacturer: z.string().trim().max(60),
+  articleNumber: z.string().trim().max(40),
   axles: z.number().int().min(1).max(12).nullable(),
   vehicleType: z.string().trim().max(40),
   cargo: z.string().trim().max(40),
@@ -136,6 +142,8 @@ export function vehicleFromTemplate(template: TemplateView): VehicleData {
     name: template.name,
     number: '',
     operator: '',
+    manufacturer: '',
+    articleNumber: '',
     axles: template.axles,
     vehicleType: template.vehicleType,
     cargo: template.cargo,
@@ -156,6 +164,8 @@ export function emptyVehicle(kind: VehicleKind): VehicleData {
     name: '',
     number: '',
     operator: '',
+    manufacturer: '',
+    articleNumber: '',
     axles: kind === 'wagon' ? 2 : null,
     vehicleType: '',
     cargo: '',
@@ -181,6 +191,9 @@ export function vehicleDataOf(vehicle: Vehicle): VehicleData {
     name: vehicle.name,
     number: vehicle.number,
     operator: vehicle.operator,
+    // Ältere gespeicherte Fahrzeuge besitzen diese Felder noch nicht.
+    manufacturer: vehicle.manufacturer ?? '',
+    articleNumber: vehicle.articleNumber ?? '',
     axles: vehicle.axles,
     vehicleType: vehicle.vehicleType,
     cargo: vehicle.cargo,
