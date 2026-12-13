@@ -39,7 +39,10 @@ export function toAssetName(fileName) {
 
 function isCurrent(source, target) {
   try {
-    return statSync(target).mtimeMs >= statSync(source).mtimeMs;
+    return (
+      statSync(target).mtimeMs >= statSync(source).mtimeMs &&
+      statSync(target).mtimeMs >= statSync(fileURLToPath(import.meta.url)).mtimeMs
+    );
   } catch {
     return false;
   }
@@ -63,7 +66,14 @@ for (const { folder, width, height, trim } of folders) {
       skipped += 1;
       continue;
     }
-    const image = sharp(source);
+    let image = sharp(source);
+    if (folder === 'backgrounds' && file.startsWith('pergament')) {
+      // Das Original hat einen ca. 11 px breiten hellen Rand, der als Streifen am Bildschirmrand
+      // sichtbar wird. Rundum 16 px abschneiden, damit er in der Ableitung nicht mehr vorkommt.
+      const { width: w, height: h } = await image.metadata();
+      const inset = 16;
+      image = sharp(await image.extract({ left: inset, top: inset, width: w - 2 * inset, height: h - 2 * inset }).toBuffer());
+    }
     if (trim) image.trim({ threshold: 1 });
     await image
       .resize({ width, height, fit: 'inside', withoutEnlargement: true })
