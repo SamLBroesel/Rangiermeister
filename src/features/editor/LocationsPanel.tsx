@@ -178,7 +178,9 @@ export function LocationsPanel({
                             >
                               <option value="">nicht festgelegt</option>
                               {accessStale && (
-                                <option value={accessValue}>{accessValue} (nicht mehr möglich)</option>
+                                <option value={accessValue}>
+                                  {accessValue} (nicht mehr möglich)
+                                </option>
                               )}
                               {portOptions.map((port) => (
                                 <option
