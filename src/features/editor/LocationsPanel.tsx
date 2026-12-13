@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { locationPurposeLabels, type LayoutContent } from '../../domain/track/layout';
+import { useState, type CSSProperties } from 'react';
+import type { LayoutContent } from '../../domain/track/layout';
+import { locationColor } from '../../domain/track/locationColors';
 import {
   addLocation,
   assignPieces,
   locationAllows,
   removeLocation,
   unassignPieces,
-  setLocationPurpose,
   updateLocation,
 } from '../../domain/track/locations';
 import type { TrackSystem } from '../../domain/track/catalog';
@@ -34,6 +34,14 @@ export function LocationsPanel({
   onSelect: (pieceIds: string[]) => void;
 }) {
   const [newName, setNewName] = useState('');
+  // Standardmäßig sind alle Standorte eingeklappt; geöffnete IDs werden hier gemerkt.
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const create = () => {
     const name = newName.trim() || `Standort ${content.locations.length + 1}`;
     onChange(addLocation(content, name, selectedIds).content);
@@ -77,7 +85,8 @@ export function LocationsPanel({
         </EmptyState>
       ) : (
         <ul className="locations-panel__list">
-          {content.locations.map((location) => {
+          {content.locations.map((location, index) => {
+            const isOpen = openIds.has(location.id);
             const allows = locationAllows(content, location);
             const portOptions = location.pieceIds.flatMap((pieceId) =>
               content.connections
@@ -93,8 +102,21 @@ export function LocationsPanel({
               ? `${location.accessPort.pieceId}:${location.accessPort.portId}`
               : '';
             return (
-              <li key={location.id} className="location-editor">
+              <li
+                key={location.id}
+                className="location-editor"
+                style={{ '--loc-color': locationColor(index) } as CSSProperties}
+              >
                 <div className="location-editor__head">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small location-editor__toggle"
+                    aria-expanded={isOpen}
+                    aria-label={`${location.name || 'Standort'} ${isOpen ? 'zuklappen' : 'aufklappen'}`}
+                    onClick={() => toggle(location.id)}
+                  >
+                    {isOpen ? '▾' : '▸'}
+                  </button>
                   <input
                     className="input"
                     aria-label="Name des Standorts"
@@ -109,165 +131,150 @@ export function LocationsPanel({
                     Zeigen
                   </Button>
                 </div>
-                <p className="small">
-                  Gleise: {location.pieceIds.length ? location.pieceIds.join(', ') : 'keine'}
-                </p>
-                <LocationLength content={content} system={system} locationId={location.id} />
-                {!readOnly && (
-                  <>
-                    <div className="button-row">
-                      <Button
-                        size="small"
-                        disabled={selectedIds.length === 0}
-                        onClick={() => onChange(assignPieces(content, location.id, selectedIds))}
-                      >
-                        Auswahl zuordnen
-                      </Button>
-                      <Button
-                        size="small"
-                        disabled={!selectedIds.some((id) => location.pieceIds.includes(id))}
-                        onClick={() => onChange(unassignPieces(content, location.id, selectedIds))}
-                      >
-                        Auswahl entfernen
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="danger"
-                        onClick={() => onChange(removeLocation(content, location.id))}
-                      >
-                        Standort löschen
-                      </Button>
-                    </div>
-                    <div className="location-editor__fields">
-                      <label className="field">
-                        <span className="field__label">Zufahrt</span>
-                        <select
-                          className="input"
-                          value={accessValue}
-                          onChange={(event) => {
-                            const [pieceId = '', portId = ''] = event.target.value.split(':');
-                            onChange(
-                              updateLocation(content, location.id, {
-                                accessPort: event.target.value ? { pieceId, portId } : null,
-                              }),
-                            );
-                          }}
-                        >
-                          <option value="">nicht festgelegt</option>
-                          {portOptions.map((port) => (
-                            <option
-                              key={`${port.pieceId}:${port.portId}`}
-                              value={`${port.pieceId}:${port.portId}`}
+                {isOpen && (
+                  <div className="location-editor__body">
+                    <p className="small">
+                      Gleise: {location.pieceIds.length ? location.pieceIds.join(', ') : 'keine'}
+                    </p>
+                    <LocationLength content={content} system={system} locationId={location.id} />
+                    {!readOnly && (
+                      <>
+                        <div className="button-row">
+                          <Button
+                            size="small"
+                            disabled={selectedIds.length === 0}
+                            onClick={() =>
+                              onChange(assignPieces(content, location.id, selectedIds))
+                            }
+                          >
+                            Auswahl zuordnen
+                          </Button>
+                          <Button
+                            size="small"
+                            disabled={!selectedIds.some((id) => location.pieceIds.includes(id))}
+                            onClick={() =>
+                              onChange(unassignPieces(content, location.id, selectedIds))
+                            }
+                          >
+                            Auswahl entfernen
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="danger"
+                            onClick={() => onChange(removeLocation(content, location.id))}
+                          >
+                            Standort löschen
+                          </Button>
+                        </div>
+                        <div className="location-editor__fields">
+                          <label className="field">
+                            <span className="field__label">Zufahrt</span>
+                            <select
+                              className="input"
+                              value={accessValue}
+                              onChange={(event) => {
+                                const [pieceId = '', portId = ''] = event.target.value.split(':');
+                                onChange(
+                                  updateLocation(content, location.id, {
+                                    accessPort: event.target.value ? { pieceId, portId } : null,
+                                  }),
+                                );
+                              }}
                             >
-                              {port.pieceId}/{port.portId}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="field">
-                        <span className="field__label">Funktion</span>
-                        <select
-                          className="input"
-                          value={location.purpose ?? 'general'}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            onChange(
-                              setLocationPurpose(
-                                content,
-                                location.id,
-                                value === 'siding' || value === 'engineShed' ? value : null,
-                              ),
-                            );
-                          }}
-                        >
-                          {Object.entries(locationPurposeLabels).map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="field">
-                        <span className="field__label">Kapazität (Hinweis)</span>
+                              <option value="">nicht festgelegt</option>
+                              {portOptions.map((port) => (
+                                <option
+                                  key={`${port.pieceId}:${port.portId}`}
+                                  value={`${port.pieceId}:${port.portId}`}
+                                >
+                                  {port.pieceId}/{port.portId}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
+                            <span className="field__label">Kapazität (Hinweis)</span>
+                            <input
+                              type="number"
+                              className="input"
+                              min={0}
+                              max={50}
+                              value={location.capacityHint ?? ''}
+                              onChange={(event) =>
+                                onChange(
+                                  updateLocation(content, location.id, {
+                                    capacityHint:
+                                      event.target.value === ''
+                                        ? null
+                                        : Math.max(
+                                            0,
+                                            Math.min(50, Math.round(Number(event.target.value))),
+                                          ),
+                                  }),
+                                )
+                              }
+                            />
+                          </label>
+                          <label className="field">
+                            <span className="field__label">Grafik</span>
+                            <select
+                              className="input"
+                              value={location.imageKey ?? ''}
+                              onChange={(event) =>
+                                onChange(
+                                  updateLocation(content, location.id, {
+                                    imageKey: event.target.value || null,
+                                  }),
+                                )
+                              }
+                            >
+                              <option value="">keine</option>
+                              {locationImages.map((image) => (
+                                <option key={image.key} value={image.key}>
+                                  {image.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                      </>
+                    )}
+                    <fieldset className="location-editor__allow" disabled={readOnly}>
+                      <legend className="field__label">Erlaubt auf diesem Gleis</legend>
+                      <label className="check">
                         <input
-                          type="number"
-                          className="input"
-                          min={0}
-                          max={50}
-                          value={location.capacityHint ?? ''}
+                          type="checkbox"
+                          checked={allows.wagons}
                           onChange={(event) =>
                             onChange(
                               updateLocation(content, location.id, {
-                                capacityHint:
-                                  event.target.value === ''
-                                    ? null
-                                    : Math.max(
-                                        0,
-                                        Math.min(50, Math.round(Number(event.target.value))),
-                                      ),
+                                allowWagons: event.target.checked,
+                                allowLocomotives: allows.locomotives,
                               }),
                             )
                           }
-                        />
-                      </label>
-                      <label className="field">
-                        <span className="field__label">Grafik</span>
-                        <select
-                          className="input"
-                          value={location.imageKey ?? ''}
+                        />{' '}
+                        Wagen
+                      </label>{' '}
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={allows.locomotives}
                           onChange={(event) =>
                             onChange(
                               updateLocation(content, location.id, {
-                                imageKey: event.target.value || null,
+                                allowLocomotives: event.target.checked,
+                                allowWagons: allows.wagons,
                               }),
                             )
                           }
-                        >
-                          <option value="">keine</option>
-                          {locationImages.map((image) => (
-                            <option key={image.key} value={image.key}>
-                              {image.label}
-                            </option>
-                          ))}
-                        </select>
+                        />{' '}
+                        Loks
                       </label>
-                    </div>
-                  </>
+                      <span className="small muted"> Positionen ergeben sich aus den Längen.</span>
+                    </fieldset>
+                  </div>
                 )}
-                <fieldset className="location-editor__allow" disabled={readOnly}>
-                  <legend className="field__label">Erlaubt auf diesem Gleis</legend>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={allows.wagons}
-                      onChange={(event) =>
-                        onChange(
-                          updateLocation(content, location.id, {
-                            allowWagons: event.target.checked,
-                            allowLocomotives: allows.locomotives,
-                          }),
-                        )
-                      }
-                    />{' '}
-                    Wagen
-                  </label>{' '}
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={allows.locomotives}
-                      onChange={(event) =>
-                        onChange(
-                          updateLocation(content, location.id, {
-                            allowLocomotives: event.target.checked,
-                            allowWagons: allows.wagons,
-                          }),
-                        )
-                      }
-                    />{' '}
-                    Loks
-                  </label>
-                  <span className="small muted"> Positionen ergeben sich aus den Längen.</span>
-                </fieldset>
               </li>
             );
           })}
