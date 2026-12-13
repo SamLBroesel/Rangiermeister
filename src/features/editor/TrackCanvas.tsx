@@ -328,6 +328,29 @@ export function TrackCanvas({
       }),
     [content.locations, pieces],
   );
+  const accessArrows = useMemo(
+    () =>
+      content.locations.flatMap((location, index) => {
+        const ref = location.accessPort;
+        const piece = ref && content.pieces.find((candidate) => candidate.id === ref.pieceId);
+        const port =
+          ref &&
+          piece &&
+          piecePorts(piece, system).find((candidate) => candidate.ref.portId === ref.portId);
+        return port
+          ? [
+              {
+                id: location.id,
+                x: port.x,
+                y: port.y,
+                headingDeg: port.headingDeg,
+                color: locationColor(index),
+              },
+            ]
+          : [];
+      }),
+    [content.locations, content.pieces, system],
+  );
   const locationPieces = useMemo(
     () =>
       new Map(
@@ -471,6 +494,28 @@ export function TrackCanvas({
               {piece.id}
             </text>
           ))}
+        </g>
+      )}
+
+      {layers.locations && (
+        <g className="trackplan__access" aria-hidden="true">
+          {accessArrows.map((arrow) => {
+            const len = portRadius * 7;
+            const head = portRadius * 2.2;
+            // Lokales Koordinatensystem: x zeigt vom Anschluss nach außen; Pfeilspitze am Anschluss.
+            return (
+              <g
+                key={arrow.id}
+                transform={`translate(${arrow.x} ${arrow.y}) rotate(${arrow.headingDeg})`}
+                style={{ color: arrow.color }}
+              >
+                <path
+                  className="trackplan__access-arrow"
+                  d={`M ${len} 0 L ${head} 0 M ${head * 1.1} ${-head * 0.6} L 0 0 L ${head * 1.1} ${head * 0.6} Z`}
+                />
+              </g>
+            );
+          })}
         </g>
       )}
 

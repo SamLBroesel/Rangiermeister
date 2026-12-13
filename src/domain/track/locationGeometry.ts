@@ -4,7 +4,7 @@
 // Freihaltebereich der beteiligten Gleise mindert die Nutzlänge.
 import type { TrackSystem } from './catalog';
 import { samePort, type LayoutContent, type LayoutLocation, type PortRef } from './layout';
-import { catalogItemOf } from './placement';
+import { catalogItemOf, piecePorts } from './placement';
 
 export type FarEnd = 'buffer' | 'open' | 'continues';
 
@@ -150,6 +150,46 @@ export function locationGeometry(
     pieceOrder: order,
     farEnd,
   };
+}
+
+export interface AccessOption {
+  ref: PortRef;
+  /** Lage und Richtung des Anschlusses; der Pfeil zeigt nach außen, in den Standort hinein von außen gesehen. */
+  x: number;
+  y: number;
+  headingDeg: number;
+  /** Gleis außerhalb des Standorts, an das der Anschluss grenzt (null = offenes Ende). */
+  outsidePieceId: string | null;
+}
+
+/**
+ * Mögliche Zufahrten eines Standorts: Anschlüsse seiner Gleise, die nach außen zeigen, also mit
+ * einem Gleis außerhalb verbunden oder noch offen sind. Anschlüsse zwischen Gleisen desselben
+ * Standorts und Prellböcke kommen nicht in Frage.
+ */
+export function accessOptions(
+  content: LayoutContent,
+  system: TrackSystem,
+  location: LayoutLocation,
+): AccessOption[] {
+  const members = new Set(location.pieceIds);
+  return content.pieces
+    .filter((piece) => members.has(piece.id))
+    .flatMap((piece) => piecePorts(piece, system))
+    .flatMap((port) => {
+      if (!port.connectable) return [];
+      const neighbour = neighbourOf(content, port.ref);
+      if (neighbour && members.has(neighbour.pieceId)) return [];
+      return [
+        {
+          ref: port.ref,
+          x: port.x,
+          y: port.y,
+          headingDeg: port.headingDeg,
+          outsidePieceId: neighbour?.pieceId ?? null,
+        },
+      ];
+    });
 }
 
 export const farEndLabels: Record<FarEnd, string> = {
