@@ -42,7 +42,7 @@ function session(overrides: Partial<Session> = {}): Session {
     layout: content,
     vehicles,
     traits: [{ id: 'trait-01', name: 'Flexible Kupplung', type: 'Positiv', originalText: '' }],
-    settings: { locomotiveCount: 1, wagonCount: 2, dieRoll: null, twoAxleShare: 0.6 },
+    settings: { locomotiveCount: 1, wagonCount: 2, dieRoll: null },
     setup: {
       seed: 1,
       locomotives: [{ vehicleId: 'L', traitId: 'trait-01' }],

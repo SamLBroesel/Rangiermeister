@@ -2,7 +2,7 @@
 // Lokgleis (265 mm), jeweils Gerade(n) zwischen zwei Prellböcken; freigebbar. Keine Annahmen über reale Anlagen.
 import type { SessionTrait, SessionVehicle } from '../../src/domain/session/session';
 import { emptyContent, type LayoutContent } from '../../src/domain/track/layout';
-import { addLocation, addSlot, updateLocation } from '../../src/domain/track/locations';
+import { addLocation, updateLocation } from '../../src/domain/track/locations';
 import { addPiece } from '../../src/domain/track/placement';
 import { requireTrackSystem } from '../../src/library/trackSystems';
 
@@ -48,13 +48,10 @@ export function setupLayout(): LayoutContent {
     content = addLocation(content, name, ids, id).content;
     content = updateLocation(content, id, { accessPort: { pieceId: ids[0]!, portId: 'A' } });
   }
-  for (const location of ['LA', 'LB']) {
-    for (const offset of [0, 110, 220, 330])
-      content = addSlot(content, location, 'wagon', offset, `${location}-${offset}`);
-  }
-  content = addSlot(content, 'LL', 'locomotive', 0, 'LL-0');
-  content = addSlot(content, 'LL', 'locomotive', 130, 'LL-130');
-  content = addSlot(content, 'LA', 'locomotive', 440, 'LA-loco');
+  // Keine festen Stellplätze: nur erlaubte Fahrzeugarten je Standort.
+  content = updateLocation(content, 'LA', { allowWagons: true, allowLocomotives: true });
+  content = updateLocation(content, 'LB', { allowWagons: true, allowLocomotives: false });
+  content = updateLocation(content, 'LL', { allowWagons: false, allowLocomotives: true });
   return content;
 }
 

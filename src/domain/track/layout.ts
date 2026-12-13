@@ -48,6 +48,10 @@ export interface LayoutLocation {
   imageKey: string | null;
   /** Fachliche Funktion für Lokeigenschaften (Kurze Reichweite, Ölverlust); fehlt = allgemein. */
   purpose?: LocationPurpose;
+  /** Dürfen hier Loks stehen? Fehlt = aus alten Stellplätzen abgeleitet (siehe locationAllows). */
+  allowLocomotives?: boolean;
+  /** Dürfen hier Wagen stehen? Fehlt = aus alten Stellplätzen abgeleitet (siehe locationAllows). */
+  allowWagons?: boolean;
 }
 
 export type LocationPurpose = 'siding' | 'engineShed';
@@ -60,6 +64,10 @@ export const locationPurposeLabels: Record<LocationPurpose | 'general', string> 
 
 export type SlotRole = 'wagon' | 'locomotive';
 
+/**
+ * Veraltet: feste Stellplätze werden nicht mehr vergeben. Das Feld bleibt nur erhalten, damit
+ * ältere Anlagen lesbar bleiben; Positionen ergeben sich dynamisch aus den Längen.
+ */
 export interface LayoutSlot {
   id: string;
   locationId: string;

@@ -1,8 +1,9 @@
 // Unabhängige Prüfung einer Aufstellung (ohne Kenntnis des Generators): eindeutige Fahrzeuge und
-// Stellplätze, passende Rollen, keine Überlappung, keine Überlänge, Eigenschaften eindeutig.
+// Standorte, erlaubte Fahrzeugarten, keine Überlappung, keine Überlänge, Eigenschaften eindeutig.
 import type { TrackSystem } from '../track/catalog';
 import type { LayoutContent } from '../track/layout';
 import { locationGeometry } from '../track/locationGeometry';
+import { locationAllows } from '../track/locations';
 import type { Placement, SessionLocomotive, SessionVehicle } from './session';
 
 export function checkPlacements(
@@ -15,24 +16,19 @@ export function checkPlacements(
   const problems: string[] = [];
   const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   const seenVehicles = new Set<string>();
-  const seenSlots = new Set<string>();
   for (const placement of placements) {
     const vehicle = byId.get(placement.vehicleId);
-    const slot = content.slots.find((candidate) => candidate.id === placement.slotId);
+    const location = content.locations.find((candidate) => candidate.id === placement.locationId);
     if (!vehicle) problems.push(`Unbekanntes Fahrzeug ${placement.vehicleId}.`);
-    if (!slot) problems.push(`Unbekannter Stellplatz ${placement.slotId}.`);
+    if (!location) problems.push(`Unbekannter Standort ${placement.locationId}.`);
     if (seenVehicles.has(placement.vehicleId))
       problems.push(`Fahrzeug ${vehicle?.name ?? placement.vehicleId} steht doppelt.`);
-    if (seenSlots.has(placement.slotId))
-      problems.push(`Stellplatz ${placement.slotId} ist doppelt belegt.`);
     seenVehicles.add(placement.vehicleId);
-    seenSlots.add(placement.slotId);
-    if (vehicle && slot) {
-      if (slot.locationId !== placement.locationId)
-        problems.push(`Stellplatz ${slot.id} gehört zu einem anderen Standort.`);
-      if (slot.role !== vehicle.kind) {
+    if (vehicle && location) {
+      const allows = locationAllows(content, location);
+      if (vehicle.kind === 'locomotive' ? !allows.locomotives : !allows.wagons) {
         problems.push(
-          `${vehicle.name} steht auf einem ${slot.role === 'locomotive' ? 'Lok' : 'Wagen'}stellplatz.`,
+          `${vehicle.name} steht auf „${location.name}“, das ${vehicle.kind === 'locomotive' ? 'Loks' : 'Wagen'} nicht erlaubt.`,
         );
       }
     }
@@ -68,7 +64,7 @@ export function checkPlacements(
       problems.push('Eigenschaft an einem Nicht-Lok-Fahrzeug.');
     if (!placements.some((placement) => placement.vehicleId === locomotive.vehicleId)) {
       problems.push(
-        `Lok ${byId.get(locomotive.vehicleId)?.name ?? locomotive.vehicleId} hat keinen Stellplatz.`,
+        `Lok ${byId.get(locomotive.vehicleId)?.name ?? locomotive.vehicleId} hat keine Position.`,
       );
     }
   }

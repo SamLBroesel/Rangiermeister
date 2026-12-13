@@ -36,7 +36,7 @@ export interface SessionTrait {
 
 /**
  * Fahrzeug an einem Standort; offsetMm = Abstand des zufahrtseitigen Fahrzeugendes von der Zufahrt.
- * slotId ist bei der Aufstellung ein Stellplatz; nach dem Rangieren leer (maßgeblich ist die Folge).
+ * slotId ist veraltet und leer (keine festen Stellplätze); maßgeblich sind Folge und Abstand.
  */
 export interface Placement {
   vehicleId: string;
@@ -56,8 +56,6 @@ export interface SetupSettings {
   wagonCount: number;
   /** Würfelergebnis 1–10, null bei direkt gewählter Wagenzahl. */
   dieRoll: number | null;
-  /** Anteil zweiachsiger Wagen beim Ziehen (Entwurf: 0,6). */
-  twoAxleShare: number;
   /** Phase 5; fehlt bei älteren Betriebstagen (= frei). */
   endCondition?: EndCondition;
   /** Phase 6: Betriebsbedingungen (optional, standardmäßig aus). */
@@ -68,7 +66,7 @@ export interface Setup {
   seed: number;
   locomotives: SessionLocomotive[];
   placements: Placement[];
-  /** Standorte, in denen Lücken unter Erhalt der Reihenfolge geschlossen wurden. */
+  /** Veraltet (immer leer): früher Standorte mit geschlossenen Lücken. */
   compactedLocationIds: string[];
 }
 
@@ -147,5 +145,4 @@ export interface HistoryEntry {
 }
 
 export const standardWagonBase = 7;
-export const defaultTwoAxleShare = 0.6;
 export const defaultLocomotiveCount = 3;

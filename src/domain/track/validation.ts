@@ -13,6 +13,7 @@ import {
   type WorldPort,
 } from './placement';
 import { locationGeometry } from './locationGeometry';
+import { locationAllows } from './locations';
 import { connectedComponents } from './topology';
 
 export type IssueSeverity = 'error' | 'warning';
@@ -34,10 +35,8 @@ export type IssueCode =
   | 'duplicateLocationName'
   | 'noLocations'
   | 'noLocomotiveSlot'
-  | 'slotUnknownLocation'
   | 'locationGeometry'
-  | 'slotOutOfRange'
-  | 'locationNoSlots';
+  | 'locationNothingAllowed';
 
 export interface ValidationIssue {
   severity: IssueSeverity;
@@ -288,29 +287,16 @@ function validateLocations(
       continue;
     const label = location.name.trim() || 'Unbenannter Standort';
     const geometry = locationGeometry(content, system, location);
-    const slots = content.slots.filter((slot) => slot.locationId === location.id);
     if (geometry.status === 'invalid') {
       issues.push(issue('error', 'locationGeometry', geometry.message, geometry.pieceIds));
-    } else {
-      for (const slot of slots) {
-        if (slot.offsetMm >= geometry.usableMm) {
-          issues.push(
-            issue(
-              'error',
-              'slotOutOfRange',
-              `Stellplatz ${slot.index} von „${label}“ liegt bei ${slot.offsetMm} mm, die Nutzlänge ist nur ${geometry.usableMm} mm.`,
-              location.pieceIds,
-            ),
-          );
-        }
-      }
     }
-    if (slots.length === 0) {
+    const allows = locationAllows(content, location);
+    if (!allows.wagons && !allows.locomotives) {
       issues.push(
         issue(
           'warning',
-          'locationNoSlots',
-          `„${label}“ hat noch keine Stellplätze.`,
+          'locationNothingAllowed',
+          `„${label}“ erlaubt weder Wagen noch Loks.`,
           location.pieceIds,
         ),
       );
@@ -327,24 +313,15 @@ function validateLocations(
       );
     }
   }
-  const locationIds = new Set(content.locations.map((location) => location.id));
-  for (const slot of content.slots) {
-    if (!locationIds.has(slot.locationId)) {
-      issues.push(
-        issue(
-          'error',
-          'slotUnknownLocation',
-          'Ein Stellplatz verweist auf einen gelöschten Standort.',
-        ),
-      );
-    }
-  }
-  if (content.locations.length > 0 && !content.slots.some((slot) => slot.role === 'locomotive')) {
+  if (
+    content.locations.length > 0 &&
+    !content.locations.some((location) => locationAllows(content, location).locomotives)
+  ) {
     issues.push(
       issue(
         'warning',
         'noLocomotiveSlot',
-        'Noch kein Lokstellplatz festgelegt. Loks brauchen eigene Positionen.',
+        'Noch kein Standort erlaubt Loks. Mindestens ein Gleis muss für Loks freigegeben sein.',
       ),
     );
   }

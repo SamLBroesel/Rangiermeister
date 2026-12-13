@@ -1,15 +1,10 @@
 import { useState } from 'react';
-import {
-  locationPurposeLabels,
-  type LayoutContent,
-  type SlotRole,
-} from '../../domain/track/layout';
+import { locationPurposeLabels, type LayoutContent } from '../../domain/track/layout';
 import {
   addLocation,
-  addSlot,
   assignPieces,
+  locationAllows,
   removeLocation,
-  removeSlot,
   unassignPieces,
   setLocationPurpose,
   updateLocation,
@@ -20,7 +15,7 @@ import { locationImages } from '../../ui/assets';
 import { Button, EmptyState } from '../../ui/components';
 
 /**
- * Standorte (Lade-, Abstell- und Lokgleise) mit Zufahrt, Kapazitätshinweis und Stellplätzen.
+ * Standorte (Lade-, Abstell- und Lokgleise) mit Zufahrt, Kapazitätshinweis und erlaubten Fahrzeugarten.
  * Kapazitäten sind nur Hinweise; die maßgebliche Prüfung folgt mit dem Solver über Längen.
  */
 export function LocationsPanel({
@@ -83,7 +78,7 @@ export function LocationsPanel({
       ) : (
         <ul className="locations-panel__list">
           {content.locations.map((location) => {
-            const slots = content.slots.filter((slot) => slot.locationId === location.id);
+            const allows = locationAllows(content, location);
             const portOptions = location.pieceIds.flatMap((pieceId) =>
               content.connections
                 .filter(
@@ -239,80 +234,46 @@ export function LocationsPanel({
                     </div>
                   </>
                 )}
-                <div className="location-editor__slots">
-                  <span className="field__label">Stellplätze</span>
-                  {slots.length === 0 ? (
-                    <span className="small muted"> keine</span>
-                  ) : (
-                    <ol className="slot-list">
-                      {slots.map((slot) => (
-                        <li key={slot.id}>
-                          {slot.role === 'locomotive' ? 'Lok' : 'Wagen'} bei {slot.offsetMm} mm
-                          {!readOnly && (
-                            <button
-                              type="button"
-                              className="link-btn"
-                              aria-label={`Stellplatz ${slot.index} entfernen`}
-                              onClick={() => onChange(removeSlot(content, slot.id))}
-                            >
-                              entfernen
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  {!readOnly && (
-                    <SlotForm
-                      onAdd={(role, offset) =>
-                        onChange(addSlot(content, location.id, role, offset))
+                <fieldset className="location-editor__allow" disabled={readOnly}>
+                  <legend className="field__label">Erlaubt auf diesem Gleis</legend>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={allows.wagons}
+                      onChange={(event) =>
+                        onChange(
+                          updateLocation(content, location.id, {
+                            allowWagons: event.target.checked,
+                            allowLocomotives: allows.locomotives,
+                          }),
+                        )
                       }
-                    />
-                  )}
-                </div>
+                    />{' '}
+                    Wagen
+                  </label>{' '}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={allows.locomotives}
+                      onChange={(event) =>
+                        onChange(
+                          updateLocation(content, location.id, {
+                            allowLocomotives: event.target.checked,
+                            allowWagons: allows.wagons,
+                          }),
+                        )
+                      }
+                    />{' '}
+                    Loks
+                  </label>
+                  <span className="small muted"> Positionen ergeben sich aus den Längen.</span>
+                </fieldset>
               </li>
             );
           })}
         </ul>
       )}
     </section>
-  );
-}
-
-function SlotForm({ onAdd }: { onAdd: (role: SlotRole, offsetMm: number) => void }) {
-  const [role, setRole] = useState<SlotRole>('wagon');
-  const [offset, setOffset] = useState('0');
-  return (
-    <form
-      className="slot-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onAdd(role, Number(offset) || 0);
-      }}
-    >
-      <select
-        className="input"
-        aria-label="Art des Stellplatzes"
-        value={role}
-        onChange={(event) => setRole(event.target.value as SlotRole)}
-      >
-        <option value="wagon">Wagen</option>
-        <option value="locomotive">Lok</option>
-      </select>
-      <input
-        type="number"
-        className="input"
-        aria-label="Abstand von der Zufahrt in mm"
-        min={0}
-        max={5000}
-        value={offset}
-        onChange={(event) => setOffset(event.target.value)}
-      />
-      <span className="small muted">mm ab Zufahrt</span>
-      <Button type="submit" size="small">
-        Stellplatz
-      </Button>
-    </form>
   );
 }
 

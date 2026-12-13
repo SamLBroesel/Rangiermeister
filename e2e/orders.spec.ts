@@ -35,17 +35,8 @@ async function addLocation(
     await editor.getByRole('button', { name: 'Auswahl zuordnen' }).click();
   }
   await editor.getByRole('combobox', { name: 'Zufahrt', exact: true }).selectOption(access);
-  for (const [role, offset] of [
-    ['wagon', '0'],
-    ['wagon', '110'],
-    ['wagon', '220'],
-    ['locomotive', '330'],
-  ] as const) {
-    await editor.getByLabel('Art des Stellplatzes').selectOption(role);
-    await editor.getByLabel('Abstand von der Zufahrt in mm').fill(offset);
-    await editor.getByRole('button', { name: 'Stellplatz', exact: true }).click();
-  }
-  await expect(editor.locator('.slot-list li')).toHaveCount(4);
+  // Standard: Wagen erlaubt; zusätzlich Loks erlauben (keine festen Positionen mehr).
+  await editor.getByLabel('Loks', { exact: true }).check();
 }
 
 async function buildSwitchLayout(page: Page) {
