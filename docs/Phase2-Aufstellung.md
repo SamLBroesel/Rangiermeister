@@ -72,3 +72,13 @@ und Wiederaufnahme. Regeln: `docs/Spielregeln.md` (Vorbereitung).
     Historie, Revisionskonflikt, Entwurf ersetzen, zweiter Betriebstag gesperrt, Neuladen, Beenden.
 - E2E (`e2e/session.spec.ts`), komplett über die Oberfläche: Anlage bauen und freigeben, Fahrzeuge
   vermessen, 7 + 10 Wagen ablehnen, 3 Wagen annehmen, bestätigen, neu laden, fortsetzen, beenden.
+
+## Änderung: dynamische Positionen (Issue #1)
+
+Feste Wagen- und Lokstellplätze entfallen. Je Standort gibt es zwei unabhängige Optionen
+„Wagen erlaubt“ und „Loks erlaubt“ (`allowWagons`, `allowLocomotives`). Der Generator verteilt
+Fahrzeuge anhand der bekannten Längen zufällig auf passende Standorte und stellt sie dort lückenlos
+auf (am Prellbock anliegend bzw. ab der Zufahrt). Der Anteil zwei-/vierachsiger Wagen entfällt.
+Ältere Anlagen ohne diese Optionen leiten sie aus ihren früheren Stellplatzrollen ab; die alten
+Stellplätze werden nicht mehr ausgewertet. Maßgeblich bleibt die unabhängige Prüfung
+(`checkPlacements`): erlaubte Art, keine Überlappung, keine Überlänge.

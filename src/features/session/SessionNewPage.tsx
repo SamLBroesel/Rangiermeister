@@ -6,7 +6,6 @@ import type { Vehicle } from '../../domain/fleet/vehicle';
 import { createRng, newSeed, parseD10, rollD10 } from '../../domain/random';
 import {
   defaultLocomotiveCount,
-  defaultTwoAxleShare,
   standardWagonBase,
   type SessionVehicle,
 } from '../../domain/session/session';
@@ -145,7 +144,6 @@ function Wizard({
   const [dieText, setDieText] = useState('');
   const [wagonOverride, setWagonOverride] = useState<number | null>(null);
   const [locoOverride, setLocoOverride] = useState<number | null>(null);
-  const [twoAxlePercent, setTwoAxlePercent] = useState(Math.round(defaultTwoAxleShare * 100));
   const [seed, setSeed] = useState(newSeed);
   const [saving, setSaving] = useState(false);
   const [playMode, setPlayMode] = useState<PlayModeValue>(defaultPlayMode);
@@ -174,19 +172,9 @@ function Wizard({
       traits,
       locomotiveCount: effectiveLocoCount,
       wagonCount,
-      twoAxleShare: twoAxlePercent / 100,
       seed,
     });
-  }, [
-    layout,
-    system,
-    chosenLocos,
-    chosenWagons,
-    effectiveLocoCount,
-    wagonCount,
-    twoAxlePercent,
-    seed,
-  ]);
+  }, [layout, system, chosenLocos, chosenWagons, effectiveLocoCount, wagonCount, seed]);
 
   const reachable = !layout ? 0 : wagonCount === null || chosenLocos.length === 0 ? 1 : 2;
 
@@ -217,7 +205,6 @@ function Wizard({
           locomotiveCount: effectiveLocoCount,
           wagonCount,
           dieRoll,
-          twoAxleShare: twoAxlePercent / 100,
           endCondition: playMode.end,
           ...(playMode.events.enabled ? { events: playMode.events } : {}),
         },
@@ -285,20 +272,6 @@ function Wizard({
                 {wagonOverride !== null && ` · ausdrücklich verringert auf ${wagonOverride}`}
               </span>
             </div>
-            <label className="field">
-              <span className="field__label">Anteil zweiachsiger Wagen: {twoAxlePercent} %</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={10}
-                value={twoAxlePercent}
-                onChange={(event) => setTwoAxlePercent(Number(event.target.value))}
-              />
-              <span className="field__hint">
-                Entwurfswert 60:40, wird in Testspielen kalibriert.
-              </span>
-            </label>
           </Panel>
 
           <Panel title="Loks">
@@ -447,8 +420,8 @@ function LayoutStep({
           </a>
         }
       >
-        Lege eine Anlage an oder kopiere eine Beispielanlage, lege Standorte und Stellplätze fest
-        und gib sie frei.
+        Lege eine Anlage an oder kopiere eine Beispielanlage, lege Standorte fest (Loks und/oder
+        Wagen erlaubt) und gib sie frei.
       </EmptyState>
     );
   }
@@ -457,9 +430,7 @@ function LayoutStep({
       {layouts.map((layout) => {
         const state = layoutState(layout);
         const system = findTrackSystem(layout.trackSystemId);
-        const capacity = system
-          ? setupCapacity(layout, system, Infinity, Infinity, Infinity)
-          : null;
+        const capacity = system ? setupCapacity(layout, system, [], [], 0) : null;
         const selected = layout.id === selectedId;
         return (
           <button
@@ -474,7 +445,7 @@ function LayoutStep({
             <span className="choice-card__text">
               {layout.locations.length} Standorte
               {capacity &&
-                ` · ${capacity.wagonSlots} Wagen- und ${capacity.locomotiveSlots} Lokstellplätze`}
+                ` · ${capacity.wagonTrackMm} mm Wagen- und ${capacity.locomotiveTrackMm} mm Lokgleis`}
             </span>
             <span className="choice-card__badges">
               {state.ok ? (

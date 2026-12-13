@@ -2,15 +2,15 @@
 // gleicher Seed und gleiche Eingaben ergeben dieselbe Aufstellung.
 //
 // - Loks: locomotiveCount unterschiedliche Loks, je eine zufällige Eigenschaft (ohne Zurücklegen).
-// - Wagen: ohne Zurücklegen nach Achszahl gewichtet (Anteil zweiachsig, Rest übrige); ist eine
-//   Kategorie leer, wird aus der anderen gezogen.
-// - Positionen: zufällige, eindeutige Stellplätze; Lokstellplätze getrennt von Wagenstellplätzen.
-// - Länge: Je Standort müssen alle Fahrzeuge in Stellplatzreihenfolge in die Nutzlänge passen. Passt
-//   es an den Stellplätzen nicht, werden Lücken unter Erhalt der Reihenfolge geschlossen. Passt es
-//   auch dann nicht, wird neu gezogen (begrenzte Versuche).
-// - Zu wenige Fahrzeuge oder Plätze werden nie stillschweigend ausgeglichen: Ergebnis
+// - Wagen: ohne Zurücklegen zufällig aus den gewählten Wagen gezogen.
+// - Positionen: keine festen Stellplätze. Jedes Fahrzeug kommt auf einen zufälligen Standort, der
+//   seine Art erlaubt (Loks erlaubt / Wagen erlaubt) und dessen restliche Nutzlänge reicht. Je
+//   Standort stehen die Fahrzeuge in zufälliger Reihenfolge lückenlos ab der Zufahrt bzw. am
+//   Prellbock anliegend.
+// - Passt es nicht, wird neu gezogen (begrenzte Versuche).
+// - Zu wenige Fahrzeuge oder zu wenig Gleislänge werden nie stillschweigend ausgeglichen: Ergebnis
 //   „insufficient“ mit der größtmöglichen Zahl, die die UI ausdrücklich anbietet.
-import { createRng, randomInt, sample, shuffle, type Rng } from '../domain/random';
+import { createRng, sample, shuffle, type Rng } from '../domain/random';
 import type {
   Placement,
   SessionLocomotive,
@@ -19,8 +19,9 @@ import type {
   Setup,
 } from '../domain/session/session';
 import type { TrackSystem } from '../domain/track/catalog';
-import type { LayoutContent, LayoutSlot } from '../domain/track/layout';
+import type { LayoutContent } from '../domain/track/layout';
 import { locationGeometry, type FarEnd } from '../domain/track/locationGeometry';
+import { locationAllows } from '../domain/track/locations';
 
 export interface SetupInput {
   content: LayoutContent;
@@ -31,14 +32,15 @@ export interface SetupInput {
   traits: readonly SessionTrait[];
   locomotiveCount: number;
   wagonCount: number;
-  twoAxleShare: number;
   seed: number;
   maxAttempts?: number;
 }
 
 export interface SetupCapacity {
-  wagonSlots: number;
-  locomotiveSlots: number;
+  /** Summe der Nutzlängen aller Standorte, die Wagen erlauben. */
+  wagonTrackMm: number;
+  /** Summe der Nutzlängen aller Standorte, die Loks erlauben. */
+  locomotiveTrackMm: number;
   maxWagons: number;
   maxLocomotives: number;
   /** Standorte mit ungültiger Geometrie (sollten bei freigegebener Anlage nicht vorkommen). */
@@ -53,6 +55,8 @@ export type SetupResult =
 interface LocationInfo {
   usableMm: number;
   farEnd: FarEnd;
+  wagons: boolean;
+  locomotives: boolean;
 }
 
 function locationInfos(content: LayoutContent, system: TrackSystem) {
@@ -61,128 +65,59 @@ function locationInfos(content: LayoutContent, system: TrackSystem) {
   for (const location of content.locations) {
     const geometry = locationGeometry(content, system, location);
     if (geometry.status === 'ok')
-      infos.set(location.id, { usableMm: geometry.usableMm, farEnd: geometry.farEnd });
+      infos.set(location.id, {
+        usableMm: geometry.usableMm,
+        farEnd: geometry.farEnd,
+        ...locationAllows(content, location),
+      });
     else invalid.push(location.name || location.id);
   }
   return { infos, invalid };
 }
 
-function usableSlots(
-  content: LayoutContent,
-  infos: Map<string, LocationInfo>,
-  role: LayoutSlot['role'],
-) {
-  return content.slots.filter((slot) => {
-    const info = infos.get(slot.locationId);
-    return slot.role === role && info !== undefined && slot.offsetMm < info.usableMm;
-  });
+/** Wie viele der (kürzesten) Fahrzeuge passen höchstens in die Gesamtlänge? */
+function fitCount(vehicles: readonly SessionVehicle[], totalMm: number): number {
+  let used = 0;
+  let count = 0;
+  for (const length of vehicles.map((vehicle) => vehicle.lengthMm).sort((a, b) => a - b)) {
+    if (used + length > totalMm) break;
+    used += length;
+    count++;
+  }
+  return count;
 }
 
 export function setupCapacity(
   content: LayoutContent,
   system: TrackSystem,
-  wagonCount: number,
-  locomotiveCount: number,
+  wagons: readonly SessionVehicle[],
+  locomotives: readonly SessionVehicle[],
   traitCount: number,
 ): SetupCapacity {
   const { infos, invalid } = locationInfos(content, system);
-  const wagonSlots = usableSlots(content, infos, 'wagon').length;
-  const locomotiveSlots = usableSlots(content, infos, 'locomotive').length;
+  let wagonTrackMm = 0;
+  let locomotiveTrackMm = 0;
+  for (const info of infos.values()) {
+    if (info.wagons) wagonTrackMm += info.usableMm;
+    if (info.locomotives) locomotiveTrackMm += info.usableMm;
+  }
   return {
-    wagonSlots,
-    locomotiveSlots,
-    maxWagons: Math.min(wagonCount, wagonSlots),
-    maxLocomotives: Math.min(locomotiveCount, locomotiveSlots, traitCount),
+    wagonTrackMm,
+    locomotiveTrackMm,
+    maxWagons: fitCount(wagons, wagonTrackMm),
+    maxLocomotives: Math.min(fitCount(locomotives, locomotiveTrackMm), traitCount),
     invalidLocations: invalid,
   };
 }
 
-/** Wagen nach Achszahl gewichtet ziehen, ohne Zurücklegen. */
-export function drawWagons(
-  rng: Rng,
-  wagons: readonly SessionVehicle[],
-  count: number,
-  twoAxleShare: number,
-): SessionVehicle[] {
-  const twoAxle = wagons.filter((wagon) => wagon.axles === 2);
-  const other = wagons.filter((wagon) => wagon.axles !== 2);
-  const drawn: SessionVehicle[] = [];
-  while (drawn.length < count && (twoAxle.length > 0 || other.length > 0)) {
-    const wantTwo = rng() < twoAxleShare;
-    const pool =
-      (wantTwo ? twoAxle : other).length > 0
-        ? wantTwo
-          ? twoAxle
-          : other
-        : wantTwo
-          ? other
-          : twoAxle;
-    const [picked] = pool.splice(randomInt(rng, pool.length), 1);
-    if (picked) drawn.push(picked);
-  }
-  return drawn;
-}
-
-interface Entry {
-  vehicle: SessionVehicle;
-  slot: LayoutSlot;
-}
-
-/**
- * Fahrzeuge eines Standorts platzieren: zuerst an ihren Stellplätzen (ein Fahrzeug rückt nur nach
- * hinten, wenn das vorherige länger ist), sonst lückenlos unter Erhalt der Reihenfolge – am
- * Prellbock anliegend bzw. ab der Zufahrt. null, wenn die Nutzlänge nicht reicht.
- */
-export function placeInLocation(
-  entries: readonly Entry[],
-  info: LocationInfo,
-): { placements: Placement[]; compacted: boolean } | null {
-  const sorted = [...entries].sort(
-    (a, b) => a.slot.offsetMm - b.slot.offsetMm || a.slot.index - b.slot.index,
-  );
-  const atSlots: Placement[] = [];
-  let end = 0;
-  let fits = true;
-  for (const { vehicle, slot } of sorted) {
-    const start = Math.max(slot.offsetMm, end);
-    if (start + vehicle.lengthMm > info.usableMm) {
-      fits = false;
-      break;
-    }
-    atSlots.push({
-      vehicleId: vehicle.id,
-      locationId: slot.locationId,
-      slotId: slot.id,
-      offsetMm: start,
-    });
-    end = start + vehicle.lengthMm;
-  }
-  if (fits) return { placements: atSlots, compacted: false };
-
-  const total = sorted.reduce((sum, { vehicle }) => sum + vehicle.lengthMm, 0);
-  if (total > info.usableMm) return null;
-  let offset = info.farEnd === 'buffer' ? info.usableMm - total : 0;
-  const compacted = sorted.map(({ vehicle, slot }) => {
-    const placement = {
-      vehicleId: vehicle.id,
-      locationId: slot.locationId,
-      slotId: slot.id,
-      offsetMm: offset,
-    };
-    offset += vehicle.lengthMm;
-    return placement;
-  });
-  return { placements: compacted, compacted: true };
-}
-
 export function generateSetup(input: SetupInput): SetupResult {
-  const { content, system, locomotiveCount, wagonCount, twoAxleShare, seed } = input;
+  const { content, system, locomotiveCount, wagonCount, seed } = input;
   const { infos } = locationInfos(content, system);
   const capacity = setupCapacity(
     content,
     system,
-    input.wagons.length,
-    input.locomotives.length,
+    input.wagons,
+    input.locomotives,
     input.traits.length,
   );
   const problems: string[] = [];
@@ -192,61 +127,89 @@ export function generateSetup(input: SetupInput): SetupResult {
   if (wagonCount < 1) problems.push('Mindestens ein Wagen wird benötigt.');
   if (wagonCount > capacity.maxWagons) {
     problems.push(
-      `${wagonCount} Wagen gewünscht, möglich sind ${capacity.maxWagons} (${input.wagons.length} vermessene Wagen, ${capacity.wagonSlots} Wagenstellplätze).`,
+      `${wagonCount} Wagen gewünscht, möglich sind ${capacity.maxWagons} (${input.wagons.length} vermessene Wagen, ${capacity.wagonTrackMm} mm Gleislänge für Wagen).`,
     );
   }
   if (locomotiveCount < 1) problems.push('Mindestens eine Lok wird benötigt.');
   if (locomotiveCount > capacity.maxLocomotives) {
     problems.push(
-      `${locomotiveCount} Loks gewünscht, möglich sind ${capacity.maxLocomotives} (${input.locomotives.length} ausgewählte Loks, ${capacity.locomotiveSlots} Lokstellplätze, ${input.traits.length} Eigenschaften).`,
+      `${locomotiveCount} Loks gewünscht, möglich sind ${capacity.maxLocomotives} (${input.locomotives.length} ausgewählte Loks, ${capacity.locomotiveTrackMm} mm Gleislänge für Loks, ${input.traits.length} Eigenschaften).`,
     );
   }
   if (problems.length > 0) return { status: 'insufficient', capacity, problems };
 
   const rng = createRng(seed);
-  const wagonSlots = usableSlots(content, infos, 'wagon');
-  const locomotiveSlots = usableSlots(content, infos, 'locomotive');
   const attempts = input.maxAttempts ?? 50;
   for (let attempt = 0; attempt < attempts; attempt++) {
     const locomotives = sample(rng, input.locomotives, locomotiveCount);
     const traits = sample(rng, input.traits, locomotiveCount);
-    const wagons = drawWagons(rng, input.wagons, wagonCount, twoAxleShare);
-    const entries: Entry[] = [
-      ...shuffle(rng, wagonSlots)
-        .slice(0, wagons.length)
-        .map((slot, index) => ({ vehicle: wagons[index] as SessionVehicle, slot })),
-      ...shuffle(rng, locomotiveSlots)
-        .slice(0, locomotives.length)
-        .map((slot, index) => ({ vehicle: locomotives[index] as SessionVehicle, slot })),
-    ];
+    const wagons = sample(rng, input.wagons, wagonCount);
+    const assigned = assignToLocations(rng, infos, [...wagons, ...locomotives]);
+    if (!assigned) continue;
     const placements: Placement[] = [];
-    const compactedLocationIds: string[] = [];
-    let ok = true;
     for (const [locationId, info] of infos) {
-      const here = entries.filter((entry) => entry.slot.locationId === locationId);
-      if (here.length === 0) continue;
-      const placed = placeInLocation(here, info);
-      if (!placed) {
-        ok = false;
-        break;
-      }
-      placements.push(...placed.placements);
-      if (placed.compacted) compactedLocationIds.push(locationId);
+      const here = assigned.get(locationId);
+      if (here && here.length > 0) placements.push(...placeInLocation(rng, locationId, here, info));
     }
-    if (!ok) continue;
     const sessionLocomotives: SessionLocomotive[] = locomotives.map((locomotive, index) => ({
       vehicleId: locomotive.id,
       traitId: (traits[index] as SessionTrait).id,
     }));
     return {
       status: 'ok',
-      setup: { seed, locomotives: sessionLocomotives, placements, compactedLocationIds },
+      setup: { seed, locomotives: sessionLocomotives, placements, compactedLocationIds: [] },
     };
   }
   return {
     status: 'noFit',
     message: `In ${attempts} Versuchen keine Aufstellung gefunden, bei der alle Fahrzeuge in die Nutzlänge ihrer Standorte passen. Weniger Wagen wählen oder kürzere Fahrzeuge zulassen.`,
   };
+}
+
+/**
+ * Verteilt Fahrzeuge zufällig auf Standorte, die ihre Art erlauben und genug Restlänge haben.
+ * Lange Fahrzeuge zuerst (bessere Packung), sonst zufällig. null, wenn eines nirgends passt.
+ */
+function assignToLocations(
+  rng: Rng,
+  infos: Map<string, LocationInfo>,
+  vehicles: readonly SessionVehicle[],
+): Map<string, SessionVehicle[]> | null {
+  const remaining = new Map([...infos].map(([id, info]) => [id, info.usableMm]));
+  const result = new Map<string, SessionVehicle[]>();
+  const ordered = shuffle(rng, vehicles).sort((a, b) => b.lengthMm - a.lengthMm);
+  for (const vehicle of ordered) {
+    const candidates = [...infos].filter(
+      ([id, info]) =>
+        (vehicle.kind === 'locomotive' ? info.locomotives : info.wagons) &&
+        (remaining.get(id) ?? 0) >= vehicle.lengthMm,
+    );
+    if (candidates.length === 0) return null;
+    const [id] = candidates[Math.floor(rng() * candidates.length)] as [string, LocationInfo];
+    remaining.set(id, (remaining.get(id) ?? 0) - vehicle.lengthMm);
+    result.set(id, [...(result.get(id) ?? []), vehicle]);
+  }
+  return result;
+}
+
+/**
+ * Fahrzeuge eines Standorts in zufälliger Reihenfolge lückenlos aufstellen: am Prellbock
+ * anliegend bzw. ab der Zufahrt. Setzt voraus, dass die Gesamtlänge in die Nutzlänge passt.
+ */
+export function placeInLocation(
+  rng: Rng,
+  locationId: string,
+  vehicles: readonly SessionVehicle[],
+  info: Pick<LocationInfo, 'usableMm' | 'farEnd'>,
+): Placement[] {
+  const order = shuffle(rng, vehicles);
+  const total = order.reduce((sum, vehicle) => sum + vehicle.lengthMm, 0);
+  let offset = info.farEnd === 'buffer' ? Math.max(0, info.usableMm - total) : 0;
+  return order.map((vehicle) => {
+    const placement = { vehicleId: vehicle.id, locationId, slotId: '', offsetMm: offset };
+    offset += vehicle.lengthMm;
+    return placement;
+  });
 }
 
 /** Fahrzeuge eines Standorts in Reihenfolge ab der Zufahrt (vorderster zuerst). */

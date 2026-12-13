@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyContent, type LayoutContent } from '../src/domain/track/layout';
 import { locationGeometry } from '../src/domain/track/locationGeometry';
-import { addLocation, addSlot, updateLocation } from '../src/domain/track/locations';
+import { addLocation, updateLocation } from '../src/domain/track/locations';
 import { addPiece } from '../src/domain/track/placement';
 import { validateLayout } from '../src/domain/track/validation';
 import { requireTrackSystem } from '../src/library/trackSystems';
@@ -90,12 +90,11 @@ describe('Nutzlänge eines Standorts', () => {
     });
   });
 
-  it('meldet Stellplätze jenseits der Nutzlänge und fehlende Zufahrten in der Prüfung', () => {
+  it('meldet Standorte ohne erlaubte Fahrzeugart und fehlende Zufahrten in der Prüfung', () => {
     let content = withLocation(stub(), ['G01', 'G02', 'G03'], { pieceId: 'G01', portId: 'A' });
-    content = addSlot(content, 'L1', 'wagon', 100);
-    content = addSlot(content, 'L1', 'wagon', 454);
+    content = updateLocation(content, 'L1', { allowWagons: false, allowLocomotives: false });
     const codes = validateLayout(content, system).issues.map((entry) => entry.code);
-    expect(codes.filter((code) => code === 'slotOutOfRange')).toHaveLength(1);
+    expect(codes.filter((code) => code === 'locationNothingAllowed')).toHaveLength(1);
     const noAccess = withLocation(stub(), ['G01'], null);
     expect(validateLayout(noAccess, system).issues.map((entry) => entry.code)).toContain(
       'locationGeometry',

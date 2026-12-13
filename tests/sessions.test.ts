@@ -43,7 +43,7 @@ function draftInput(layout: Layout, seed = 1): DraftInput {
     traits,
     locomotiveCount: 2,
     wagonCount: 5,
-    twoAxleShare: 0.6,
+
     seed,
   });
   if (result.status !== 'ok') throw new Error(result.status);
@@ -52,7 +52,7 @@ function draftInput(layout: Layout, seed = 1): DraftInput {
     system,
     vehicles: [...wagons, ...locomotives],
     traits,
-    settings: { locomotiveCount: 2, wagonCount: 5, dieRoll: null, twoAxleShare: 0.6 },
+    settings: { locomotiveCount: 2, wagonCount: 5, dieRoll: null },
     setup: result.setup,
   };
 }

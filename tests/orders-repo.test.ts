@@ -48,7 +48,7 @@ async function activeSession(): Promise<Session> {
     traits,
     locomotiveCount: 2,
     wagonCount: 3,
-    twoAxleShare: 0.6,
+
     seed: 1,
   });
   if (result.status !== 'ok') throw new Error(result.status);
@@ -57,7 +57,7 @@ async function activeSession(): Promise<Session> {
     system,
     vehicles: [...wagons, ...locomotives],
     traits,
-    settings: { locomotiveCount: 2, wagonCount: 3, dieRoll: null, twoAxleShare: 0.6 },
+    settings: { locomotiveCount: 2, wagonCount: 3, dieRoll: null },
     setup: result.setup,
   });
   const active = await sessions.confirmSetup(draft.id, draft.revision);

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, parseD10, rollD10 } from '../src/domain/random';
 import { checkPlacements } from '../src/domain/session/setupCheck';
-import {
-  drawWagons,
-  generateSetup,
-  placeInLocation,
-  type SetupInput,
-} from '../src/generator/setup';
+import { generateSetup, placeInLocation, type SetupInput } from '../src/generator/setup';
 import { setupLayout, system, traits, vehicle } from './fixtures/setupLayout';
 
 const wagons = [
@@ -28,7 +23,6 @@ function input(overrides: Partial<SetupInput> = {}): SetupInput {
     traits,
     locomotiveCount: 2,
     wagonCount: 6,
-    twoAxleShare: 0.6,
     seed: 42,
     ...overrides,
   };
@@ -67,8 +61,10 @@ describe('Aufstellung', () => {
       expect(setup.placements.filter((p) => p.vehicleId.startsWith('w'))).toHaveLength(6);
       expect(setup.locomotives).toHaveLength(2);
       for (const placement of setup.placements) {
-        const slot = content.slots.find((candidate) => candidate.id === placement.slotId)!;
-        expect(slot.role).toBe(placement.vehicleId.startsWith('lok') ? 'locomotive' : 'wagon');
+        const isLoco = placement.vehicleId.startsWith('lok');
+        // LB erlaubt nur Wagen, LL nur Loks.
+        if (placement.locationId === 'LB') expect(isLoco).toBe(false);
+        if (placement.locationId === 'LL') expect(isLoco).toBe(true);
       }
     }
   });
@@ -85,61 +81,57 @@ describe('Aufstellung', () => {
     if (locos.status === 'insufficient') expect(locos.capacity.maxLocomotives).toBe(3);
   });
 
-  it('meldet keine Aufstellung, wenn die Wagen nicht in die Nutzlängen passen', () => {
-    const long = Array.from({ length: 8 }, (_, i) => vehicle(`lang-${i}`, 'wagon', 240, 4));
-    const result = generateSetup(input({ wagons: long, wagonCount: 5, maxAttempts: 20 }));
+  it('meldet keine Aufstellung, wenn die Wagen zwar in Summe, aber nicht je Gleis passen', () => {
+    const long = Array.from({ length: 8 }, (_, i) => vehicle(`lang-${i}`, 'wagon', 300, 4));
+    const result = generateSetup(input({ wagons: long, wagonCount: 3, maxAttempts: 20 }));
     expect(result.status).toBe('noFit');
   });
 });
 
-describe('Wagenauswahl nach Achszahl', () => {
-  it('zieht nur Zweiachser bei Anteil 1 und weicht bei leerer Kategorie aus', () => {
-    const rng = createRng(1);
-    expect(drawWagons(rng, wagons, 4, 1).every((wagon) => wagon.axles === 2)).toBe(true);
-    const drawn = drawWagons(rng, wagons, 6, 1);
-    expect(drawn.filter((wagon) => wagon.axles === 2)).toHaveLength(4);
-    expect(new Set(drawn.map((wagon) => wagon.id)).size).toBe(6);
+describe('Platzierung im Standort', () => {
+  const a = vehicle('a', 'wagon', 150);
+  const b = vehicle('b', 'wagon', 150);
+
+  it('stellt lückenlos am Prellbock an, ohne Überlappung', () => {
+    const placed = placeInLocation(createRng(1), 'L', [a, b], { usableMm: 454, farEnd: 'buffer' });
+    expect(placed.map((p) => p.vehicleId).sort()).toEqual(['a', 'b']);
+    expect(placed.map((p) => p.offsetMm).sort((x, y) => x - y)).toEqual([154, 304]);
+    expect(placed.every((p) => p.slotId === '' && p.locationId === 'L')).toBe(true);
+  });
+
+  it('beginnt bei offenem Ende an der Zufahrt', () => {
+    const placed = placeInLocation(createRng(1), 'L', [a, b], { usableMm: 454, farEnd: 'open' });
+    expect(placed.map((p) => p.offsetMm).sort((x, y) => x - y)).toEqual([0, 150]);
   });
 });
 
-describe('Platzierung im Standort', () => {
-  const slot = (id: string, offsetMm: number, index: number) => ({
-    id,
-    locationId: 'L',
-    index,
-    offsetMm,
-    role: 'wagon' as const,
+describe('Erlaubte Fahrzeugarten', () => {
+  it('stellt keine Loks auf Standorte, die nur Wagen erlauben', () => {
+    const content = setupLayout();
+    const only = {
+      ...content,
+      locations: content.locations.map((l) =>
+        l.id === 'LL'
+          ? { ...l, allowLocomotives: false }
+          : { ...l, allowLocomotives: l.id === 'LA' },
+      ),
+    };
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = generateSetup(input({ seed, content: only }));
+      if (result.status !== 'ok') continue;
+      for (const p of result.setup.placements.filter((x) => x.vehicleId.startsWith('lok')))
+        expect(p.locationId).toBe('LA');
+    }
   });
 
-  it('stellt an die Stellplätze, solange es passt', () => {
-    const placed = placeInLocation(
-      [
-        { vehicle: vehicle('a', 'wagon', 150), slot: slot('s1', 0, 1) },
-        { vehicle: vehicle('b', 'wagon', 150), slot: slot('s2', 100, 2) },
-      ],
-      { usableMm: 454, farEnd: 'buffer' },
-    );
-    expect(placed).toEqual({
-      compacted: false,
-      placements: [
-        { vehicleId: 'a', locationId: 'L', slotId: 's1', offsetMm: 0 },
-        { vehicleId: 'b', locationId: 'L', slotId: 's2', offsetMm: 150 },
-      ],
-    });
-  });
-
-  it('schließt Lücken unter Erhalt der Reihenfolge, sonst null', () => {
-    const entries = [
-      { vehicle: vehicle('b', 'wagon', 150), slot: slot('s2', 350, 2) },
-      { vehicle: vehicle('a', 'wagon', 150), slot: slot('s1', 0, 1) },
-    ];
-    const placed = placeInLocation(entries, { usableMm: 454, farEnd: 'buffer' });
-    expect(placed?.compacted).toBe(true);
-    expect(placed?.placements.map((p) => [p.vehicleId, p.offsetMm])).toEqual([
-      ['a', 154],
-      ['b', 304],
-    ]);
-    expect(placeInLocation(entries, { usableMm: 299, farEnd: 'open' })).toBeNull();
+  it('meldet fehlende Länge, wenn kein Standort Loks erlaubt', () => {
+    const content = setupLayout();
+    const none = {
+      ...content,
+      locations: content.locations.map((l) => ({ ...l, allowLocomotives: false })),
+    };
+    const result = generateSetup(input({ content: none }));
+    expect(result.status).toBe('insufficient');
   });
 });
 

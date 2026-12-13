@@ -10,7 +10,7 @@ import {
   type Campaign,
   type Scenario,
 } from '../domain/session/scenario';
-import { defaultTwoAxleShare, sessionSchemaVersion, type Session } from '../domain/session/session';
+import { sessionSchemaVersion, type Session } from '../domain/session/session';
 import { buildNetwork } from '../domain/shunting/network';
 import { createModel } from '../domain/shunting/state';
 import type { TrackSystem } from '../domain/track/catalog';
@@ -154,7 +154,6 @@ export class ScenarioRepository {
             locomotiveCount: scenario.locomotives.length,
             wagonCount: wagons,
             dieRoll: null,
-            twoAxleShare: defaultTwoAxleShare,
             endCondition: { kind: 'free' },
           },
           setup: {

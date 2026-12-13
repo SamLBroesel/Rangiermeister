@@ -9,6 +9,21 @@ import type {
   SlotRole,
 } from './layout';
 
+/**
+ * Welche Fahrzeugarten an einem Standort stehen dürfen. Ausdrückliche Optionen gelten immer; bei
+ * älteren Anlagen ohne Optionen zählen die früheren Stellplatzrollen (ohne Stellplätze: nur Wagen).
+ */
+export function locationAllows(
+  content: LayoutContent,
+  location: LayoutLocation,
+): { wagons: boolean; locomotives: boolean } {
+  const legacy = content.slots.filter((slot) => slot.locationId === location.id);
+  return {
+    wagons: location.allowWagons ?? (legacy.length === 0 || legacy.some((s) => s.role === 'wagon')),
+    locomotives: location.allowLocomotives ?? legacy.some((s) => s.role === 'locomotive'),
+  };
+}
+
 export function addLocation(
   content: LayoutContent,
   name: string,
@@ -23,6 +38,8 @@ export function addLocation(
     accessPort: null,
     capacityHint: null,
     imageKey: null,
+    allowLocomotives: false,
+    allowWagons: true,
   };
   return { content: { ...content, locations: [...content.locations, location] }, locationId: id };
 }

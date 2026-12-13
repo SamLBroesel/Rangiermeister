@@ -32,17 +32,8 @@ async function buildReleasedLayout(page: Page) {
   }
   await page.getByRole('combobox', { name: 'Zufahrt', exact: true }).selectOption('G01:B');
   await expect(page.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toBeVisible();
-  for (const [role, offset] of [
-    ['wagon', '0'],
-    ['wagon', '110'],
-    ['wagon', '220'],
-    ['locomotive', '330'],
-  ] as const) {
-    await page.getByLabel('Art des Stellplatzes').selectOption(role);
-    await page.getByLabel('Abstand von der Zufahrt in mm').fill(offset);
-    await page.getByRole('button', { name: 'Stellplatz', exact: true }).click();
-  }
-  await expect(page.locator('.slot-list li')).toHaveCount(4);
+  // Standard: Wagen erlaubt; zusätzlich Loks erlauben (keine festen Positionen mehr).
+  await page.getByLabel('Loks', { exact: true }).check();
 
   await expect(page.locator('.save-state')).toHaveText('Gespeichert');
   await page.getByRole('button', { name: 'Freigeben' }).click();
