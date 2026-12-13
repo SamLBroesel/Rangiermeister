@@ -25,11 +25,17 @@ body {
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  /* Bild reicht links und rechts über den sichtbaren Bereich hinaus, damit der helle Rand der
+     Pergamentgrafik nie sichtbar wird. */
+  top: 0;
+  bottom: 0;
+  left: -8vw;
+  right: -8vw;
   z-index: -1;
   pointer-events: none;
   background-image: url('/assets/backgrounds/pergament.webp');
   background-size: cover;
+  background-position: center;
   opacity: var(--texture-opacity);
 }
 
