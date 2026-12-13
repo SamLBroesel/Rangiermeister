@@ -8,9 +8,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent,
   type WheelEvent,
 } from 'react';
+import { locationColor } from '../../domain/track/locationColors';
 import type { Bounds, Point } from '../../domain/geometry';
 import {
   catalogItemOf,
@@ -314,12 +316,25 @@ export function TrackCanvas({
         if (!members.length) return [];
         const x = members.reduce((sum, entry) => sum + entry.center.x, 0) / members.length;
         const y = members.reduce((sum, entry) => sum + entry.center.y, 0) / members.length;
-        return [{ id: location.id, name: location.name || `Standort ${index + 1}`, x, y }];
+        return [
+          {
+            id: location.id,
+            name: location.name || `Standort ${index + 1}`,
+            x,
+            y,
+            color: locationColor(index),
+          },
+        ];
       }),
     [content.locations, pieces],
   );
   const locationPieces = useMemo(
-    () => new Set(content.locations.flatMap((location) => location.pieceIds)),
+    () =>
+      new Map(
+        content.locations.flatMap((location, index) =>
+          location.pieceIds.map((id) => [id, locationColor(index)] as const),
+        ),
+      ),
     [content.locations],
   );
 
@@ -372,6 +387,11 @@ export function TrackCanvas({
           <g
             key={piece.id}
             data-piece-id={piece.id}
+            style={
+              layers.locations && locationPieces.has(piece.id)
+                ? ({ '--loc-color': locationPieces.get(piece.id) } as CSSProperties)
+                : undefined
+            }
             className={[
               'trackplan__piece',
               `trackplan__piece--${status}`,
@@ -461,6 +481,7 @@ export function TrackCanvas({
             return (
               <g key={entry.id} transform={`translate(${entry.x} ${entry.y + 26})`}>
                 <rect
+                  style={{ fill: entry.color }}
                   x={-width / 2}
                   y={-fontSize * 0.8}
                   width={width}

@@ -189,7 +189,7 @@
 }
 
 .trackplan__piece.is-location .trackplan__bed {
-  stroke: color-mix(in srgb, var(--color-location) 35%, transparent);
+  stroke: color-mix(in srgb, var(--loc-color, var(--color-location)) 45%, transparent);
 }
 
 .trackplan__open-end {
@@ -241,9 +241,14 @@
 .location-editor {
   padding: var(--space-3);
   border: 1px solid var(--color-border-soft);
-  border-left: 4px solid var(--color-location);
+  border-left: 4px solid var(--loc-color, var(--color-location));
   border-radius: var(--radius-m);
   background: var(--color-surface-raised);
+}
+
+.location-editor__toggle {
+  flex: none;
+  min-width: 2.25rem;
 }
 
 .location-editor__head {

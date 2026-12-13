@@ -540,7 +540,7 @@
 }
 
 .trackplan__locations rect {
-  fill: var(--color-location);
+  fill: var(--color-location); /* Fallback; Standortfarbe kommt per fill-Attribut */
 }
 
 .trackplan__locations text {
