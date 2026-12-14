@@ -29,18 +29,20 @@ test('Startseite und Navigation', async ({ page }) => {
   await expectAccessible(page);
 });
 
-test('Beispielanlage ist schreibgeschützt und wegen der DKW nicht freigebbar', async ({ page }) => {
+test('Beispielanlage ist schreibgeschützt; die Kopie ist mit geprüfter DKW freigebbar', async ({
+  page,
+}) => {
   await page.goto('./#/anlagen/beispiel/example-timesaver');
   await expect(page.locator('.trackplan__piece')).toHaveCount(54);
   await expect(page.locator('.editor__palette')).toHaveCount(0);
-  await expect(page.getByText('Gleis G01 hat keine bestätigte Geometrie')).toBeVisible();
+  await expect(page.getByText('Gleis G01 hat keine bestätigte Geometrie')).toHaveCount(0);
   await expectAccessible(page);
 
   await page.getByRole('button', { name: 'Als eigene Anlage kopieren' }).click();
   await expect(page).toHaveURL(/#\/anlagen\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('button', { name: 'Freigeben' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Freigeben' })).toBeEnabled();
   await page.getByRole('radio', { name: /Prüfung/ }).click();
-  await expect(page.locator('.issue', { hasText: 'Anschlüsse nur abgeleitet' })).toBeVisible();
+  await expect(page.locator('.issue', { hasText: 'Anschlüsse nur abgeleitet' })).toHaveCount(0);
 });
 
 test('Neue Anlage: Gleise ansetzen, rückgängig, gespeichert nach Neuladen', async ({ page }) => {
@@ -60,8 +62,9 @@ test('Neue Anlage: Gleise ansetzen, rückgängig, gespeichert nach Neuladen', as
 
   await page.reload();
   await expect(page.locator('.trackplan__piece')).toHaveCount(2);
-  // Unverifizierte Geometrie (DKW) ist in der Bibliothek gesperrt.
-  await expect(page.locator('.palette__item', { hasText: '24624' })).toBeDisabled();
+  // Unverifizierte Geometrie (Bogenweiche 24671) ist gesperrt, die geprüfte DKW 24624 freigegeben.
+  await expect(page.locator('.palette__item', { hasText: '24671' }).first()).toBeDisabled();
+  await expect(page.locator('.palette__item', { hasText: '24624' })).toBeEnabled();
 });
 
 test('Fuhrpark: Wagen aus der Bibliothek übernehmen, abstellen, löschen', async ({ page }) => {

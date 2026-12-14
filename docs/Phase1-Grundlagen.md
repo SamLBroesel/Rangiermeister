@@ -38,7 +38,7 @@ grafischer Anlageneditor samt Validierung.
 
 - Artikel ohne verifizierte Geometrie (`solverEnabled`, Status ≠ review, Anschlüsse vorhanden) sind
   in der Bibliothek gesperrt. `addPiece` verweigert sie auch dann, wenn die UI umgangen wird.
-- Abgeleitete Hypothesen (DKW G01 im Timesaver) sind ein Prüffehler. Die Freigabe wird im
+- Abgeleitete Hypothesen (bis 14.12.2026 die DKW G01 im Timesaver, siehe DKW-24624.md) sind ein Prüffehler. Die Freigabe wird im
   Repository erneut geprüft (`ReleaseError`), nicht nur in der UI.
 - Beispielanlagen sind schreibgeschützt und werden bei jedem Start aus den Originaldaten erzeugt.
 

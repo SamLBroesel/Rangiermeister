@@ -22,8 +22,8 @@ describe('GLP-Import Timesaver', () => {
     expect(JSON.stringify(timesaverRaw)).toBe(original);
   });
 
-  it('alle unabhängig prüfbaren Verbindungen passen auf unter 1 mm und 0,5°', () => {
-    expect(report.checkedConnections).toBe(50);
+  it('alle Verbindungen (auch die der DKW) passen auf unter 1 mm und 0,5°', () => {
+    expect(report.checkedConnections).toBe(54);
     expect(report.deviations).toEqual([]);
     expect(report.maxGapMm).toBeLessThan(1);
     expect(report.maxAngleDeg).toBeLessThanOrEqual(0.5);
@@ -34,33 +34,30 @@ describe('GLP-Import Timesaver', () => {
     for (const end of report.openEnds) expect(end.portId).toBe('END');
   });
 
-  it('leitet die DKW nur als Hypothese ab und sperrt damit die Freigabe', () => {
-    expect(report.hypothesisPieceIds).toEqual(['G01']);
+  it('setzt die geprüfte DKW 24624 mit Katalog-Geometrie ein (in die Nachbarn eingepasst)', () => {
+    expect(report.hypothesisPieceIds).toEqual([]);
     const dkw = content.pieces.find((piece) => piece.id === 'G01');
-    expect(dkw?.derivedPorts?.ports).toHaveLength(4);
-    const result = validateLayout(content, system);
-    expect(result.canRelease).toBe(false);
-    expect(
-      result.issues
-        .filter((entry) => entry.code === 'unverifiedGeometry')
-        .map((entry) => entry.pieceIds),
-    ).toEqual([['G01']]);
+    expect(dkw?.derivedPorts).toBeUndefined();
+    expect(report.fits.map((fit) => fit.pieceId)).toEqual(['G01']);
+    expect(report.fits[0]!.maxGapMm).toBeLessThan(1);
+    expect(report.fits[0]!.maxAngleDeg).toBeLessThanOrEqual(0.5);
+    expect(validateLayout(content, system).canRelease).toBe(true);
   });
 
-  it('meldet außer der DKW keine Topologiefehler; Prellböcke schließen alle Enden ab', () => {
+  it('meldet keine Fehler; Prellböcke schließen alle Enden ab', () => {
     const result = validateLayout(content, system);
     const errors = result.issues.filter((entry) => entry.severity === 'error');
-    expect(errors.map((entry) => entry.code)).toEqual(['unverifiedGeometry']);
+    expect(errors).toEqual([]);
     expect(result.issues.some((entry) => entry.code === 'outsideBoard')).toBe(false);
     expect(result.issues.some((entry) => entry.code === 'disconnected')).toBe(false);
   });
 
-  it('bildet einen zusammenhängenden Graphen mit acht Prellbock-Enden und sechs Weichen', () => {
+  it('bildet einen zusammenhängenden Graphen mit acht Prellbock-Enden und sieben Weichen', () => {
     const topology = buildTopology(content, system);
     expect(topology.components).toHaveLength(1);
     expect(topology.nodes.filter((node) => node.kind === 'bufferEnd')).toHaveLength(8);
     expect(topology.nodes.filter((node) => node.kind === 'open')).toHaveLength(0);
-    expect(topology.switches).toHaveLength(6);
+    expect(topology.switches).toHaveLength(7); // sechs Weichen und die DKW
   });
 
   it('liefert die Beispielanlage aus den Originaldaten', () => {

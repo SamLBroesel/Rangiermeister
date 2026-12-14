@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-14",
+  "source": "user-confirmation",
+  "method": "Praktische Verifizierung durch den Anwender an der realen Modellbahnanlage",
+  "checks": [
+    {
+      "description": "Kreuzungsstellung A ↔ D",
+      "passed": true
+    },
+    {
+      "description": "Kreuzungsstellung B ↔ C",
+      "passed": true
+    },
+    {
+      "description": "Abzweigstellung A ↔ C",
+      "passed": true
+    },
+    {
+      "description": "Abzweigstellung B ↔ D",
+      "passed": true
+    },
+    {
+      "description": "Andere Fahrwege je Stellung gesperrt",
+      "passed": true
+    },
+    {
+      "description": "Alle vier Fahrwege bidirektional",
+      "passed": true
+    },
+    {
+      "description": "Grafische Darstellung",
+      "passed": true
+    }
+  ],
+  "scope": "Darstellung, Schaltlogik und Befahrbarkeit aller vier Fahrwege; keine numerische Vermessung (diese erfolgt automatisiert per GLP-Abgleich)",
+  "protocol": "validation/24624-practical-validation.json"
+}

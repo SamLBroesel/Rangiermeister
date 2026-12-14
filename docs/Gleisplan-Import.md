@@ -21,21 +21,26 @@ bestimmt: Jede Verbindung muss nach der Umrechnung im Katalogmodell zusammenfall
 | Anschlüsse | Quellport *n* = *n*-ter Katalog-Anschluss. |
 | Prellböcke | G32, G50, G51, G52 sind umgekehrt nummeriert: laut `openEnds` liegt ihr offenes Ende auf Quellport 0 (Katalog: A ist der Gleisanschluss). Sie werden um 180° gedreht eingesetzt, ihre Portliste wird gespiegelt. |
 
-Ergebnis: alle 50 Verbindungen unter 1 mm (größte Abweichung 0,99 mm) und höchstens 0,5°. Der Rest
+Ergebnis: alle 54 Verbindungen (einschließlich DKW) unter 1 mm (größte Abweichung 0,99 mm) und höchstens 0,5°. Der Rest
 erklärt sich dadurch, dass GLP mit 24° und der Katalog mit 24,3° rechnet. Die Toleranz des Editors
 liegt bei 2 mm und 1°.
 
 ## Doppelkreuzungsweiche G01 (24624)
 
-Der Katalog enthält für 24624 keine Anschlussgeometrie (Status „review“). Die Anschlüsse von G01
-werden ausschließlich aus den Nachbargleisen abgeleitet: Gerade A–B mit 188,3 mm und eine
-Diagonale mit etwa 24,3°. Die symmetrische Forschungshypothese im Katalog passt **nicht** dazu.
+Seit dem 14.12.2026 ist die DKW 24624 vollständig freigegeben (siehe [DKW-24624.md](DKW-24624.md)).
+Für den Import gelten zwei Besonderheiten:
 
-Folge: G01 ist als Hypothese gekennzeichnet (rot gestrichelt), seine Verbindungen zählen nicht zu
-den geprüften, und die Prüfung meldet einen Fehler. Weder die Beispielanlage noch eine Kopie kann
-freigegeben werden, solange die Geometrie der 24624 nicht nachgemessen und im Katalog bestätigt
-ist. Das setzt „Noch nicht verifizierte Gleisgeometrien dürfen nicht ungeprüft für den
-Rangieralgorithmus freigegeben werden“ um.
+- **Portreihenfolge:** GLP nummeriert erst das durchgehende, dann das schräge Gleis. Quellport 0–3
+  entspricht den Katalog-Anschlüssen B, C, A, D (`glpPortOrder`). Ermittelt aus den vier
+  Nachbarn im Timesaver und unabhängig bestätigt durch die Prüfgruppe in `Gleisgeometrie.glp`.
+- **Lage eingepasst statt aus dem Anker:** Der GLP-Anker der DKW ist zwischen Timesaver und
+  Prüfgruppe nicht stimmig (eingepasster Ursprung relativ zum Anker: −113,9 / −129,8 mm gegenüber
+  8,4 / 0,0 mm). Die Lage wird deshalb per Starrkörper-Einpassung der vier Katalog-Anschlüsse in die
+  Anschlüsse der geprüften Nachbarn bestimmt (`fitPorts`, 12 Messwerte, 3 Freiheitsgrade). Der
+  Rest (0,37 mm / 0,37°) steht im Bericht (`fits`) und liegt unter der Toleranz.
+
+Damit zählen alle 54 Verbindungen als geprüft. Eine Kopie des Timesavers ist freigebbar; für den
+Spielbetrieb fehlen nur noch die Standorte.
 
 ## Annahme: Lage auf der Grundfläche
 

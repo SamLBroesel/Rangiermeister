@@ -59,8 +59,8 @@ und Wiederaufnahme. Regeln: `docs/Spielregeln.md` (Vorbereitung).
 - Lokstellplätze dürfen in Standorten mit Wagenstellplätzen liegen. Die Längenprüfung zählt dann
   beide.
 - Modi außer Solo, Spielende-Bedingungen, Korrektur und Zwischenzustände folgen in Phase 5 und 6.
-- Der Timesaver bleibt wegen der ungeklärten DKW-Geometrie gesperrt und kann nicht aufgestellt
-  werden.
+- Der Timesaver war wegen der ungeklärten DKW-Geometrie gesperrt. Seit dem 14.12.2026 ist die DKW
+  freigegeben (DKW-24624.md); eine Kopie braucht nur noch Standorte.
 
 ## Tests
 

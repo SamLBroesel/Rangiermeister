@@ -1,0 +1,579 @@
+{
+  "scaleMmPerUnit": 2.5,
+  "scaleEvidence": "24188 horizontal spacing 75.32 units",
+  "records": [
+    {
+      "index": 0,
+      "type": 29,
+      "x": 857.5,
+      "y": 420.9655456542969,
+      "angleRaw": 0,
+      "articleNumber": "24671"
+    },
+    {
+      "index": 1,
+      "type": 40,
+      "x": 927.3499755859375,
+      "y": 422.9837341308594,
+      "angleRaw": 30,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 2,
+      "type": 40,
+      "x": 958.3499755859375,
+      "y": 422.9837341308594,
+      "angleRaw": 30,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 3,
+      "type": 40,
+      "x": 782.1799926757812,
+      "y": 441.70001220703125,
+      "angleRaw": 0,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 4,
+      "type": 30,
+      "x": 223.0,
+      "y": 547.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24672"
+    },
+    {
+      "index": 5,
+      "type": 40,
+      "x": 147.67999267578125,
+      "y": 547.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 6,
+      "type": 40,
+      "x": 297.1499938964844,
+      "y": 567.5684204101562,
+      "angleRaw": 330,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 7,
+      "type": 40,
+      "x": 328.1499938964844,
+      "y": 567.5684204101562,
+      "angleRaw": 330,
+      "articleNumber": "24088"
+    },
+    {
+      "index": 8,
+      "type": 35,
+      "x": 360.0,
+      "y": 344.887939453125,
+      "angleRaw": 0,
+      "articleNumber": "24630"
+    },
+    {
+      "index": 9,
+      "type": 38,
+      "x": 430.2454833984375,
+      "y": 351.5765380859375,
+      "angleRaw": 24,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 10,
+      "type": 38,
+      "x": 284.67999267578125,
+      "y": 366.6999816894531,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 11,
+      "type": 38,
+      "x": 435.32000732421875,
+      "y": 366.6999816894531,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 12,
+      "type": 38,
+      "x": 433.7845153808594,
+      "y": 382.58538818359375,
+      "angleRaw": 336,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 13,
+      "type": 27,
+      "x": 631.0,
+      "y": 544.5023803710938,
+      "angleRaw": 0,
+      "articleNumber": "24640"
+    },
+    {
+      "index": 14,
+      "type": 38,
+      "x": 706.3200073242188,
+      "y": 555.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 15,
+      "type": 38,
+      "x": 704.7529296875,
+      "y": 571.57861328125,
+      "angleRaw": 336,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 16,
+      "type": 38,
+      "x": 632.5670166015625,
+      "y": 548.42138671875,
+      "angleRaw": 156,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 17,
+      "type": 38,
+      "x": 555.6799926757812,
+      "y": 555.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 18,
+      "type": 28,
+      "x": 548.0,
+      "y": 679.502685546875,
+      "angleRaw": 0,
+      "articleNumber": "24649"
+    },
+    {
+      "index": 19,
+      "type": 38,
+      "x": 589.3200073242188,
+      "y": 690.699951171875,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 20,
+      "type": 38,
+      "x": 585.5481567382812,
+      "y": 707.6536254882812,
+      "angleRaw": 311,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 21,
+      "type": 38,
+      "x": 551.7717895507812,
+      "y": 682.3463134765625,
+      "angleRaw": 131,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 22,
+      "type": 38,
+      "x": 472.67999267578125,
+      "y": 690.699951171875,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 23,
+      "type": 36,
+      "x": 203.0,
+      "y": 787.101806640625,
+      "angleRaw": 0,
+      "articleNumber": "24740"
+    },
+    {
+      "index": 24,
+      "type": 38,
+      "x": 297.29229736328125,
+      "y": 802.6937255859375,
+      "angleRaw": 348,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 25,
+      "type": 38,
+      "x": 297.44000244140625,
+      "y": 792.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 26,
+      "type": 38,
+      "x": 203.14772033691406,
+      "y": 791.3062744140625,
+      "angleRaw": 168,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 27,
+      "type": 38,
+      "x": 127.68000030517578,
+      "y": 792.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 28,
+      "type": 37,
+      "x": 968.0,
+      "y": 653.5023803710938,
+      "angleRaw": 0,
+      "articleNumber": "24624"
+    },
+    {
+      "index": 29,
+      "type": 38,
+      "x": 969.5670166015625,
+      "y": 657.42138671875,
+      "angleRaw": 156,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 30,
+      "type": 38,
+      "x": 892.6799926757812,
+      "y": 664.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 31,
+      "type": 38,
+      "x": 1043.3199462890625,
+      "y": 664.7000122070312,
+      "angleRaw": 0,
+      "articleNumber": "24188"
+    },
+    {
+      "index": 32,
+      "type": 38,
+      "x": 1041.7529296875,
+      "y": 680.57861328125,
+      "angleRaw": 336,
+      "articleNumber": "24188"
+    }
+  ],
+  "groups": [
+    {
+      "articleNumber": "24671",
+      "central": {
+        "index": 0,
+        "type": 29,
+        "x": 857.5,
+        "y": 420.9655456542969,
+        "angleRaw": 0,
+        "articleNumber": "24671"
+      },
+      "references": [
+        {
+          "index": 1,
+          "type": 40,
+          "x": 927.3499755859375,
+          "y": 422.9837341308594,
+          "angleRaw": 30,
+          "articleNumber": "24088"
+        },
+        {
+          "index": 2,
+          "type": 40,
+          "x": 958.3499755859375,
+          "y": 422.9837341308594,
+          "angleRaw": 30,
+          "articleNumber": "24088"
+        },
+        {
+          "index": 3,
+          "type": 40,
+          "x": 782.1799926757812,
+          "y": 441.70001220703125,
+          "angleRaw": 0,
+          "articleNumber": "24088"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24672",
+      "central": {
+        "index": 4,
+        "type": 30,
+        "x": 223.0,
+        "y": 547.7000122070312,
+        "angleRaw": 0,
+        "articleNumber": "24672"
+      },
+      "references": [
+        {
+          "index": 5,
+          "type": 40,
+          "x": 147.67999267578125,
+          "y": 547.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24088"
+        },
+        {
+          "index": 6,
+          "type": 40,
+          "x": 297.1499938964844,
+          "y": 567.5684204101562,
+          "angleRaw": 330,
+          "articleNumber": "24088"
+        },
+        {
+          "index": 7,
+          "type": 40,
+          "x": 328.1499938964844,
+          "y": 567.5684204101562,
+          "angleRaw": 330,
+          "articleNumber": "24088"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24630",
+      "central": {
+        "index": 8,
+        "type": 35,
+        "x": 360.0,
+        "y": 344.887939453125,
+        "angleRaw": 0,
+        "articleNumber": "24630"
+      },
+      "references": [
+        {
+          "index": 9,
+          "type": 38,
+          "x": 430.2454833984375,
+          "y": 351.5765380859375,
+          "angleRaw": 24,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 10,
+          "type": 38,
+          "x": 284.67999267578125,
+          "y": 366.6999816894531,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 11,
+          "type": 38,
+          "x": 435.32000732421875,
+          "y": 366.6999816894531,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 12,
+          "type": 38,
+          "x": 433.7845153808594,
+          "y": 382.58538818359375,
+          "angleRaw": 336,
+          "articleNumber": "24188"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24640",
+      "central": {
+        "index": 13,
+        "type": 27,
+        "x": 631.0,
+        "y": 544.5023803710938,
+        "angleRaw": 0,
+        "articleNumber": "24640"
+      },
+      "references": [
+        {
+          "index": 14,
+          "type": 38,
+          "x": 706.3200073242188,
+          "y": 555.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 15,
+          "type": 38,
+          "x": 704.7529296875,
+          "y": 571.57861328125,
+          "angleRaw": 336,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 16,
+          "type": 38,
+          "x": 632.5670166015625,
+          "y": 548.42138671875,
+          "angleRaw": 156,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 17,
+          "type": 38,
+          "x": 555.6799926757812,
+          "y": 555.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24649",
+      "central": {
+        "index": 18,
+        "type": 28,
+        "x": 548.0,
+        "y": 679.502685546875,
+        "angleRaw": 0,
+        "articleNumber": "24649"
+      },
+      "references": [
+        {
+          "index": 19,
+          "type": 38,
+          "x": 589.3200073242188,
+          "y": 690.699951171875,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 20,
+          "type": 38,
+          "x": 585.5481567382812,
+          "y": 707.6536254882812,
+          "angleRaw": 311,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 21,
+          "type": 38,
+          "x": 551.7717895507812,
+          "y": 682.3463134765625,
+          "angleRaw": 131,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 22,
+          "type": 38,
+          "x": 472.67999267578125,
+          "y": 690.699951171875,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24740",
+      "central": {
+        "index": 23,
+        "type": 36,
+        "x": 203.0,
+        "y": 787.101806640625,
+        "angleRaw": 0,
+        "articleNumber": "24740"
+      },
+      "references": [
+        {
+          "index": 24,
+          "type": 38,
+          "x": 297.29229736328125,
+          "y": 802.6937255859375,
+          "angleRaw": 348,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 25,
+          "type": 38,
+          "x": 297.44000244140625,
+          "y": 792.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 26,
+          "type": 38,
+          "x": 203.14772033691406,
+          "y": 791.3062744140625,
+          "angleRaw": 168,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 27,
+          "type": 38,
+          "x": 127.68000030517578,
+          "y": 792.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    },
+    {
+      "articleNumber": "24624",
+      "central": {
+        "index": 28,
+        "type": 37,
+        "x": 968.0,
+        "y": 653.5023803710938,
+        "angleRaw": 0,
+        "articleNumber": "24624"
+      },
+      "references": [
+        {
+          "index": 29,
+          "type": 38,
+          "x": 969.5670166015625,
+          "y": 657.42138671875,
+          "angleRaw": 156,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 30,
+          "type": 38,
+          "x": 892.6799926757812,
+          "y": 664.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 31,
+          "type": 38,
+          "x": 1043.3199462890625,
+          "y": 664.7000122070312,
+          "angleRaw": 0,
+          "articleNumber": "24188"
+        },
+        {
+          "index": 32,
+          "type": 38,
+          "x": 1041.7529296875,
+          "y": 680.57861328125,
+          "angleRaw": 336,
+          "articleNumber": "24188"
+        }
+      ],
+      "status": "anchor transform unresolved"
+    }
+  ],
+  "warning": "Raw anchors are not confirmed ports; angles integer; no connection table decoded in this revision."
+}

@@ -11,8 +11,12 @@
 // - Quellport n ist der n-te Katalog-Anschluss. Ausnahme: Prellböcke, deren offenes Ende laut
 //   openEnds auf Quellport 0 liegt, sind umgekehrt nummeriert und werden gedreht eingesetzt.
 // Mit dieser Konvention passen alle 50 Verbindungen auf unter 1 mm (Rest: GLP rechnet mit 24°,
-// der Katalog mit 24,3°). Artikel ohne Katalog-Anschlüsse (DKW 24624) erhalten ihre Anschlüsse
-// ausschließlich als Hypothese aus den Nachbarn und bleiben gesperrt.
+// der Katalog mit 24,3°). Artikel ohne Katalog-Anschlüsse erhalten ihre Anschlüsse ausschließlich
+// als Hypothese aus den Nachbarn und bleiben gesperrt.
+// - DKW 24624 (geprüft 14.12.2026, docs/DKW-24624.md): GLP nummeriert erst das durchgehende Gleis,
+//   dann das schräge (Quellport 0–3 = Katalog B, C, A, D). Ihr GLP-Anker ist zwischen Timesaver und
+//   Prüfgruppe nicht stimmig; die Lage wird deshalb in die vier geprüften Nachbarn eingepasst
+//   (12 Messwerte, 3 Freiheitsgrade). Die Verbindungen zählen damit als geprüft.
 import { z } from 'zod';
 import {
   boundsOf,
@@ -27,6 +31,7 @@ import {
 import type { CatalogPort, TrackSystem } from './catalog';
 import type { LayoutContent, PortRef, TrackConnection, TrackPiece } from './layout';
 import { piecePorts } from './placement';
+import { fitPorts, type DirectedPoint } from './portFit';
 
 const sourcePortSchema = z.object({
   pieceId: z.string(),
@@ -58,6 +63,21 @@ export type GlpImport = z.infer<typeof glpImportSchema>;
 export const glpAnchorOffsetMm: Readonly<Record<string, number>> = { '24611': 53.04 };
 export const glpDefaultAnchorOffsetMm = 10.97;
 
+/** GLP-Quellport → Katalog-Anschluss, wo die Reihenfolge nicht der Katalog-Reihenfolge folgt. */
+export const glpPortOrder: Readonly<Record<string, readonly string[]>> = {
+  '24624': ['B', 'C', 'A', 'D'],
+};
+
+/** Artikel, deren GLP-Anker nicht als Lage taugt: Lage aus den geprüften Nachbarn eingepasst. */
+export const glpFittedArticles: ReadonlySet<string> = new Set(['24624']);
+
+export interface GlpFit {
+  pieceId: string;
+  rotationDeg: number;
+  maxGapMm: number;
+  maxAngleDeg: number;
+}
+
 export interface ConnectionCheck {
   a: PortRef;
   b: PortRef;
@@ -78,6 +98,8 @@ export interface GlpImportReport {
   reversedBufferIds: string[];
   /** Stücke mit nur abgeleiteten Anschlüssen. */
   hypothesisPieceIds: string[];
+  /** Stücke, deren Lage in die Nachbarn eingepasst wurde, mit Restabweichung. */
+  fits: GlpFit[];
   openEnds: PortRef[];
   /** Verschiebung, mit der der Gleisplan auf der Grundfläche zentriert wurde. */
   shiftMm: Point;
@@ -96,6 +118,20 @@ function derivedPortId(sourcePort: number): string {
 
 function anchorOffset(articleNumber: string): number {
   return glpAnchorOffsetMm[articleNumber] ?? glpDefaultAnchorOffsetMm;
+}
+
+/** Lage (Anschluss A und Drehung) eines GLP-Elements aus Anker (mm) und GLP-Winkel. */
+export function glpPieceOrigin(
+  articleNumber: string,
+  anchorMm: Point,
+  glpAngleDeg: number,
+): Point & { rotationDeg: number } {
+  const rotationDeg = normalizeDeg(-glpAngleDeg);
+  const origin = transformPoint(
+    { x: 0, y: anchorOffset(articleNumber) },
+    { ...anchorMm, rotationDeg },
+  );
+  return { ...origin, rotationDeg };
 }
 
 export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportResult {
@@ -118,6 +154,8 @@ export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportRes
     const piece = source.pieces.find((candidate) => candidate.id === pieceId);
     const item = piece && system.byArticle.get(piece.articleNumber);
     if (!item) return null;
+    const order = glpPortOrder[item.articleNumber];
+    if (order) return order[sourcePort] ?? null;
     const ports = reversedBuffers.has(pieceId) ? [...item.connections].reverse() : item.connections;
     return ports[sourcePort]?.id ?? null;
   };
@@ -128,10 +166,10 @@ export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportRes
   const pieces: TrackPiece[] = source.pieces.map((entry) => {
     const item = system.byArticle.get(entry.articleNumber);
     if (!item) throw new Error(`${entry.id}: Artikel ${entry.articleNumber} fehlt im Katalog`);
-    const rotationDeg = normalizeDeg(-entry.sourcePose.angle);
-    const origin = transformPoint(
-      { x: 0, y: anchorOffset(entry.articleNumber) },
-      { ...entry.estimatedAnchorMm, rotationDeg },
+    const { rotationDeg, ...origin } = glpPieceOrigin(
+      entry.articleNumber,
+      entry.estimatedAnchorMm,
+      entry.sourcePose.angle,
     );
     if (reversedBuffers.has(entry.id)) {
       const end = item.connections.find((port) => port.connectable === false);
@@ -154,6 +192,43 @@ export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportRes
     };
   });
   const byId = new Map(pieces.map((piece) => [piece.id, piece]));
+
+  // 1b. Lage eingepasster Artikel aus den Anschlüssen der (nicht selbst eingepassten) Nachbarn.
+  const fits: GlpFit[] = [];
+  for (const entry of source.pieces) {
+    const item = system.byArticle.get(entry.articleNumber);
+    const piece = byId.get(entry.id);
+    if (!item || !piece || !glpFittedArticles.has(entry.articleNumber)) continue;
+    if (item.connections.length === 0) continue;
+    const local: DirectedPoint[] = [];
+    const target: DirectedPoint[] = [];
+    for (const { from, to } of source.connections) {
+      const [mine, other] =
+        from.pieceId === entry.id ? [from, to] : to.pieceId === entry.id ? [to, from] : [];
+      if (!mine || !other) continue;
+      const neighbourEntry = source.pieces.find((candidate) => candidate.id === other.pieceId);
+      const neighbour = byId.get(other.pieceId);
+      if (!neighbour || !neighbourEntry || glpFittedArticles.has(neighbourEntry.articleNumber))
+        continue;
+      const port = item.connections.find(
+        (candidate) => candidate.id === resolvePort(entry.id, mine.sourcePort),
+      );
+      const otherPortId = resolvePort(other.pieceId, other.sourcePort);
+      const world = piecePorts(neighbour, system).find((p) => p.ref.portId === otherPortId);
+      if (!port || !world) continue;
+      local.push(port);
+      target.push({ x: world.x, y: world.y, headingDeg: normalizeDeg(world.headingDeg + 180) });
+    }
+    if (local.length < 2) continue;
+    const fit = fitPorts(local, target);
+    Object.assign(piece, { x: fit.pose.x, y: fit.pose.y, rotationDeg: fit.pose.rotationDeg });
+    fits.push({
+      pieceId: entry.id,
+      rotationDeg: roundMm(fit.pose.rotationDeg, 2),
+      maxGapMm: roundMm(fit.maxGapMm),
+      maxAngleDeg: roundMm(fit.maxAngleDeg),
+    });
+  }
 
   // 2. Stücke ohne Katalog-Anschlüsse: Anschlüsse aus den verbundenen Nachbarn ableiten.
   const hypothesisPieceIds: string[] = [];
@@ -223,6 +298,7 @@ export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportRes
     deviations: checked.filter((check) => (check.gapMm ?? 0) > 2 || (check.angleDeg ?? 0) > 1),
     reversedBufferIds: [...reversedBuffers],
     hypothesisPieceIds,
+    fits,
     openEnds: source.openEnds.map(({ pieceId, sourcePort }) => ({
       pieceId,
       portId: resolvePort(pieceId, sourcePort),
@@ -230,7 +306,11 @@ export function importGlpLayout(raw: unknown, system: TrackSystem): GlpImportRes
     shiftMm,
     assumptions: [
       `GLP-Anker quer versetzt: ${glpDefaultAnchorOffsetMm} mm, linke Weiche 24611: ${glpAnchorOffsetMm['24611']} mm (aus den Verbindungen ermittelt).`,
-      'GLP-Winkel gegen den Uhrzeigersinn; Quellport n = n-ter Katalog-Anschluss.',
+      'GLP-Winkel gegen den Uhrzeigersinn; Quellport n = n-ter Katalog-Anschluss (DKW 24624: B, C, A, D).',
+      ...fits.map(
+        (fit) =>
+          `${fit.pieceId}: Lage in die geprüften Nachbarn eingepasst (Drehung ${fit.rotationDeg}°, Rest ${fit.maxGapMm} mm / ${fit.maxAngleDeg}°).`,
+      ),
       ...(reversedBuffers.size
         ? [
             `Prellböcke ${[...reversedBuffers].join(', ')} in GLP umgekehrt nummeriert (offenes Ende laut openEnds): gedreht eingesetzt.`,

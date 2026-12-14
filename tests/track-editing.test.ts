@@ -72,7 +72,8 @@ describe('Gleise anlegen und einrasten', () => {
 
   it('verweigert Artikel ohne freigegebene Geometrie', () => {
     expect(() =>
-      addPiece(start(), system, '24624', { pose: { x: 0, y: 0, rotationDeg: 0 } }),
+      // 24671 (Bogenweiche) ist weiterhin nur eine Hypothese und nicht freigegeben.
+      addPiece(start(), system, '24671', { pose: { x: 0, y: 0, rotationDeg: 0 } }),
     ).toThrow(/keine freigegebene Geometrie/);
   });
 

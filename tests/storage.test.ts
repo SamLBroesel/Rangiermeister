@@ -76,14 +76,15 @@ describe('Anlagen speichern', () => {
     expect(edited.status).toBe('draft');
   });
 
-  it('verweigert die Freigabe einer Timesaver-Kopie wegen der unverifizierten DKW', async () => {
+  it('gibt eine Timesaver-Kopie seit der Prüfung der DKW 24624 frei; das Original bleibt unverändert', async () => {
     const example = exampleLayouts()[0]!;
     const copy = await repo.createLayout(example.content, example.trackSystemId, {
       kind: 'copy',
       sourceId: example.id,
       sourceName: example.content.name,
     });
-    await expect(repo.releaseLayout(copy.id, 1, system)).rejects.toBeInstanceOf(ReleaseError);
+    const released = await repo.releaseLayout(copy.id, 1, system);
+    expect(released.status).toBe('released');
     expect(exampleLayouts()[0]!.content.pieces).toHaveLength(54);
   });
 
