@@ -13,7 +13,8 @@ Stand: 11.12.2026.
 2. **Auftrag wählen** (Phase 4). Ist das Spielende erreicht, gibt es keine neuen Angebote; die
    Auswahl wird auch im Repository abgelehnt.
 3. **Real rangieren.** Danach erfasst der Spieler den Istzustand mit der Zustandserfassung
-   (`StateEditor`): je Standort die Folge ab der Zufahrt, umsetzen und umsortieren. Daraus folgt
+   (`StateEditor`): Aufstellplan wie beim Aufstellen, Fahrzeuge per Ziehen und Ablegen bzw.
+   Antippen und Ziel umsetzen und umsortieren (belegtes Ziel = Tausch). Daraus folgt
    einer von drei Schritten:
    - **Auftrag ausgeführt:** Vorbelegt ist der Endzustand der Musterlösung für die gewählte Lok.
      Bestätigt werden kann nur, wenn der erfasste Zustand das Auftragsziel erfüllt, einschließlich

@@ -205,6 +205,31 @@ export function setSlot(
   );
 }
 
+/**
+ * Fahrzeug von einer Position auf eine andere setzen (Ziehen und Ablegen). Ist das Ziel belegt,
+ * tauschen beide Fahrzeuge die Plätze; eine leere Ausgangsposition ändert nichts.
+ */
+export function moveSlot(
+  grid: SetupGrid,
+  from: { locationId: string; index: number },
+  to: { locationId: string; index: number },
+): SetupGrid {
+  if (from.locationId === to.locationId && from.index === to.index) return grid;
+  const moving = grid.find((location) => location.locationId === from.locationId)?.slots[
+    from.index
+  ];
+  const target = grid.find((location) => location.locationId === to.locationId)?.slots[to.index];
+  if (!moving || target === undefined) return grid;
+  return grid.map((location) => ({
+    ...location,
+    slots: location.slots.map((id, index) => {
+      if (location.locationId === from.locationId && index === from.index) return target;
+      if (location.locationId === to.locationId && index === to.index) return moving;
+      return id;
+    }),
+  }));
+}
+
 export function clearGrid(grid: SetupGrid): SetupGrid {
   return grid.map((location) => ({
     ...location,

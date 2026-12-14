@@ -1,5 +1,5 @@
-// Darstellung einer Aufstellung: je Standort die Fahrzeuge ab der Zufahrt (Position 1 = vorderster,
-// der Zufahrt nächster), mit Position in mm; Loks mit zugeloster Eigenschaft.
+// Darstellung einer Aufstellung: Loks mit zugeloster Eigenschaft und der Gleisplan mit allen
+// Positionen (wie beim Aufstellen), darunter aufklappbar als Liste.
 import type {
   Placement,
   SessionLocomotive,
@@ -8,12 +8,9 @@ import type {
 } from '../../domain/session/session';
 import type { TrackSystem } from '../../domain/track/catalog';
 import type { LayoutContent } from '../../domain/track/layout';
-import { farEndLabels, locationGeometry } from '../../domain/track/locationGeometry';
-import { placementsByLocation } from '../../generator/setup';
-import { locationImageUrl } from '../../ui/assets';
 import { Badge } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
-import { openLocations } from '../../domain/track/locations';
+import { PlacementPlan } from './setup/PlacementPlan';
 
 export function TraitBadge({ trait }: { trait: SessionTrait }) {
   const positive = trait.type === 'Positiv';
@@ -64,7 +61,6 @@ export function SetupView({
   compactedLocationIds = [],
 }: SetupViewProps) {
   const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
-  const grouped = placementsByLocation(placements);
   return (
     <div className="stack">
       <section aria-labelledby="setup-locos">
@@ -86,71 +82,24 @@ export function SetupView({
       </section>
       <section aria-labelledby="setup-tracks">
         <h2 id="setup-tracks" className="section-title">
-          Aufstellung je Standort
+          Aufstellung
         </h2>
-        <div className="track-list">
-          {openLocations(content).map((location) => {
-            const here = grouped.get(location.id) ?? [];
-            const geometry = locationGeometry(content, system, location);
-            const used = here.reduce(
-              (sum, placement) => sum + (byId.get(placement.vehicleId)?.lengthMm ?? 0),
-              0,
-            );
-            return (
-              <figure key={location.id} className="track-strip">
-                <figcaption className="track-strip__caption">
-                  {location.imageKey && (
-                    <img
-                      className="track-strip__location"
-                      src={locationImageUrl(location.imageKey)}
-                      alt=""
-                    />
-                  )}
-                  <span className="track-strip__name">{location.name}</span>
-                  {geometry.status === 'ok' && (
-                    <span className="track-strip__count">
-                      {used} / {geometry.usableMm} mm · {farEndLabels[geometry.farEnd]}
-                    </span>
-                  )}
-                  {compactedLocationIds.includes(location.id) && (
-                    <Badge kind="order">Lücken geschlossen</Badge>
-                  )}
-                </figcaption>
-                <ol
-                  className="track-strip__slots"
-                  aria-label={`Belegung ${location.name}, vorn an der Zufahrt`}
-                >
-                  <li className="track-strip__access" aria-hidden="true">
-                    Zufahrt
-                  </li>
-                  {here.length === 0 && (
-                    <li className="track-strip__slot track-strip__slot--free">
-                      <span className="track-strip__label">leer</span>
-                    </li>
-                  )}
-                  {here.map((placement, index) => {
-                    const vehicle = byId.get(placement.vehicleId);
-                    return (
-                      <li key={placement.vehicleId} className="track-strip__slot">
-                        {vehicle && <VehicleImage image={vehicle.image} alt="" />}
-                        <span className="track-strip__label">
-                          <span className="track-strip__pos">{index + 1}</span>
-                          {vehicle ? vehicle.name : placement.vehicleId}
-                        </span>
-                        <span className="small muted">
-                          ab {placement.offsetMm} mm{vehicle?.kind === 'locomotive' ? ' · Lok' : ''}
-                        </span>
-                      </li>
-                    );
-                  })}
-                  {geometry.status === 'ok' && geometry.farEnd === 'buffer' && (
-                    <li className="track-strip__buffer" aria-hidden="true" />
-                  )}
-                </ol>
-              </figure>
-            );
-          })}
-        </div>
+        {compactedLocationIds.length > 0 && (
+          <p className="small muted">
+            Lücken geschlossen:{' '}
+            {content.locations
+              .filter((location) => compactedLocationIds.includes(location.id))
+              .map((location) => location.name)
+              .join(', ')}
+          </p>
+        )}
+        <PlacementPlan
+          content={content}
+          system={system}
+          vehicles={vehicles}
+          placements={placements}
+          label="Aufstellung auf der Anlage"
+        />
       </section>
     </div>
   );

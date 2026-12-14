@@ -45,8 +45,8 @@ und Wiederaufnahme. Regeln: `docs/Spielregeln.md` (Vorbereitung).
   - Beenden mit Bestätigung. Die Partie bleibt im Verlauf erhalten.
 - **UI:**
   - Assistent: Anlage → Fahrzeuge & Regeln → Aufstellung (Vorschau, neu auslosen).
-  - Die Seite „Betriebstag“ zeigt je Standort die Fahrzeuge ab der Zufahrt (Position 1 = vorderster)
-    mit Position in mm sowie die Loks mit Eigenschaftstext.
+  - Die Seite „Betriebstag“ zeigt die Loks mit Eigenschaftstext und die Aufstellung als Gleisplan
+    wie beim Aufstellen (früher je Standort als Zeile mit Position in mm), Liste aufklappbar.
   - In der unteren Navigation sind Loks und Wagen als „Fuhrpark“ zusammengefasst.
 
 ## Bewusst offen / Entwurf

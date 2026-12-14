@@ -20,6 +20,7 @@ import {
   fillGrid,
   gridFromPlacements,
   maxVehicleLength,
+  moveSlot,
   placedIds,
   placementsFromGrid,
   setSlot,
@@ -457,6 +458,7 @@ export function SetupScreen(props: SetupScreenProps) {
           disabledLocationIds={options.disabledLocationIds}
           onAdd={setPicking}
           onRemove={(slot) => setGrid(setSlot(grid, slot.locationId, slot.index, null))}
+          onMove={(from, to) => setGrid(moveSlot(grid, from, to))}
         />
         {hints.length > 0 && (
           <Notice title="Hinweis">

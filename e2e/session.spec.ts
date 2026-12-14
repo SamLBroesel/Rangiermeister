@@ -123,6 +123,27 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
     .getByRole('button', { name: 'Ja, steht so auf der Anlage' })
     .click();
   await expect(page.getByText('Bestätigter Anlagenzustand (Revision 1)')).toBeVisible();
+  // Übersicht als Gleisplan (wie beim Aufstellen), Liste aufklappbar.
+  await expect(page.getByRole('group', { name: 'Aufstellung auf der Anlage' })).toBeVisible();
+
+  // Korrigieren per Ziehen und Ablegen: erstes Fahrzeug auf die letzte Position ziehen (Tausch).
+  await page.getByRole('button', { name: 'Zustand korrigieren' }).click();
+  const editor = page.locator('.panel', { hasText: 'Zustand korrigieren' });
+  const names = editor.locator('.setup-slot__name');
+  const before = await names.allTextContents();
+  const movable = editor.locator('.setup-plan__position.is-movable');
+  const from = await movable.first().boundingBox();
+  const to = await movable.last().boundingBox();
+  if (!from || !to) throw new Error('Positionen nicht sichtbar');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const after = await names.allTextContents();
+  expect(after[0]).toBe(before[before.length - 1]);
+  expect(after[after.length - 1]).toBe(before[0]);
+  await page.getByRole('button', { name: 'Zustand speichern' }).click();
+  await expect(page.getByText('Bestätigter Anlagenzustand (Revision 2)')).toBeVisible();
   if (process.env.SHOTS)
     await page.screenshot({
       path: `${process.env.SHOTS}/session-${test.info().project.name}.png`,
@@ -132,7 +153,7 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   await page.goto('./');
   await page.reload();
   await page.getByRole('button', { name: 'Betriebstag fortsetzen' }).click();
-  await expect(page.locator('.history__item')).toContainText(
+  await expect(page.locator('.history__item', { hasText: 'Aufstellung auf' })).toContainText(
     'Aufstellung auf „Testbahnhof“ bestätigt',
   );
   await page.getByRole('button', { name: 'Betriebstag beenden' }).click();

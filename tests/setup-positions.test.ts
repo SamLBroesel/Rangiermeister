@@ -8,6 +8,7 @@ import {
   effectiveWagonTarget,
   fillGrid,
   gridFromPlacements,
+  moveSlot,
   placedIds,
   placementsFromGrid,
   setSlot,
@@ -93,6 +94,46 @@ describe('Aufstellpositionen', () => {
     let { grid } = gridFromPlacements(content, system, [], maxLen);
     grid = setSlot(grid, 'LA', 0, 'w-0');
     expect(setSlot(grid, 'LB', 0, 'w-0')).toBe(grid);
+  });
+
+  it('Ziehen und Ablegen: auf freie Position setzen, auf belegter tauschen', () => {
+    const { grid } = gridFromPlacements(content, system, [], maxLen);
+    const [a, b] = grid;
+    if (!a || !b || a.slots.length < 2 || b.slots.length < 1) throw new Error('Testanlage');
+    let next = setSlot(grid, a.locationId, 0, 'w-0');
+    next = setSlot(next, a.locationId, 1, 'w-1');
+    const moved = moveSlot(
+      next,
+      { locationId: a.locationId, index: 0 },
+      { locationId: b.locationId, index: 0 },
+    );
+    expect(moved.find((l) => l.locationId === a.locationId)?.slots[0]).toBeNull();
+    expect(moved.find((l) => l.locationId === b.locationId)?.slots[0]).toBe('w-0');
+    const swapped = moveSlot(
+      next,
+      { locationId: a.locationId, index: 0 },
+      { locationId: a.locationId, index: 1 },
+    );
+    expect(swapped.find((l) => l.locationId === a.locationId)?.slots.slice(0, 2)).toEqual([
+      'w-1',
+      'w-0',
+    ]);
+    // Leere Ausgangsposition oder gleiches Ziel: unverändert.
+    expect(
+      moveSlot(
+        next,
+        { locationId: b.locationId, index: 0 },
+        { locationId: a.locationId, index: 0 },
+      ),
+    ).toBe(next);
+    expect(
+      moveSlot(
+        next,
+        { locationId: a.locationId, index: 0 },
+        { locationId: a.locationId, index: 0 },
+      ),
+    ).toBe(next);
+    expect(placedIds(moved)).toEqual(placedIds(next));
   });
 
   it('Schwierigkeitsgrad: 1 bis 80 % der Wagenpositionen der gewählten Standorte', () => {
