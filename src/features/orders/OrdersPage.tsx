@@ -182,7 +182,7 @@ function ScenarioStepOffer({
       <PageHeader
         kicker={`Szenario „${scenario.name}“${progress ? ` · ${progress}` : ''}`}
         title={`Szenarioauftrag ${index + 1} von ${scenario.steps.length}`}
-        description={step.text}
+        {...(result?.status === 'solved' ? {} : { description: step.text })}
       />
       {state.status === 'running' && (
         <p aria-live="polite">

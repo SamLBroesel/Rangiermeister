@@ -128,7 +128,6 @@ function OrderView({
           .filter(Boolean)
           .join(' · ')}
         title={orderFamilyLabels[offer.family]}
-        description={offer.text}
         actions={
           <Button variant="ghost" disabled={busy} onClick={() => setDiscarding(true)}>
             Auswahl verwerfen

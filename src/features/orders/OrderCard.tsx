@@ -109,14 +109,10 @@ export function OrderCard({
         <div className="order-card__wagons">
           {offer.wagonIds.map((id) => (
             <span key={id} className="order-card__wagon">
-              <VehicleImage image={vehicleOf(id)?.image ?? null} alt="" />
-              <span className="order-card__wagon-name">{label(id)}</span>
+              <VehicleImage image={vehicleOf(id)?.image ?? null} alt={label(id)} />
             </span>
           ))}
         </div>
-        <p className="order-card__locos">
-          Geeignete Loks: {offer.eligibleLocoIds.map(label).join(', ')}
-        </p>
       </article>
       {footer && <div className="order-slot__actions">{footer}</div>}
     </div>
