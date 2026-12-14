@@ -496,14 +496,6 @@
 }
 
 /* ---------- Auftragsangebote (Phase 3) ---------- */
-.order-card__proof {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
-}
-
 .model-limits {
   display: grid;
   gap: var(--space-2);
@@ -511,80 +503,147 @@
   padding-left: 1.2rem;
 }
 
-/* ---------- Auftragskarten ---------- */
+/* ---------- Auftragskarten (Spielkarten) ---------- */
 .order-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 340px));
   gap: var(--space-4);
+  justify-content: center;
   margin-bottom: var(--space-4);
 }
 
+.order-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.order-slot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/*
+ * Vorderseite: Messingrahmen mit Pergament (Seitenverhältnis 926 : 1423). Der Inhalt liegt im
+ * Pergament; unten bleibt das Rangiermeister-Schild frei. Längere Texte dürfen die Karte strecken.
+ */
 .order-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 2px solid var(--color-brass);
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  aspect-ratio: 926 / 1423;
+  /* Prozentwerte beziehen sich auf die Breite: unten ≈ 13 % der Höhe für das Schild freihalten. */
+  padding: 9% 11% 22%;
+  background: url('/assets/backgrounds/kartenfront-karte.webp') center / 100% 100% no-repeat;
+  color: #2b2217;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--rm-ink) 30%, transparent));
 }
 
 .order-card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .order-card__number {
-  color: var(--color-accent);
+  color: #6b4a1c;
   font-family: var(--font-heading);
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .order-card__family {
   margin: 0;
-}
-
-.order-card__text {
-  flex: 1;
-  margin: 0;
-  font-size: 1.05rem;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid color-mix(in srgb, #8a6424 55%, transparent);
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .order-card__route {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+}
+
+.order-card__location {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 92px;
+  gap: 2px;
+  text-align: center;
+}
+
+.order-card__location-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 61px;
+  overflow: hidden;
+  border: 2px solid #8a6424;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, #fff8e6 70%, transparent);
+  color: #6b4a1c;
+}
+
+.order-card__location-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-card__location-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.order-card__arrow {
+  color: #6b4a1c;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.order-card__text {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-historic);
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: center;
 }
 
 .order-card__wagons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  justify-content: center;
+  gap: var(--space-1);
 }
 
 .order-card__wagon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 120px;
-  padding: var(--space-1);
-  border-radius: var(--radius-s);
-  background: var(--color-surface-sunken);
+  width: 80px;
+  min-width: 0;
   text-align: center;
 }
 
 .order-card__wagon .asset-image {
   width: 100%;
-  height: 44px;
-}
-
-.order-card__locos {
-  margin: 0;
+  height: 34px;
 }
 
 .order-card__wagon .asset-image img {
@@ -594,6 +653,21 @@
 
 .order-card__wagon .asset-image__issue {
   font-size: 0.6rem;
+}
+
+.order-card__wagon-name {
+  max-width: 100%;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.order-card__locos {
+  margin: 0;
+  color: #5a4a35;
+  font-size: 0.75rem;
+  text-align: center;
 }
 
 /* ---------- Gewählter Auftrag (Phase 4) ---------- */

@@ -186,9 +186,7 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
               className="vehicle-card__image"
             />
             <div className="vehicle-card__body">
-              <h2 className="vehicle-card__title">
-                {vehicle.name} <span className="muted">{vehicle.number}</span>
-              </h2>
+              <h2 className="vehicle-card__title">{vehicle.name}</h2>
               <p className="small muted">
                 {[
                   vehicle.vehicleType,

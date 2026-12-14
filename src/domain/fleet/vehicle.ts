@@ -207,8 +207,9 @@ export function emptyVehicle(kind: VehicleKind): VehicleData {
   };
 }
 
-export function displayName(vehicle: Pick<VehicleData, 'name' | 'number'>): string {
-  return vehicle.number ? `${vehicle.name} ${vehicle.number}` : vehicle.name;
+/** Benennung eines Fahrzeugs: nur der Name (die Nummer steht in den Fahrzeugdaten). */
+export function displayName(vehicle: Pick<VehicleData, 'name'>): string {
+  return vehicle.name;
 }
 
 /** Reine Fahrzeugdaten ohne Verwaltungsfelder (für Änderungen). */

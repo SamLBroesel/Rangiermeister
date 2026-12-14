@@ -415,7 +415,7 @@ export function SetupScreen(props: SetupScreenProps) {
                   <ToggleTile
                     key={vehicle.id}
                     name={vehicle.name}
-                    meta={[vehicle.number, `${vehicle.lengthMm} mm`].filter(Boolean).join(' · ')}
+                    meta={`${vehicle.lengthMm} mm`}
                     active={active(vehicle)}
                     onToggle={() =>
                       setOption({
@@ -534,9 +534,7 @@ export function SetupScreen(props: SetupScreenProps) {
                         <VehicleImage image={vehicle.image} alt="" />
                       </span>
                       <span className="setup-tile__name">{vehicle.name}</span>
-                      <span className="setup-tile__meta small">
-                        {[vehicle.number, `${vehicle.lengthMm} mm`].filter(Boolean).join(' · ')}
-                      </span>
+                      <span className="setup-tile__meta small">{`${vehicle.lengthMm} mm`}</span>
                     </button>
                   ))}
                 </div>

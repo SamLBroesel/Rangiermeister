@@ -109,6 +109,8 @@ export interface GenerationContext {
   state: ShuntingState;
   env: TraitEnvironment;
   locationIds: string[];
+  /** Standorte, auf denen Wagen stehen dürfen (Ziele für Wagen; ohne Gleise nur für Loks). */
+  wagonLocationIds: string[];
   /** Standortkarten je Standort (= Stellplätze) für das Ziehen von Standortkarten. */
   locationCards: Map<string, number>;
   locoIds: string[];
@@ -161,6 +163,12 @@ export function createContext(
       state,
       env: traitEnvironment(network, input.content.locations),
       locationIds,
+      wagonLocationIds: locationIds.filter((id) => {
+        const info = network.locations.get(id);
+        return info
+          ? network.segments[network.segmentIndex.get(info.segmentId) ?? -1]?.wagonsAllowed
+          : false;
+      }),
       locationCards: locationCardCounts(input.content, input.system, input.vehicles),
       locoIds,
       traitOf: new Map(input.locomotives.map((entry) => [entry.vehicleId, entry.traitId])),
@@ -171,7 +179,7 @@ export function createContext(
         location: (id) => locationName.get(id) ?? id,
         wagon: (id) => {
           const vehicle = vehicles.get(id);
-          return vehicle ? [vehicle.name, vehicle.number].filter(Boolean).join(' ') : id;
+          return vehicle ? vehicle.name : id;
         },
       },
       perLoco: {
@@ -287,11 +295,13 @@ export function candidateFromParams(
 
 function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
   const { sequences: seq, locationIds, located, vehicles } = context;
+  // Ziele für Wagen: nur Standorte, auf denen Wagen stehen dürfen.
+  const targets = context.wagonLocationIds;
   const result: OrderParams[] = [];
   for (const [source, wagons] of seq) {
     const count = wagons.length;
     wagons.forEach((wagon, index) => {
-      for (const target of locationIds) {
+      for (const target of targets) {
         if (target === source) continue;
         for (const side of ['front', 'back'] as const) {
           result.push({ family: 'single', source, index, count, wagon, target, side });
@@ -302,7 +312,7 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
       if (count < size) continue;
       for (const side of ['front', 'back'] as const) {
         const group = side === 'front' ? wagons.slice(0, size) : wagons.slice(count - size);
-        for (const target of locationIds) {
+        for (const target of targets) {
           if (target === source) continue;
           for (const targetSide of ['front', 'back'] as const) {
             result.push({ family: 'group', source, side, wagons: group, target, targetSide });
@@ -310,11 +320,12 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
         }
       }
     }
-    if (count >= 2 && count <= 3) result.push({ family: 'reverse', location: source, wagons });
+    if (count >= 2 && count <= 3 && targets.includes(source))
+      result.push({ family: 'reverse', location: source, wagons });
     if (count >= 1 && count <= 3) result.push({ family: 'clear', location: source, wagons });
   }
-  for (const [i, first] of locationIds.entries()) {
-    for (const second of locationIds.slice(i + 1)) {
+  for (const [i, first] of targets.entries()) {
+    for (const second of targets.slice(i + 1)) {
       const a = seq.get(first) ?? [];
       const b = seq.get(second) ?? [];
       for (const side of ['front', 'back'] as const) {
@@ -325,7 +336,7 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
       }
     }
   }
-  for (const target of locationIds) {
+  for (const target of targets) {
     const sources = locationIds.filter((id) => id !== target && (seq.get(id) ?? []).length > 0);
     for (const [i, s1] of sources.entries()) {
       for (const s2 of sources.slice(i + 1)) {
@@ -345,7 +356,7 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
   }
   const allWagons = [...located.keys()];
   if (allWagons.length >= 3) {
-    for (const target of locationIds) {
+    for (const target of targets) {
       for (let attempt = 0; attempt < 3; attempt++) {
         result.push({ family: 'train', target, wagons: shuffle(rng, allWagons).slice(0, 3) });
       }
@@ -358,7 +369,7 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
   }
   for (const [vehicleType, wagons] of byType) {
     if (wagons.length < 2 || wagons.length > 3) continue;
-    for (const target of locationIds) result.push({ family: 'type', target, vehicleType, wagons });
+    for (const target of targets) result.push({ family: 'type', target, vehicleType, wagons });
   }
   return result;
 }

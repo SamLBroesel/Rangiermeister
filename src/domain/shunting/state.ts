@@ -168,6 +168,8 @@ export function possibleMoves(
             continue;
           }
           if (lengthOf(model, targetList) + consistLength > target.capacityMm) continue;
+          // Auf Gleisen nur für Loks dürfen keine Wagen abgestellt werden.
+          if (!target.wagonsAllowed && consist.length > 1) continue;
           const segments = state.segments.slice();
           segments[segmentIndex] = remaining;
           // Einfahrt über Ende a: das vorderste Fahrzeug steht am tiefsten (Richtung b).

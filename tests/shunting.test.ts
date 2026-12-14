@@ -107,6 +107,7 @@ describe('Rangierzustand', () => {
           deadEnd: { a: true, b: false },
           capacityMm: 500,
           locationId: 'X',
+          wagonsAllowed: true,
         },
       ],
       segmentIndex: new Map([['S1', 0]]),

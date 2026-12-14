@@ -35,9 +35,7 @@ export function LocomotiveWithTrait({
     <div className="loco-trait">
       <VehicleImage image={locomotive.image} alt={locomotive.name} className="loco-trait__image" />
       <span className="loco-trait__body">
-        <span className="loco-trait__name">
-          {locomotive.name} <span className="muted small">{locomotive.number}</span>
-        </span>
+        <span className="loco-trait__name">{locomotive.name}</span>
         {trait && <TraitBadge trait={trait} />}
         {trait && <span className="small">{trait.originalText}</span>}
         <span className="loco-trait__meta small muted">{locomotive.lengthMm} mm</span>
@@ -137,9 +135,7 @@ export function SetupView({
                         {vehicle && <VehicleImage image={vehicle.image} alt="" />}
                         <span className="track-strip__label">
                           <span className="track-strip__pos">{index + 1}</span>
-                          {vehicle
-                            ? `${vehicle.name} ${vehicle.number}`.trim()
-                            : placement.vehicleId}
+                          {vehicle ? vehicle.name : placement.vehicleId}
                         </span>
                         <span className="small muted">
                           ab {placement.offsetMm} mm{vehicle?.kind === 'locomotive' ? ' · Lok' : ''}

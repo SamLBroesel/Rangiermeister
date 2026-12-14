@@ -866,36 +866,23 @@
   font-weight: 600;
 }
 
+/* Plakette aus der zugeschnittenen Grafik (ohne transparente Ränder), kein Ausschnitt nötig. */
 .difficulty {
   position: relative;
   display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* Die Plakettengrafik hat breite transparente Ränder; der Ausschnitt zeigt nur die Plakette. */
-.difficulty {
+  flex: none;
   width: 150px;
-  height: 64px;
-  overflow: hidden;
 }
 
 .difficulty img {
-  flex: none;
-  width: 206px;
-  max-width: none;
-  margin: -29px 0 0 -28px;
+  display: block;
+  width: 100%;
+  height: auto;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--rm-ink) 35%, transparent));
 }
 
 .difficulty--small {
-  width: 112px;
-  height: 48px;
-}
-
-.difficulty--small img {
-  width: 154px;
-  margin: -22px 0 0 -21px;
+  width: 104px;
 }
 
 /* Text steckt in der Plakette; das Label bleibt für Screenreader und als Fallback. */

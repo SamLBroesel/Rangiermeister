@@ -73,6 +73,34 @@ for (const { folder, width, height, trim } of folders) {
   }
 }
 
+// Zugeschnittene Einzelableitungen: transparente Ränder entfernt, damit CSS ohne Ausschnitt-
+// Versätze auskommt (Schwierigkeitsplaketten, Vorderseite der Auftragskarten).
+const extras = [
+  { source: 'icons/leicht.png', target: 'icons/leicht-plakette.webp', width: 360, height: 160 },
+  { source: 'icons/mittel.png', target: 'icons/mittel-plakette.webp', width: 360, height: 160 },
+  { source: 'icons/schwer.png', target: 'icons/schwer-plakette.webp', width: 360, height: 160 },
+  {
+    source: 'backgrounds/Kartenfront.png',
+    target: 'backgrounds/kartenfront-karte.webp',
+    width: 720,
+    height: 1110,
+  },
+];
+for (const { source: file, target: name, width, height } of extras) {
+  const source = join(brandingRoot, file);
+  const target = join(targetRoot, name);
+  if (isCurrent(source, target)) {
+    skipped += 1;
+    continue;
+  }
+  await sharp(source)
+    .trim({ threshold: 1 })
+    .resize({ width, height, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 85, alphaQuality: 90 })
+    .toFile(target);
+  created += 1;
+}
+
 // Fahrzeugbilder der Fahrzeugdatenbank: data/vehicles/<Datei>.png → assets/vehicles/<name>.webp.
 const vehicleSource = join(projectRoot, 'data', 'vehicles');
 const vehicleTarget = join(targetRoot, 'vehicles');

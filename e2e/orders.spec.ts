@@ -110,8 +110,9 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   const count = await cards.count();
   expect(count).toBeGreaterThan(0);
   expect(count).toBeLessThanOrEqual(3);
-  await expect(cards.first()).toContainText('Lösung nachgewiesen');
-  await expect(cards.first()).toContainText('unabhängig nachgespielt');
+  // Spielkarte: Standorte mit Bild bzw. Symbol, Nachweis nur intern (nicht auf der Karte).
+  await expect(cards.first().locator('.order-card__location').first()).toBeVisible();
+  await expect(cards.first()).not.toContainText('nachgewiesen');
   await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible();
   if (process.env.SHOTS)
     await page.screenshot({
@@ -133,7 +134,11 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   // Auswahl: übrige Angebote verfallen, Lok (einzige geeignete) ist gesetzt, Musterlösung optional.
   await page.getByRole('radio', { name: 'Alle' }).click();
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
-  await cards.first().getByRole('button', { name: 'Diesen Auftrag übernehmen' }).click();
+  await page
+    .locator('.order-slot')
+    .first()
+    .getByRole('button', { name: 'Diesen Auftrag übernehmen' })
+    .click();
   await expect(page.getByText('Auftrag 001', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet');
   await expect(page.locator('.solution-steps')).toHaveCount(0);
@@ -161,7 +166,11 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
 
   // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung bestätigen.
-  await cards.first().getByRole('button', { name: 'Diesen Auftrag übernehmen' }).click();
+  await page
+    .locator('.order-slot')
+    .first()
+    .getByRole('button', { name: 'Diesen Auftrag übernehmen' })
+    .click();
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
   await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
   await page.getByRole('button', { name: 'Zwischenstand speichern' }).click();

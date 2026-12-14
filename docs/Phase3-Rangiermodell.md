@@ -79,8 +79,13 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
 - `#/betriebstag/auftraege` („Aufträge anzeigen“ im laufenden Betriebstag).
 - Der Generator läuft im Web Worker (`src/workers/orders.worker.ts`) mit Fortschritt und Abbruch.
 - Schwierigkeitsfilter, Anzahl 1–5 und „Neue Angebote“ (neuer Seed).
-- Jede Karte zeigt Text, Standorte, Wagenbilder, geeignete Loks und den Nachweis (Fahrten,
-  kürzeste im Modell, nachgespielt).
+- Angebote erscheinen als Spielkarten (Vorderseite branding/backgrounds/Kartenfront.png,
+  seit 14.12.2026): Nummer, Schwierigkeitsplakette, Auftragsart, Standorte mit ihrer Grafik,
+  Text, Wagenbilder und geeignete Loks. Der Lösungsnachweis wird weiter geprüft, steht aber
+  nicht mehr auf der Karte.
+- Auf Standorten nur für Loks („Wagen erlaubt“ aus) werden keine Wagen abgestellt: Sie sind kein
+  Auftragsziel für Wagen, das Rangiermodell lässt dort nur Fahrten ohne Wagen enden (Durchfahren
+  bleibt erlaubt), und das Replay lehnt Abweichungen ab.
 - Die Modellgrenzen werden auf der Seite genannt.
 
 ## Bewusst offen

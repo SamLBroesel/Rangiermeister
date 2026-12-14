@@ -162,6 +162,10 @@ export function replay(
       stepIndex += 1;
     }
 
+    // Auf Gleisen nur für Loks dürfen keine Wagen abgestellt werden.
+    if (!target.segment.wagonsAllowed && pushedIds.length + pulledIds.length > 0)
+      return fail('Wagen dürfen auf einem Gleis nur für Loks nicht abgestellt werden.');
+
     // Kapazität im Ziel.
     const targetCapacity = capacity(target.segment.id);
     const targetList = lists[target.index] ?? [];

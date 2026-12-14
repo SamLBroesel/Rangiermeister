@@ -29,5 +29,5 @@ export function contextRequest(
 
 export function vehicleLabel(session: Session, id: string): string {
   const vehicle = session.vehicles.find((entry) => entry.id === id);
-  return vehicle ? [vehicle.name, vehicle.number].filter(Boolean).join(' ') : id;
+  return vehicle ? vehicle.name : id;
 }

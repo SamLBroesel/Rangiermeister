@@ -154,7 +154,7 @@ function usedIn(session: Session, locationId: string): number {
 }
 
 function name(vehicle: SessionVehicle): string {
-  return [vehicle.name, vehicle.number].filter(Boolean).join(' ');
+  return vehicle.name;
 }
 
 function locationName(session: Session, id: string): string {

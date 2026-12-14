@@ -30,7 +30,7 @@ interface PlanProps {
 const slotWidthMm = 46;
 
 function vehicleLabel(vehicle: SessionVehicle | undefined, id: string) {
-  return vehicle ? `${vehicle.name} ${vehicle.number}`.trim() : id;
+  return vehicle ? vehicle.name : id;
 }
 
 function onActivate(handler: () => void) {

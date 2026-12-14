@@ -8,6 +8,7 @@
 import type { TrackSystem } from '../track/catalog';
 import { portKey, samePort, type LayoutContent, type PortRef } from '../track/layout';
 import { catalogItemOf } from '../track/placement';
+import { locationAllows } from '../track/locations';
 
 export type End = 'a' | 'b';
 
@@ -20,6 +21,8 @@ export interface Segment {
   deadEnd: Record<End, boolean>;
   capacityMm: number;
   locationId: string | null;
+  /** Dürfen hier Wagen stehen bleiben? Nein bei Standorten nur für Loks (Durchfahren erlaubt). */
+  wagonsAllowed: boolean;
 }
 
 export interface JunctionStep {
@@ -70,6 +73,11 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
     for (const id of location.pieceIds) locationOf.set(id, location.id);
   // In der Aufstellung abgewählte Standorte sind im Spiel quasi nicht vorhanden: kein Fahrweg
   // führt hinein, hindurch oder heraus, und sie sind kein Standort des Netzes.
+  const wagonsForbidden = new Set(
+    content.locations
+      .filter((location) => !locationAllows(content, location).wagons)
+      .map((location) => location.id),
+  );
   const closedLocations = new Set(
     content.locations.filter((location) => location.closed).map((location) => location.id),
   );
@@ -174,6 +182,7 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
           deadEnd: { a: dead(endA), b: dead(endB) },
           capacityMm: Math.max(0, Math.floor(lengthMm - clearance)),
           locationId: current.locationId,
+          wagonsAllowed: current.locationId === null || !wagonsForbidden.has(current.locationId),
         });
         break;
       }
