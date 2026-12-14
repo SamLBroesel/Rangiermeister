@@ -56,11 +56,7 @@ export function libraryImageUrl(path: string): string | null {
 }
 
 /** Bilder mit bekanntem Mangel (z. B. fehlerhafte Freistellung); werden gekennzeichnet gezeigt. */
-export const imageIssues: Readonly<Record<string, string>> = {
-  // Alpha-Prüfung beim Import der Fahrzeugdatenbank (14.12.2026): weißer, nicht transparenter Grund.
-  'data/vehicles/Gedeckter Güterwagen, Green Lantern, Laterne, 2-Achsen.png':
-    'Hintergrund nicht freigestellt (weiß statt transparent)',
-};
+export const imageIssues: Readonly<Record<string, string>> = {};
 
 /** SVG-Funktionsicons aus branding/icons (currentColor, per CSS-Maske eingefärbt). */
 export type IconName =

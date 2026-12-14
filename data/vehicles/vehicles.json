@@ -27,7 +27,7 @@
     "manufacturer": "ESU",
     "articleNumber": "31650",
     "axles": 3,
-    "vehicleType": "Damp-Tenderlok",
+    "vehicleType": "Dampf-Tenderlok",
     "cargo": "",
     "image": "data/vehicles/BR80 DB.png",
     "lengthMm": 114,
@@ -230,7 +230,7 @@
   {
     "id": "flachwagen-gelb-2-achsen",
     "kind": "wagon",
-    "name": "Nierderbordwagen",
+    "name": "Niederbordwagen",
     "number": "",
     "operator": "DB",
     "manufacturer": "Märklin",
