@@ -4,6 +4,7 @@ import { Dexie, type DexieOptions, type EntityTable, type Transaction } from 'de
 import type { OwnTemplate, Vehicle } from '../domain/fleet/vehicle';
 import type { OrderRecord } from '../domain/session/orderRecord';
 import type { Campaign, Scenario } from '../domain/session/scenario';
+import type { LayoutState } from '../domain/setup/layoutState';
 import type { SyncConflict, SyncMetaRecord } from '../sync/syncTypes';
 import type { HistoryEntry, Session } from '../domain/session/session';
 import type { Layout } from '../domain/track/layout';
@@ -21,6 +22,7 @@ export type RangiermeisterDatabase = Dexie & {
   campaigns: EntityTable<Campaign, 'id'>;
   syncMeta: EntityTable<SyncMetaRecord, 'key'>;
   syncConflicts: EntityTable<SyncConflict, 'key'>;
+  layoutStates: EntityTable<LayoutState, 'id'>;
 };
 
 export const defaultDatabaseName = 'rangiermeister';
@@ -38,6 +40,7 @@ export interface SchemaVersion {
  * v4 (Phase 6): Szenarien und Kampagnen.
  * v5 (Phase 7): Abgleichstand (syncMeta) und offene Abgleichkonflikte. Einstellungen liegen
  * weiterhin im localStorage (nur Darstellung), nicht in der Datenbank.
+ * v6: aktueller Zustand je Anlage (layoutStates, ID = Anlagen-ID), abgeglichen und gesichert.
  */
 export const schemaVersions: readonly SchemaVersion[] = [
   {
@@ -74,6 +77,12 @@ export const schemaVersions: readonly SchemaVersion[] = [
     stores: {
       syncMeta: 'key',
       syncConflicts: 'key',
+    },
+  },
+  {
+    version: 6,
+    stores: {
+      layoutStates: 'id, updatedAt',
     },
   },
 ];

@@ -143,7 +143,7 @@ function OpenSession({ session }: { session: Session }) {
                   }, 'Entwurf verworfen.')
                 }
               >
-                Verwerfen und neu auslosen
+                Verwerfen, zurück zur Aufstellung
               </Button>
               <Button
                 variant="primary"

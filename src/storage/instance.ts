@@ -8,6 +8,7 @@ import { SessionRepository } from './sessions';
 import { GameRepository } from './game';
 import { OrderRepository } from './orders';
 import { ScenarioRepository } from './scenarios';
+import { LayoutStateRepository } from './layoutStates';
 
 const db = openDatabase();
 export const repository = new Repository(db);
@@ -62,3 +63,4 @@ export const sessionRepository = new SessionRepository(repository.db);
 export const orderRepository = new OrderRepository(repository.db);
 export const gameRepository = new GameRepository(repository.db);
 export const scenarioRepository = new ScenarioRepository(repository.db);
+export const layoutStateRepository = new LayoutStateRepository(repository.db);

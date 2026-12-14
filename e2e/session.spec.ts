@@ -2,7 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { addFromLibrary, selectPieceInList } from './helpers';
 
 // Kompletter Ablauf über die Oberfläche: kleine Anlage bauen und freigeben, Fahrzeuge anlegen,
-// Betriebstag auslosen, verringerte Wagenzahl ausdrücklich annehmen, bestätigen, neu laden, beenden.
+// Anlage wählen, Aufstellung ergänzen und von Hand ändern, starten, bestätigen, neu laden, beenden;
+// der Endzustand wird zum Zustand der Anlage.
+
+/** Standorte sind einklappbar (Issue #5) und nach einem Tabwechsel wieder zu. */
+async function expandLocation(page: Page, name: string) {
+  const toggle = page.getByRole('button', { name: `${name} aufklappen` });
+  if (await toggle.count()) await toggle.click();
+}
 
 async function buildReleasedLayout(page: Page) {
   await page.goto('./#/anlagen');
@@ -28,9 +35,11 @@ async function buildReleasedLayout(page: Page) {
   for (const piece of ['G02', 'G03']) {
     await selectPieceInList(page, piece);
     await page.getByRole('radio', { name: 'Standorte' }).click();
+    await expandLocation(page, 'Ladegleis');
     await page.getByRole('button', { name: 'Auswahl zuordnen' }).click();
   }
-  await page.getByRole('combobox', { name: 'Zufahrt', exact: true }).selectOption('G01:B');
+  await expandLocation(page, 'Ladegleis');
+  await page.getByRole('combobox', { name: /^Zufahrt/ }).selectOption('G01:B');
   await expect(page.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toBeVisible();
   // Standard: Wagen erlaubt; zusätzlich Loks erlauben (keine festen Positionen mehr).
   await page.getByLabel('Loks', { exact: true }).check();
@@ -56,31 +65,52 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
 
   await page.goto('./');
   await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
-  await expect(page.getByRole('button', { name: /Testbahnhof/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: /Testbahnhof.*Noch nichts aufgestellt/ }).click();
+  for (const section of [
+    '1. Optionen',
+    '2. Verfügbare Fahrzeuge',
+    '3. Aufstellplan',
+    '4. Spielregeln',
+  ]) {
+    await expect(page.getByRole('heading', { name: section })).toBeVisible();
+  }
   await expect(page.getByText('Länge nicht vermessen')).toBeVisible();
-  await page.getByLabel('Echter Würfel').fill('0');
-  await expect(page.getByText('7 + 10 = 17 Wagen')).toBeVisible();
-  if (process.env.SHOTS)
-    await page.screenshot({
-      path: `${process.env.SHOTS}/step2-${test.info().project.name}.png`,
-      fullPage: true,
-    });
-  await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
+  // 454 mm ÷ 110 mm = 4 Positionen; höchstens 80 % = 3 Wagen.
+  const wagonSlider = page.getByRole('slider', { name: /Wagen/ });
+  await expect(wagonSlider).toHaveAttribute('max', '3');
+  await expect(wagonSlider).toHaveValue('2'); // Vorschlag: Mitte des Bereichs
+  await wagonSlider.fill('3');
+  await expect(wagonSlider).toHaveValue('3');
+  await expect(
+    page.getByRole('button', { name: /Fahrzeug auf Position \d auf Ladegleis stellen/ }),
+  ).toHaveCount(4);
 
-  // 17 Wagen passen nicht: kleinere Zahl wird angeboten, nicht stillschweigend gewählt.
-  await expect(page.getByText('möglich sind 3')).toBeVisible();
-  await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
-  await expect(page.locator('.track-strip__slot')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Zufällig ergänzen' }).click();
+  await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
+  // Nichts mehr zu ergänzen: es passiert nichts.
+  await page.getByRole('button', { name: 'Zufällig ergänzen' }).click();
+  await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
+
+  // Von Hand: ein Fahrzeug entfernen und auf einer freien Position wieder aufstellen.
+  await page
+    .getByRole('button', { name: /von Position \d auf Ladegleis entfernen/ })
+    .last()
+    .click();
+  await expect(page.locator('.setup-plan__slot.is-filled')).toHaveCount(3);
+  await page
+    .getByRole('button', { name: /Fahrzeug auf Position \d auf Ladegleis stellen/ })
+    .click();
+  const picker = page.getByRole('dialog', { name: 'Fahrzeug auswählen' });
+  await expect(picker.getByText('Alle verfügbaren stehen bereits auf der Anlage.')).toBeVisible();
+  await picker.locator('.setup-tile').first().click();
+  await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
+  await expect(page.locator('.setup-plan__slot.is-filled')).toHaveCount(4);
   if (process.env.SHOTS)
     await page.screenshot({
-      path: `${process.env.SHOTS}/wizard-${test.info().project.name}.png`,
+      path: `${process.env.SHOTS}/setup-${test.info().project.name}.png`,
       fullPage: true,
     });
-  await page.getByRole('button', { name: 'Übernehmen und aufstellen' }).click();
+  await page.getByRole('button', { name: 'Betriebstag starten' }).click();
 
   await expect(page.getByText('Jetzt real aufstellen')).toBeVisible();
   await page.reload();
@@ -107,4 +137,21 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   await page.getByRole('dialog').getByRole('button', { name: 'Beenden' }).click();
   await expect(page.getByText('Kein Betriebstag offen')).toBeVisible();
   await expect(page.getByText('Frühere Betriebstage')).toBeVisible();
+
+  // Der Endzustand ist der Zustand der Anlage: der nächste Betriebstag beginnt damit.
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
+  await page.getByRole('button', { name: /Testbahnhof.*Aufgestellt: 1 Lok, 3 Wagen/ }).click();
+  await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
+  await page.getByRole('button', { name: 'Alle Positionen leeren' }).click();
+  await expect(page.getByText('0 Loks, 0 Wagen aufgestellt')).toBeVisible();
+  await page.getByRole('button', { name: 'Als aktuellen Zustand speichern' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ja, steht so auf der Anlage' })
+    .click();
+  await page.getByRole('button', { name: 'Andere Anlage' }).click();
+  await expect(
+    page.getByRole('button', { name: /Testbahnhof.*Noch nichts aufgestellt/ }),
+  ).toBeVisible();
 });

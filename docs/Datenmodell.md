@@ -19,4 +19,4 @@ Alle Entitäten besitzen UUID, schemaVersion, updatedAt und revision; Löschunge
 | Scenario | startSnapshot, goals, rules, nextScenarioId |
 | SyncMeta | entityId, remoteRevision, baseHash, dirty, deleted |
 
-IndexedDB/Dexie stores: layouts, templates, vehicles, assets, traits, sessions, orders, history, scenarios, settings, syncMeta. Transaktion für bestätigten Auftrag + Zustand + Historie. Aktive Partie referenziert eingefrorene Anlagen-/Fahrzeugdaten; Stammdatenänderungen nicht automatisch einspielen. Import erst validieren, Vorschau zeigen, dann transaktional übernehmen. Export versioniertes JSON plus Bilddateien (ZIP optional).
+IndexedDB/Dexie stores: layouts, templates, vehicles, assets, traits, sessions, orders, history, scenarios, settings, syncMeta, layoutStates (aktueller Zustand je Anlage, ID = Anlagen-ID, abgeglichen und gesichert; seit v6). Transaktion für bestätigten Auftrag + Zustand + Historie. Aktive Partie referenziert eingefrorene Anlagen-/Fahrzeugdaten; Stammdatenänderungen nicht automatisch einspielen. Import erst validieren, Vorschau zeigen, dann transaktional übernehmen. Export versioniertes JSON plus Bilddateien (ZIP optional).

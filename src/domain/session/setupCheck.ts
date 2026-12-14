@@ -1,5 +1,5 @@
 // Unabhängige Prüfung einer Aufstellung (ohne Kenntnis des Generators): eindeutige Fahrzeuge und
-// Standorte, erlaubte Fahrzeugarten, keine Überlappung, keine Überlänge, Eigenschaften eindeutig.
+// Standorte, keine Überlappung, keine Überlänge, Eigenschaften eindeutig.
 import type { TrackSystem } from '../track/catalog';
 import type { LayoutContent } from '../track/layout';
 import { locationGeometry } from '../track/locationGeometry';
@@ -24,14 +24,6 @@ export function checkPlacements(
     if (seenVehicles.has(placement.vehicleId))
       problems.push(`Fahrzeug ${vehicle?.name ?? placement.vehicleId} steht doppelt.`);
     seenVehicles.add(placement.vehicleId);
-    if (vehicle && location) {
-      const allows = locationAllows(content, location);
-      if (vehicle.kind === 'locomotive' ? !allows.locomotives : !allows.wagons) {
-        problems.push(
-          `${vehicle.name} steht auf „${location.name}“, das ${vehicle.kind === 'locomotive' ? 'Loks' : 'Wagen'} nicht erlaubt.`,
-        );
-      }
-    }
     if (!Number.isInteger(placement.offsetMm) || placement.offsetMm < 0) {
       problems.push(`Ungültige Position ${placement.offsetMm} mm.`);
     }
@@ -56,7 +48,8 @@ export function checkPlacements(
       }
     }
   }
-  const traitIds = locomotives.map((locomotive) => locomotive.traitId);
+  // Leere ID = Lok ohne Eigenschaft (beide Gruppen ausgeschaltet), darf mehrfach vorkommen.
+  const traitIds = locomotives.map((locomotive) => locomotive.traitId).filter((id) => id !== '');
   if (new Set(traitIds).size !== traitIds.length)
     problems.push('Eine Eigenschaft ist doppelt vergeben.');
   for (const locomotive of locomotives) {
@@ -69,4 +62,27 @@ export function checkPlacements(
     }
   }
   return problems;
+}
+
+/**
+ * Hinweise, keine Fehler: Von Hand darf jedes Fahrzeug überall stehen, auch eine Lok auf einem
+ * Standort ohne „Loks erlaubt“ (Änderung „Aufstellen“, Frage 4).
+ */
+export function placementHints(
+  content: LayoutContent,
+  vehicles: readonly SessionVehicle[],
+  placements: readonly Placement[],
+): string[] {
+  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+  return placements.flatMap((placement) => {
+    const vehicle = byId.get(placement.vehicleId);
+    const location = content.locations.find((candidate) => candidate.id === placement.locationId);
+    if (!vehicle || !location) return [];
+    const allows = locationAllows(content, location);
+    return (vehicle.kind === 'locomotive' ? allows.locomotives : allows.wagons)
+      ? []
+      : [
+          `${vehicle.name} steht auf „${location.name}“, das sonst keine ${vehicle.kind === 'locomotive' ? 'Loks' : 'Wagen'} vorsieht.`,
+        ];
+  });
 }

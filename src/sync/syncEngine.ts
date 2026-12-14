@@ -109,6 +109,7 @@ function label(table: BackupTable, row: Row | null): string {
     orders: 'Auftrag',
     scenarios: 'Szenario',
     campaigns: 'Kampagne',
+    layoutStates: 'Anlagenzustand',
   };
   return `${kinds[table]} „${String(name)}“`;
 }

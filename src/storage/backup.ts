@@ -26,6 +26,7 @@ export const backupTables = [
   'orders',
   'scenarios',
   'campaigns',
+  'layoutStates',
 ] as const;
 
 export type BackupTable = (typeof backupTables)[number];
@@ -39,6 +40,7 @@ export const tableLabels: Record<BackupTable, string> = {
   orders: 'Aufträge',
   scenarios: 'Szenarien',
   campaigns: 'Kampagnen',
+  layoutStates: 'Anlagenzustände',
 };
 
 type Row = Record<string, unknown> & { id: string };

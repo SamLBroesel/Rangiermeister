@@ -29,14 +29,22 @@ async function addLocation(
   await page.getByLabel('Neuer Standort').fill(name);
   await page.getByRole('button', { name: 'Anlegen' }).click();
   const editor = page.locator('.location-editor').nth(index);
+  // Standorte sind einklappbar (Issue #5) und nach einem Tabwechsel wieder zu.
+  const expand = async () => {
+    const toggle = page.getByRole('button', { name: `${name} aufklappen` });
+    if (await toggle.count()) await toggle.click();
+  };
   for (const piece of rest) {
     await selectPieceInList(page, piece);
     await page.getByRole('radio', { name: 'Standorte' }).click();
+    await expand();
     await editor.getByRole('button', { name: 'Auswahl zuordnen' }).click();
   }
-  await editor.getByRole('combobox', { name: 'Zufahrt', exact: true }).selectOption(access);
+  await expand();
+  await editor.getByRole('combobox', { name: /^Zufahrt/ }).selectOption(access);
   // Standard: Wagen erlaubt; zusätzlich Loks erlauben (keine festen Positionen mehr).
   await editor.getByLabel('Loks', { exact: true }).check();
+  await expect(editor.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toBeVisible();
 }
 
 async function buildSwitchLayout(page: Page) {
@@ -56,7 +64,6 @@ async function buildSwitchLayout(page: Page) {
 
   await addLocation(page, 0, 'Gleis 1', ['G05', 'G06', 'G07'], 'G05:A');
   await addLocation(page, 1, 'Gleis 2', ['G08', 'G09', 'G10'], 'G08:A');
-  await expect(page.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toHaveCount(2);
 
   await expect(page.locator('.save-state')).toHaveText('Gespeichert');
   await page.getByRole('button', { name: 'Freigeben' }).click();
@@ -75,26 +82,21 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
 
   await page.goto('./');
   await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
+  await page.getByRole('button', { name: /Weichenstraße/ }).click();
   // Eine negative Eigenschaft der einzigen Lok kann auf dieser kleinen Anlage jeden Auftrag
-  // ausschließen (korrektes Verhalten). Für einen stabilen Ablauf neu auslosen, bis sie positiv ist.
-  for (let attempt = 0; ; attempt++) {
-    await page.getByRole('button', { name: 'Weiter' }).click();
-    // Spielende nach einem erledigten Auftrag.
-    await page.getByRole('radio', { name: 'Nach Aufträgen' }).click();
-    for (let i = 0; i < 4; i++) {
-      await page
-        .getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' })
-        .click();
-    }
-    await page.getByLabel('Echter Würfel').fill('1');
-    await page.getByRole('button', { name: 'Aufstellung auslosen' }).click();
-    await page.getByRole('button', { name: 'Mit 3 Wagen aufstellen' }).click();
-    await page.getByRole('button', { name: 'Übernehmen und aufstellen' }).click();
-    await expect(page.getByRole('button', { name: 'Aufstellung bestätigen' })).toBeVisible();
-    const negative = await page.locator('.loco-trait').getByText('(Negativ)').count();
-    if (negative === 0 || attempt >= 15) break;
-    await page.getByRole('button', { name: 'Verwerfen und neu auslosen' }).click();
+  // ausschließen (korrektes Verhalten). Für einen stabilen Ablauf nur Bonus-Eigenschaften.
+  await page.getByRole('switch', { name: 'Malus-Eigenschaften (negativ)' }).uncheck();
+  // Spielende nach einem erledigten Auftrag.
+  await page.getByRole('radio', { name: 'Nach Aufträgen' }).click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' }).click();
   }
+  await page.getByRole('slider', { name: /Wagen/ }).fill('3');
+  await page.getByRole('button', { name: 'Zufällig ergänzen' }).click();
+  await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
+  await page.getByRole('button', { name: 'Betriebstag starten' }).click();
+  await expect(page.getByRole('button', { name: 'Aufstellung bestätigen' })).toBeVisible();
+  await expect(page.locator('.loco-trait').getByText('(Negativ)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
   await page
     .getByRole('dialog')

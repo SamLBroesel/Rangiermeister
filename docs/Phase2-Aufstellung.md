@@ -1,5 +1,7 @@
 # Phase 2 – Spielaufbau, Positionen, Längenprüfung, Snapshot und Wiederaufnahme
 
+> Hinweis: Der Aufstellungsablauf wurde am 14.12.2026 ersetzt, siehe `docs/Aufstellung.md`.
+
 Umfang laut `docs/Entwicklungsphasen.md`: Spielaufbau, Positionszuweisung, Längenprüfung, Snapshot
 und Wiederaufnahme. Regeln: `docs/Spielregeln.md` (Vorbereitung).
 

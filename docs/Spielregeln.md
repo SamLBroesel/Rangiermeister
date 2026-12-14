@@ -1,8 +1,14 @@
 # Spielregeln
 ## Vorbereitung
-Anlage, verfügbare Fahrzeuge, Modus und Spielende auswählen. Standard: drei unterschiedliche Loks und je eine zufällige Eigenschaft für den gesamten Betriebstag. W10 liefert 1–10 (eine aufgedruckte 0 zählt als 10); 7 addieren ergibt 8–17 Wagen. Bei weniger verfügbaren oder physisch passenden Wagen wird eine kleinere Anzahl ausdrücklich angeboten, nicht stillschweigend gewählt. 20 Wagenpositionen sind der bisherige Anlagenrichtwert, keine universelle Längengarantie.
+Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Jede Anlage hat genau einen bekannten Zustand; ein neuer Betriebstag beginnt immer damit. Er kann geändert oder ergänzt werden, muss aber nicht.
 
-Wagen ohne Zurücklegen zufällig aus den gewählten Fahrzeugen ziehen (keine Gewichtung nach Achszahl). Frachttyp ist im Grundspiel irrelevant; nur spezielle Aufträge nutzen ihn. Keine festen Stellplätze: Je Standort wird nur festgelegt, ob Loks und/oder Wagen erlaubt sind. Fahrzeuge werden zufällig auf passende Standorte verteilt, solange ihre Länge in die Nutzlänge passt; Reihenfolge je Standort zufällig, lückenlos aufgestellt. Aufstellung erst nach Bestätigung verbindlich.
+- Schwierigkeitsgrad = Zahl der Wagen, von 1 bis 80 % der Wagenpositionen auf den gewählten Standorten (Schieberegler, Zufallsknopf). Positionen je Standort: Nutzlänge ÷ längstes verfügbares Fahrzeug. Loks: Standard 3 (eigener Regler).
+- Standorte und verfügbare Fahrzeuge lassen sich für die Aufstellung abwählen (ausgegraut).
+- Von Hand darf jedes Fahrzeug auf jede Position, jedes Fahrzeug steht nur einmal. „Zufällig ergänzen“ füllt bis zum Schwierigkeitsgrad auf, beachtet „Loks erlaubt“/„Wagen erlaubt“ und nimmt nie etwas weg.
+- Eigenschaften werden erst beim Start verlost: jede aufgestellte Lok eine eigene aus den eingeschalteten Gruppen Bonus (positiv) und Malus (negativ). Sind beide aus, fahren die Loks ohne Eigenschaft.
+- Aufstellung erst nach Bestätigung verbindlich. Jeder bestätigte Zustand des Betriebstags (auch das Spielende) wird zum Zustand der Anlage.
+
+Frachttyp ist im Grundspiel irrelevant; nur spezielle Aufträge nutzen ihn.
 
 ## Betrieb
 Ein Auftrag beschreibt Quelle, Ziel, konkrete Wagen oder relative Positionen und Zielreihenfolge. Vorderster = der Zufahrt nächste Wagen, hinterster = der entfernteste; bei zwei mittleren Positionen muss der Auftrag die konkrete Position benennen. Für beidseitige Gleise wird eine Bezugsseite definiert. Lok auswählen; Eigenschaften beachten. Zwischenbewegungen frei, soweit physisch und nach Eigenschaften zulässig. Keine allgemeine Schritt- oder Kupplungsgrenze. Nicht am Auftrag beteiligte Wagen dürfen vorübergehend bewegt werden; ihre geforderte Endlage ergibt sich aus dem Auftrag.

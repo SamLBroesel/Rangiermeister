@@ -23,6 +23,16 @@ function useAssetUrl(assetId: string | null): string | null {
   return url && url.id === assetId ? url.url : null;
 }
 
+/** URL eines Fahrzeugbilds (Bibliothek oder eigenes Foto), null ohne Bild. */
+export function useImageUrl(image: ImageRef): string | null {
+  const assetUrl = useAssetUrl(image?.kind === 'asset' ? image.assetId : null);
+  return image?.kind === 'library'
+    ? brandingImageUrl(image.path)
+    : image?.kind === 'asset'
+      ? assetUrl
+      : null;
+}
+
 /** Fahrzeugbild aus Bibliothek oder eigenem Foto, mit Platzhalter und Prüfhinweis. */
 export function VehicleImage({
   image,
@@ -33,13 +43,7 @@ export function VehicleImage({
   alt: string;
   className?: string;
 }) {
-  const assetUrl = useAssetUrl(image?.kind === 'asset' ? image.assetId : null);
-  const src =
-    image?.kind === 'library'
-      ? brandingImageUrl(image.path)
-      : image?.kind === 'asset'
-        ? assetUrl
-        : null;
+  const src = useImageUrl(image);
   const issue = image?.kind === 'library' ? imageIssues[image.path] : undefined;
   return (
     <span className={`asset-image ${className}${issue ? ' asset-image--issue' : ''}`}>

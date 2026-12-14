@@ -1,0 +1,363 @@
+// Aufstellpositionen (Änderung „Aufstellen“, docs/Aufstellung.md). Reine Funktionen ohne UI und
+// Speicher.
+//
+// - Je Standort gibt es feste Positionen: Nutzlänge ÷ Länge des längsten verfügbaren Fahrzeugs
+//   (abgerundet). Damit passt jedes Fahrzeug auf jede Position.
+// - Position 1 liegt an der Zufahrt. An Prellbockgleisen liegt das Raster am Prellbock an
+//   (wie die bisherige Aufstellung), sonst an der Zufahrt.
+// - Gespeichert wird weiter als Placement (Abstand in mm ab der Zufahrt), damit Solver, Generator
+//   und Spielzustand unverändert bleiben. Das Raster ist nur die Sicht darauf.
+// - Zufälliges Ergänzen nimmt nie etwas weg, beachtet „Loks erlaubt“/„Wagen erlaubt“ und die
+//   gewählten Standorte; von Hand darf jedes Fahrzeug auf jede Position.
+import { sample, shuffle, type Rng } from '../random';
+import type {
+  Placement,
+  SessionLocomotive,
+  SessionTrait,
+  SessionVehicle,
+} from '../session/session';
+import type { TrackSystem } from '../track/catalog';
+import type { LayoutContent } from '../track/layout';
+import { locationGeometry, type FarEnd } from '../track/locationGeometry';
+import { locationAllows } from '../track/locations';
+
+/** Höchstens dieser Anteil der Wagenpositionen wird beim Schwierigkeitsgrad angeboten. */
+export const maxWagonShare = 0.8;
+export const defaultLocomotiveTarget = 3;
+export const maxLocomotiveTarget = 5;
+
+/** Ein Standort mit seinen Positionen; slots[i] = Fahrzeug-ID oder null (Position i + 1). */
+export interface LocationSlots {
+  locationId: string;
+  name: string;
+  imageKey: string | null;
+  usableMm: number;
+  farEnd: FarEnd;
+  allowsLocomotives: boolean;
+  allowsWagons: boolean;
+  /** Positionen aus der Nutzlänge (ohne Zusatzpositionen für ältere, dichter gepackte Zustände). */
+  regularCount: number;
+  slots: (string | null)[];
+}
+
+export type SetupGrid = LocationSlots[];
+
+export interface SetupOptions {
+  bonusTraits: boolean;
+  malusTraits: boolean;
+  /** Schwierigkeitsgrad = Zahl der Wagen; null = Vorschlag (Mitte des Bereichs). */
+  wagonTarget: number | null;
+  locomotiveTarget: number;
+  disabledLocationIds: string[];
+  disabledVehicleIds: string[];
+}
+
+export const defaultSetupOptions: SetupOptions = {
+  bonusTraits: true,
+  malusTraits: true,
+  wagonTarget: null,
+  locomotiveTarget: defaultLocomotiveTarget,
+  disabledLocationIds: [],
+  disabledVehicleIds: [],
+};
+
+export function maxVehicleLength(vehicles: readonly SessionVehicle[]): number {
+  return vehicles.reduce((max, vehicle) => Math.max(max, vehicle.lengthMm), 0);
+}
+
+/** Erster Abstand (mm ab Zufahrt) des Rasters eines Standorts. */
+function gridBase(location: LocationSlots, slotMm: number): number {
+  return location.farEnd === 'buffer'
+    ? Math.max(0, location.usableMm - location.slots.length * slotMm)
+    : 0;
+}
+
+/** Rasterweite: Länge des längsten Fahrzeugs, bei Zusatzpositionen entsprechend kleiner. */
+export function slotLength(location: LocationSlots, maxLengthMm: number): number {
+  if (location.slots.length === 0) return maxLengthMm;
+  return Math.min(maxLengthMm, location.usableMm / location.slots.length);
+}
+
+/**
+ * Raster aus einem gespeicherten Zustand. Fahrzeuge werden nach ihrem Abstand der nächsten
+ * Position zugeordnet; Reihenfolge bleibt erhalten. Stehen mehr Fahrzeuge auf einem Standort als
+ * reguläre Positionen (ältere, dicht gepackte Zustände), gibt es entsprechend Zusatzpositionen.
+ * Platzierungen auf unbekannten Standorten werden zurückgegeben (nicht stillschweigend verworfen).
+ */
+export function gridFromPlacements(
+  content: LayoutContent,
+  system: TrackSystem,
+  placements: readonly Placement[],
+  maxLengthMm: number,
+): { grid: SetupGrid; dropped: Placement[] } {
+  const grid: SetupGrid = [];
+  const used = new Set<Placement>();
+  for (const location of content.locations) {
+    const geometry = locationGeometry(content, system, location);
+    if (geometry.status !== 'ok') continue;
+    const allows = locationAllows(content, location);
+    const regularCount = maxLengthMm > 0 ? Math.floor(geometry.usableMm / maxLengthMm) : 0;
+    const here = placements
+      .filter((placement) => placement.locationId === location.id)
+      .sort((a, b) => a.offsetMm - b.offsetMm);
+    const count = Math.max(regularCount, here.length);
+    const entry: LocationSlots = {
+      locationId: location.id,
+      name: location.name,
+      imageKey: location.imageKey,
+      usableMm: geometry.usableMm,
+      farEnd: geometry.farEnd,
+      allowsLocomotives: allows.locomotives,
+      allowsWagons: allows.wagons,
+      regularCount,
+      slots: Array.from({ length: count }, () => null),
+    };
+    const slotMm = slotLength(entry, maxLengthMm);
+    const base = gridBase(entry, slotMm);
+    const indices = here.map((placement) =>
+      Math.min(count - 1, Math.max(0, Math.round((placement.offsetMm - base) / slotMm))),
+    );
+    for (let i = 1; i < indices.length; i++) {
+      indices[i] = Math.max(indices[i] ?? 0, (indices[i - 1] ?? 0) + 1);
+    }
+    for (let i = indices.length - 1; i >= 0; i--) {
+      indices[i] = Math.min(indices[i] ?? 0, count - (indices.length - i));
+    }
+    here.forEach((placement, i) => {
+      entry.slots[indices[i] ?? i] = placement.vehicleId;
+      used.add(placement);
+    });
+    grid.push(entry);
+  }
+  return { grid, dropped: placements.filter((placement) => !used.has(placement)) };
+}
+
+/**
+ * Raster → Placements. Passt das Raster in die Nutzlänge, steht jedes Fahrzeug am Anfang seiner
+ * Position (Lücken bleiben, wie auf dem Bildschirm); sonst lückenlos in Rasterreihenfolge.
+ */
+export function placementsFromGrid(
+  grid: SetupGrid,
+  vehicles: readonly SessionVehicle[],
+  maxLengthMm: number,
+): Placement[] {
+  const lengthOf = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.lengthMm]));
+  const placements: Placement[] = [];
+  for (const location of grid) {
+    const occupied = location.slots.flatMap((id, index) => (id ? [{ id, index }] : []));
+    if (occupied.length === 0) continue;
+    if (location.slots.length * maxLengthMm <= location.usableMm) {
+      const base = gridBase(location, maxLengthMm);
+      for (const { id, index } of occupied) {
+        placements.push({
+          vehicleId: id,
+          locationId: location.locationId,
+          slotId: '',
+          offsetMm: Math.floor(base + index * maxLengthMm),
+        });
+      }
+      continue;
+    }
+    // Zusatzpositionen: lückenlos packen (am Prellbock anliegend bzw. ab der Zufahrt).
+    const total = occupied.reduce((sum, { id }) => sum + (lengthOf.get(id) ?? 0), 0);
+    let offset = location.farEnd === 'buffer' ? Math.max(0, location.usableMm - total) : 0;
+    for (const { id } of occupied) {
+      placements.push({
+        vehicleId: id,
+        locationId: location.locationId,
+        slotId: '',
+        offsetMm: offset,
+      });
+      offset += lengthOf.get(id) ?? 0;
+    }
+  }
+  return placements;
+}
+
+export function placedIds(grid: SetupGrid): Set<string> {
+  return new Set(grid.flatMap((location) => location.slots.filter((id): id is string => !!id)));
+}
+
+export function setSlot(
+  grid: SetupGrid,
+  locationId: string,
+  index: number,
+  vehicleId: string | null,
+): SetupGrid {
+  if (vehicleId && placedIds(grid).has(vehicleId)) return grid; // jedes Fahrzeug nur einmal
+  return grid.map((location) =>
+    location.locationId === locationId
+      ? { ...location, slots: location.slots.map((id, i) => (i === index ? vehicleId : id)) }
+      : location,
+  );
+}
+
+export function clearGrid(grid: SetupGrid): SetupGrid {
+  return grid.map((location) => ({
+    ...location,
+    // Zusatzpositionen verschwinden mit ihren Fahrzeugen.
+    slots: Array.from({ length: location.regularCount }, () => null),
+  }));
+}
+
+export interface TargetRange {
+  wagonMin: number;
+  wagonMax: number;
+  locomotiveMax: number;
+}
+
+/** Bereich der Schieberegler aus den gewählten Standorten und Fahrzeugen. */
+export function targetRange(
+  grid: SetupGrid,
+  options: Pick<SetupOptions, 'disabledLocationIds'>,
+  wagonsAvailable: number,
+  locomotivesAvailable: number,
+): TargetRange {
+  const enabled = grid.filter(
+    (location) => !options.disabledLocationIds.includes(location.locationId),
+  );
+  const wagonSlots = enabled
+    .filter((location) => location.allowsWagons)
+    .reduce((sum, location) => sum + location.regularCount, 0);
+  const locoSlots = enabled
+    .filter((location) => location.allowsLocomotives)
+    .reduce((sum, location) => sum + location.regularCount, 0);
+  const wagonMax = Math.max(0, Math.min(Math.floor(wagonSlots * maxWagonShare), wagonsAvailable));
+  return {
+    wagonMin: Math.min(1, wagonMax),
+    wagonMax,
+    locomotiveMax: Math.max(0, Math.min(maxLocomotiveTarget, locomotivesAvailable, locoSlots)),
+  };
+}
+
+export function effectiveWagonTarget(options: SetupOptions, range: TargetRange): number {
+  const wanted = options.wagonTarget ?? Math.ceil((range.wagonMin + range.wagonMax) / 2);
+  return Math.max(range.wagonMin, Math.min(range.wagonMax, wanted));
+}
+
+export function effectiveLocomotiveTarget(options: SetupOptions, range: TargetRange): number {
+  return Math.max(
+    Math.min(1, range.locomotiveMax),
+    Math.min(range.locomotiveMax, options.locomotiveTarget),
+  );
+}
+
+export interface FillResult {
+  grid: SetupGrid;
+  addedLocomotives: number;
+  addedWagons: number;
+  /** Fehlende Fahrzeuge, für die es keinen passenden freien Platz oder kein Fahrzeug mehr gab. */
+  missingLocomotives: number;
+  missingWagons: number;
+}
+
+/**
+ * Ergänzt zufällig bis zu den Zielwerten. Bereits aufgestellte Fahrzeuge zählen mit und bleiben
+ * stehen. Nur ausgewählte Standorte und Fahrzeuge; Loks nur auf Standorte mit „Loks erlaubt“,
+ * Wagen nur auf Standorte mit „Wagen erlaubt“.
+ */
+export function fillGrid(
+  rng: Rng,
+  grid: SetupGrid,
+  vehicles: readonly SessionVehicle[],
+  options: SetupOptions,
+  targets: { locomotives: number; wagons: number },
+): FillResult {
+  const next = grid.map((location) => ({ ...location, slots: [...location.slots] }));
+  const placed = placedIds(next);
+  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+  const placedOfKind = (kind: SessionVehicle['kind']) =>
+    [...placed].filter((id) => byId.get(id)?.kind === kind).length;
+  const pool = (kind: SessionVehicle['kind']) =>
+    shuffle(
+      rng,
+      vehicles.filter(
+        (vehicle) =>
+          vehicle.kind === kind &&
+          !placed.has(vehicle.id) &&
+          !options.disabledVehicleIds.includes(vehicle.id),
+      ),
+    );
+  const result = { addedLocomotives: 0, addedWagons: 0, missingLocomotives: 0, missingWagons: 0 };
+  for (const kind of ['locomotive', 'wagon'] as const) {
+    const target = kind === 'locomotive' ? targets.locomotives : targets.wagons;
+    const need = Math.max(0, target - placedOfKind(kind));
+    const candidates = pool(kind);
+    let added = 0;
+    for (let n = 0; n < need; n++) {
+      const free = next.flatMap((location) =>
+        options.disabledLocationIds.includes(location.locationId) ||
+        !(kind === 'locomotive' ? location.allowsLocomotives : location.allowsWagons)
+          ? []
+          : location.slots.flatMap((id, index) =>
+              id === null && index < location.regularCount ? [{ location, index }] : [],
+            ),
+      );
+      const vehicle = candidates[n];
+      if (!vehicle || free.length === 0) break;
+      const [spot] = sample(rng, free, 1);
+      if (!spot) break;
+      spot.location.slots[spot.index] = vehicle.id;
+      placed.add(vehicle.id);
+      added++;
+    }
+    if (kind === 'locomotive') {
+      result.addedLocomotives = added;
+      result.missingLocomotives = need - added;
+    } else {
+      result.addedWagons = added;
+      result.missingWagons = need - added;
+    }
+  }
+  return { grid: next, ...result };
+}
+
+/** Eigenschaften, aus denen beim Start gelost wird (Bonus = positiv, Malus = negativ). */
+export function traitPool(
+  traits: readonly SessionTrait[],
+  options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'>,
+): SessionTrait[] {
+  return traits.filter((trait) =>
+    trait.type === 'Positiv'
+      ? options.bonusTraits
+      : trait.type === 'Negativ'
+        ? options.malusTraits
+        : options.bonusTraits || options.malusTraits,
+  );
+}
+
+/** Leere Eigenschafts-ID: Lok ohne Eigenschaft (beide Gruppen ausgeschaltet). */
+export const noTraitId = '';
+
+/**
+ * Beim Start: jede aufgestellte Lok erhält eine eigene Eigenschaft aus den eingeschalteten
+ * Gruppen (ohne Zurücklegen). Sind beide aus, fahren alle Loks ohne Eigenschaft.
+ */
+export function drawTraits(
+  rng: Rng,
+  locomotiveIds: readonly string[],
+  traits: readonly SessionTrait[],
+  options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'>,
+): { ok: true; locomotives: SessionLocomotive[] } | { ok: false; message: string } {
+  if (!options.bonusTraits && !options.malusTraits) {
+    return {
+      ok: true,
+      locomotives: locomotiveIds.map((vehicleId) => ({ vehicleId, traitId: noTraitId })),
+    };
+  }
+  const pool = traitPool(traits, options);
+  if (pool.length < locomotiveIds.length) {
+    return {
+      ok: false,
+      message: `${locomotiveIds.length} Loks aufgestellt, aber nur ${pool.length} Eigenschaften in den gewählten Gruppen. Weniger Loks aufstellen oder beide Gruppen einschalten.`,
+    };
+  }
+  const drawn = sample(rng, pool, locomotiveIds.length);
+  return {
+    ok: true,
+    locomotives: locomotiveIds.map((vehicleId, index) => ({
+      vehicleId,
+      traitId: drawn[index]?.id ?? noTraitId,
+    })),
+  };
+}

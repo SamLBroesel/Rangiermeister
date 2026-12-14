@@ -16,6 +16,7 @@ import type { OrderSolution } from '../domain/shunting/order';
 import { createModel, stateFromPlacements } from '../domain/shunting/state';
 import type { TrackSystem } from '../domain/track/catalog';
 import type { RangiermeisterDatabase } from './db';
+import { rememberSessionState } from './layoutStates';
 import { ConcurrentEditError, NotFoundError } from './repository';
 import { SessionError } from './sessions';
 
@@ -102,7 +103,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
         this.validate(session, placements, system);
@@ -129,7 +130,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
         const scenario = session.scenario;
@@ -161,7 +162,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
         await this.requireNoOpenOrder(sessionId);
@@ -193,7 +194,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
         await this.requireNoOpenOrder(sessionId);
@@ -219,6 +220,7 @@ export class GameRepository {
           stateRevision: session.stateRevision + 1,
         };
         await this.db.sessions.put(next);
+        await rememberSessionState(this.db, next, this.clock);
         await this.history(
           next,
           'eventConfirmed',
@@ -262,21 +264,25 @@ export class GameRepository {
     action: HistoryAction,
     verb: string,
   ): Promise<Session> {
-    return this.db.transaction('rw', [this.db.sessions, this.db.history], async () => {
-      const session = await this.activeSession(sessionId, expectedRevision);
-      const event = (session.events ?? []).find((entry) => entry.id === eventId);
-      if (event?.status !== from)
-        throw new SessionError('Das Ereignis ist nicht in diesem Zustand.');
-      const next: Session = {
-        ...touch(session, this.clock),
-        events: (session.events ?? []).map((entry) =>
-          entry.id === eventId ? { ...entry, status: to } : entry,
-        ),
-      };
-      await this.db.sessions.put(next);
-      await this.history(next, action, `Ereignis „${eventLabels[event.kind]}“ ${verb}.`);
-      return next;
-    });
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.history, this.db.layoutStates],
+      async () => {
+        const session = await this.activeSession(sessionId, expectedRevision);
+        const event = (session.events ?? []).find((entry) => entry.id === eventId);
+        if (event?.status !== from)
+          throw new SessionError('Das Ereignis ist nicht in diesem Zustand.');
+        const next: Session = {
+          ...touch(session, this.clock),
+          events: (session.events ?? []).map((entry) =>
+            entry.id === eventId ? { ...entry, status: to } : entry,
+          ),
+        };
+        await this.db.sessions.put(next);
+        await this.history(next, action, `Ereignis „${eventLabels[event.kind]}“ ${verb}.`);
+        return next;
+      },
+    );
   }
 
   private async requireNoOpenOrder(sessionId: string) {
@@ -349,7 +355,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const order = await this.db.orders.get(orderId);
         if (!order || order.deleted) throw new NotFoundError('Der Auftrag');
@@ -377,6 +383,7 @@ export class GameRepository {
       stateRevision: session.stateRevision + 1,
     };
     await this.db.sessions.put(next);
+    await rememberSessionState(this.db, next, this.clock);
     const sequence = await this.db.history
       .where('[sessionId+sequence]')
       .between([session.id, 0], [session.id, Infinity])

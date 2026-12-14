@@ -19,6 +19,7 @@ import { contentOf } from '../domain/track/layout';
 import { validateLayout } from '../domain/track/validation';
 import { plural } from '../domain/text';
 import type { RangiermeisterDatabase } from './db';
+import { rememberSessionState } from './layoutStates';
 import { ConcurrentEditError, NotFoundError } from './repository';
 
 export class SessionError extends Error {
@@ -97,7 +98,9 @@ export class SessionRepository {
         const content = contentOf(layout);
         const usedIds = new Set(input.setup.placements.map((placement) => placement.vehicleId));
         const vehicles = input.vehicles.filter((vehicle) => usedIds.has(vehicle.id));
-        const traitIds = new Set(input.setup.locomotives.map((locomotive) => locomotive.traitId));
+        const traitIds = new Set(
+          input.setup.locomotives.map((locomotive) => locomotive.traitId).filter((id) => id !== ''),
+        );
         const traits = input.traits.filter((trait) => traitIds.has(trait.id));
         const problems = checkPlacements(
           content,
@@ -189,7 +192,7 @@ export class SessionRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.history, this.db.orders],
+      [this.db.sessions, this.db.history, this.db.orders, this.db.layoutStates],
       async () => {
         const current = await this.db.sessions.get(id);
         if (!current || current.deleted) throw new NotFoundError('Der Betriebstag');
@@ -219,6 +222,7 @@ export class SessionRepository {
         const next = apply(touched, touched.updatedAt);
         const sequence = (await this.listHistory(id)).length + 1;
         await this.db.sessions.put(next);
+        if (action === 'setupConfirmed') await rememberSessionState(this.db, next, this.clock);
         await this.db.history.add({
           id: createId(),
           sessionId: id,

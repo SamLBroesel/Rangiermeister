@@ -9,7 +9,7 @@ Digitaler Begleiter einer realen Modellbahn. Keine virtuelle Fahrsteuerung, kein
 |---|---|---|
 | A01 | Mehrere Anlagen mit grafischem Gleisplaneditor, Weichen, Gleislängen, Standorten und Lokpositionen | Anlage erstellen, speichern, erneut öffnen; Topologie validieren |
 | A02 | Bibliothek und eigener Fuhrpark, Bilder, Achsen, Länge, Ladung, Kupplung, Sound, Rauch | Fahrzeug hinzufügen, bearbeiten, deaktivieren; Bestand bleibt offline erhalten |
-| A03 | Zufälliger Spielaufbau mit konkreten Fahrzeugen, Eigenschaften und Positionen | Standard 3 Loks, je 1 Eigenschaft, 7+W10 Wagen; keine Überbelegung |
+| A03 | Spielaufbau aus dem bekannten Anlagenzustand, von Hand oder zufällig ergänzt; Eigenschaften beim Start | Schwierigkeitsgrad 1 bis 80 % der Wagenpositionen, Standard 3 Loks, je 1 Eigenschaft (Bonus/Malus wählbar); keine Überbelegung (geändert 14.12.2026, docs/Aufstellung.md) |
 | A04 | Dynamische Aufträge mit internem Lösungsnachweis | Jede angebotene Aufgabe hat eine durch unabhängigen Validator geprüfte Aktionsfolge |
 | A05 | Transport, Tausch, Sortieren, Sammeln, Verteilen, Räumen, Zugbildung, konkrete Fahrzeuge, Typ/Ladung, mehrteilige und verkettete Betriebsaufträge | Jede Familie besitzt positive und negative Tests |
 | A06 | Konfigurierbare Anzahl angebotener Aufträge und automatische Schwierigkeit mit Filter | Nur gültige Alternativen; bei Auswahl andere Angebote verwerfen |
@@ -23,7 +23,7 @@ Digitaler Begleiter einer realen Modellbahn. Keine virtuelle Fahrsteuerung, kein
 | A14 | Musterlösung optional aufdeckbar, standardmäßig verborgen | Schrittweise Hilfe; kein Einfluss auf Wertung (keine Punkte) |
 
 ## Bedienablauf
-Startseite → Anlage wählen → Modus und Regeln → Fuhrpark auswählen → Aufstellung generieren → real aufstellen und bestätigen → Auftrag auswählen → Lok auswählen → physisch rangieren → Ergebnis bestätigen → Zustand aktualisieren → nächster Auftrag oder Ende.
+Startseite → Anlage wählen → Aufstellung (Optionen, Fahrzeuge, Aufstellplan, Spielregeln) → starten (Eigenschaften werden verlost) → real aufstellen und bestätigen → Auftrag auswählen → Lok auswählen → physisch rangieren → Ergebnis bestätigen → Zustand aktualisieren → nächster Auftrag oder Ende.
 
 ## Prioritäten
 Phase 0 ist ausschließlich Design-Dummy. Die Kernanforderungen A01–A07, A11–A14 bilden die Basis; weitere Modi und Ereignisse werden danach umgesetzt. Keine Aufgabe ohne validierten Nachweis freigeben, auch nicht im MVP.
