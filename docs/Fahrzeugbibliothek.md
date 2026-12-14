@@ -42,7 +42,7 @@ ihnen ein Bild zugeordnet oder sie durch Fahrzeuge aus der Bibliothek ersetzt we
 
 ## Bildprüfung (Alpha) beim Import
 
-Alle 18 Bilder (Stand 14.12.2026) haben einen Alpha-Kanal und sind freigestellt (transparente
+Alle 19 Bilder (Stand 14.12.2026) haben einen Alpha-Kanal und sind freigestellt (transparente
 Ecken). „Gedeckter Güterwagen, Green Lantern, Laterne, 2-Achsen.png“ hatte einen weißen,
 nicht transparenten Hintergrund; mit Zustimmung des Anwenders wurde er am 14.12.2026
 freigestellt: Vom Rand her zusammenhängende, fast weiße Pixel (alle Kanäle ≥ 232) und weiße Inseln

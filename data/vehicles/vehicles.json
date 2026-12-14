@@ -340,5 +340,24 @@
     "smoke": false,
     "light": false,
     "available": true
+  },
+  {
+    "id": "kesselwagen-gelb-2-achsen",
+    "kind": "wagon",
+    "name": "Kesselwagen Shell",
+    "number": "",
+    "operator": "DB",
+    "manufacturer": "Piko",
+    "articleNumber": "57707",
+    "axles": 2,
+    "vehicleType": "Kessel",
+    "cargo": "Treibstoff",
+    "image": "data/vehicles/Kesselwagen, gelb, 2-Achsen.png",
+    "lengthMm": 103,
+    "coupling": "maerklinShort",
+    "sound": false,
+    "smoke": false,
+    "light": false,
+    "available": true
   }
 ]
