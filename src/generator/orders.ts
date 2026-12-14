@@ -40,6 +40,7 @@ import {
 import { replay } from '../solver/replay';
 import { solve, solverVersion, type SolveBudget } from '../solver/solver';
 import { orderText, type TextNames } from './orderText';
+import { locationCardCounts } from '../domain/setup/positions';
 
 export const generatorVersion = 'orders-2';
 
@@ -108,6 +109,8 @@ export interface GenerationContext {
   state: ShuntingState;
   env: TraitEnvironment;
   locationIds: string[];
+  /** Standortkarten je Standort (= Stellplätze) für das Ziehen von Standortkarten. */
+  locationCards: Map<string, number>;
   locoIds: string[];
   traitOf: Map<string, string>;
   sequences: Map<string, string[]>;
@@ -158,6 +161,7 @@ export function createContext(
       state,
       env: traitEnvironment(network, input.content.locations),
       locationIds,
+      locationCards: locationCardCounts(input.content, input.system, input.vehicles),
       locoIds,
       traitOf: new Map(input.locomotives.map((entry) => [entry.vehicleId, entry.traitId])),
       sequences,

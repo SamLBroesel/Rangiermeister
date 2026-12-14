@@ -45,14 +45,10 @@ grafischer Anlageneditor samt Validierung.
 
 ## Bewusst offen / Entwurf
 
-- Kupplungsarten und die Bauart-Vorschläge im Fuhrpark sind Entwurfslisten.
-- Fahrzeugnamen aus der Bibliothek sind aus den Grafiken abgeleitete Vorschläge.
+- Die Bauart-Vorschläge im Fuhrpark sind eine Entwurfsliste. Kupplungsarten und Fahrzeugdaten der
+  Bibliothek stammen seit 14.12.2026 aus der Fahrzeugdatenbank (docs/Fahrzeugbibliothek.md).
 - Kapazitäten an Standorten sind nur Hinweise. Maßgeblich wird ab Phase 2 die Längenprüfung.
-- Die Bedeutung von Stellplatz-Abständen („mm ab Zufahrt“) wird mit der Aufstellung in Phase 2
-  bestätigt.
 - Die Lage des Timesavers auf der realen Grundplatte ist unbestätigt (der Plan wird zentriert).
-- Export/Import und der Dropbox-Abgleich folgen in Phase 7. In Phase 1 gibt es nur Anmeldung und
-  Verbindungstest.
 
 ## Tests
 

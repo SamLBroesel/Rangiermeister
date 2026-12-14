@@ -85,8 +85,6 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
 
 ## Bewusst offen
 
-- Auftragsauswahl, Lokeigenschaften als Regeln und Anzeige der Musterlösung folgen in Phase 4.
-  Angebote werden deshalb noch nicht gespeichert.
 - Entkupplungsstellen und Kupplungstypen sind nicht modelliert. Kuppeln gilt überall als möglich,
   bis die reale Anlage vermessen ist.
 - Lokwechsel innerhalb eines Auftrags unterstützt der Solver bereits technisch (mehrere Loks als

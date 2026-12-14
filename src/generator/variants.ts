@@ -1,7 +1,7 @@
 // Varianten eines gewählten Auftrags aus positiven Lokeigenschaften (docs/Lokeigenschaften.md,
 // Entwurf). Jede Variante ist ein neuer Auftrag: neu aufgebaut aus dem aktuellen Zustand, neu
 // gelöst und per Replay geprüft. Angeboten wird nur, was mit der Lok der Eigenschaft lösbar ist.
-import { createRng, shuffle } from '../domain/random';
+import { createRng, drawOrder } from '../domain/random';
 import type { OrderOffer, OrderParams } from '../domain/shunting/order';
 import type { TraitOption } from '../domain/traits/traitRules';
 import { goalSignature } from '../domain/shunting/goal';
@@ -145,6 +145,7 @@ function variantParams(
   const rng = createRng(request.seed);
   const others = (used: readonly string[]) =>
     context.locationIds.filter((id) => !used.includes(id));
+  const cards = (id: string) => context.locationCards.get(id) ?? 0;
   switch (option) {
     case 'flexibleCoupling': {
       if (params.family !== 'single') {
@@ -172,8 +173,9 @@ function variantParams(
     case 'redrawLocation': {
       const slot = request.slot ?? 0;
       if (slot < 0 || slot >= slots.length) return { message: 'Unbekannter Standort.' };
-      // Neu ziehen: zufällige Reihenfolge; der erste lösbare Standort gilt (siehe evaluate).
-      return shuffle(rng, others(slots))
+      // Neu ziehen aus dem Kartenstapel (eine Karte je Stellplatz); der erste lösbare Standort
+      // gilt (siehe evaluate).
+      return drawOrder(rng, others(slots), cards)
         .map((id) =>
           withLocations(
             context,
@@ -188,7 +190,7 @@ function variantParams(
       const extra: string[] = [];
       for (let i = 0; i < slots.length; i++) {
         const pool = others([...slots, ...extra]);
-        const pick = shuffle(rng, pool)[0];
+        const pick = drawOrder(rng, pool, cards)[0];
         extra.push(pick ?? '');
       }
       const combos: string[][] = [[]];

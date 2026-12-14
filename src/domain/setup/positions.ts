@@ -65,6 +65,19 @@ export function maxVehicleLength(vehicles: readonly SessionVehicle[]): number {
   return vehicles.reduce((max, vehicle) => Math.max(max, vehicle.lengthMm), 0);
 }
 
+/**
+ * Standortkarten je Standort = reguläre Stellplätze (Nutzlänge ÷ längstes Fahrzeug, abgerundet),
+ * wie am realen Spieltisch: Ein Gleis mit 5 Stellplätzen liegt mit 5 Karten im Stapel.
+ */
+export function locationCardCounts(
+  content: LayoutContent,
+  system: TrackSystem,
+  vehicles: readonly SessionVehicle[],
+): Map<string, number> {
+  const { grid } = gridFromPlacements(content, system, [], maxVehicleLength(vehicles));
+  return new Map(grid.map((location) => [location.locationId, location.regularCount]));
+}
+
 /** Erster Abstand (mm ab Zufahrt) des Rasters eines Standorts. */
 function gridBase(location: LocationSlots, slotMm: number): number {
   return location.farEnd === 'buffer'

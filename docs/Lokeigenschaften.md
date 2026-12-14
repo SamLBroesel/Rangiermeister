@@ -9,6 +9,7 @@ Einmal pro Auftrag darf statt des geforderten vordersten, mittleren oder hinters
 
 ## Disponent (Positiv)
 Nachdem die Standortkarten gezogen wurden, darf eine davon einmal neu gezogen werden.
+(Im Stapel liegt je Standort eine Karte pro Stellplatz; größere Gleise werden häufiger gezogen.)
 
 **Digitale Umsetzung (Entwurf):** Ein Standortparameter neu ziehen; neu prüfen.
 

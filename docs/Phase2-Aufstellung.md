@@ -54,11 +54,10 @@ und Wiederaufnahme. Regeln: `docs/Spielregeln.md` (Vorbereitung).
 - Der Anteil 60:40 ist ein Entwurfswert.
 - „Positionen in mm ab der Zufahrt“ meint das zufahrtseitige Fahrzeugende. Fahrzeuglängen gelten
   über Puffer ohne zusätzlichen Kupplungsabstand.
-- Den Freiraum für Lok und Rangierbewegungen prüft in Phase 2 noch niemand. Das übernimmt der Solver
-  in Phase 3. Eine Aufstellung ist damit keine Lösbarkeitsaussage.
+- Eine Aufstellung ist keine Lösbarkeitsaussage; angeboten werden nur Aufträge mit geprüfter
+  Musterlösung (Phase 3).
 - Lokstellplätze dürfen in Standorten mit Wagenstellplätzen liegen. Die Längenprüfung zählt dann
   beide.
-- Modi außer Solo, Spielende-Bedingungen, Korrektur und Zwischenzustände folgen in Phase 5 und 6.
 - Der Timesaver war wegen der ungeklärten DKW-Geometrie gesperrt. Seit dem 14.12.2026 ist die DKW
   freigegeben (DKW-24624.md); eine Kopie braucht nur noch Standorte.
 

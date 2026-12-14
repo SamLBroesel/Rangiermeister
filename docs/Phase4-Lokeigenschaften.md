@@ -73,8 +73,10 @@ Die Bestätigung der Ausführung, Korrekturen und das Spielende folgen in Phase 
    Aufträgen insgesamt? Umgesetzt ist: in Folge.
 4. Nr. 18: Darf der Spezialist andere Wagen zwischendurch schieben? Umgesetzt ist: nein, um auf
    der sicheren Seite zu bleiben.
-5. Nr. 02/08: Wie werden Standortkarten am realen Tisch gezogen? Digital zieht die App zufällig
-   aus den Standorten der Anlage.
+5. Nr. 02/08: Wie werden Standortkarten am realen Tisch gezogen? – *Entschieden (14.12.2026): je
+   Standort so viele Karten wie Stellplätze (Nutzlänge ÷ längstes Fahrzeug des Betriebstags);
+   Gleise mit mehr Plätzen werden entsprechend häufiger gezogen. Umgesetzt mit `drawOrder` und
+   `locationCardCounts`, abgewählte Standorte haben keine Karte.*
 6. Zuordnung der Eigenschaft bei mehreren Loks mit derselben Eigenschaft: Einsätze zählen je
    Eigenschaft, nicht je Lok.
 

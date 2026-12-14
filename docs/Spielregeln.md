@@ -8,6 +8,8 @@ Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Je
 - Eigenschaften werden erst beim Start verlost: jede aufgestellte Lok eine eigene aus den eingeschalteten Gruppen Bonus (positiv) und Malus (negativ). Sind beide aus, fahren die Loks ohne Eigenschaft.
 - Aufstellung erst nach Bestätigung verbindlich. Jeder bestätigte Zustand des Betriebstags (auch das Spielende) wird zum Zustand der Anlage.
 
+Standortkarten: Je Standort liegen so viele Karten im Stapel wie er Stellplätze hat (Nutzlänge ÷ längstes Fahrzeug des Betriebstags). Gleise mit mehr Plätzen werden dadurch häufiger gezogen. Die App zieht so, wenn eine Lokeigenschaft eine Standortkarte neu oder zusätzlich ziehen lässt (Nr. 02, 08).
+
 Frachttyp ist im Grundspiel irrelevant; nur spezielle Aufträge nutzen ihn.
 
 ## Betrieb

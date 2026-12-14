@@ -33,6 +33,24 @@ export function shuffle<T>(rng: Rng, items: readonly T[]): T[] {
   return result;
 }
 
+/**
+ * Reihenfolge wie beim Ziehen aus einem Kartenstapel, in dem jeder Eintrag so viele Karten hat wie
+ * sein Gewicht: gezogen wird ohne Zurücklegen, gezählt wird die erste Karte jedes Eintrags.
+ * Einträge mit Gewicht 0 haben keine Karte und fehlen im Ergebnis.
+ */
+export function drawOrder<T>(rng: Rng, items: readonly T[], weight: (item: T) => number): T[] {
+  const deck = items.filter((item) => weight(item) > 0);
+  const result: T[] = [];
+  while (deck.length > 0) {
+    const total = deck.reduce((sum, item) => sum + weight(item), 0);
+    let ticket = randomInt(rng, total);
+    const index = deck.findIndex((item) => (ticket -= weight(item)) < 0);
+    const [picked] = deck.splice(index < 0 ? 0 : index, 1);
+    result.push(picked as T);
+  }
+  return result;
+}
+
 /** Ziehen ohne Zurücklegen. */
 export function sample<T>(rng: Rng, items: readonly T[], count: number): T[] {
   return shuffle(rng, items).slice(0, count);

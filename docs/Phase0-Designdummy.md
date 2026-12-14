@@ -99,11 +99,15 @@ Die Importdaten wurden nicht verändert und keine Verbindungen ergänzt (per Tes
    Soll der Dummy dabei per GitHub Pages veröffentlicht werden? – *Nachtrag 11.12.2026: auf Wunsch nachgeholt (GitHub-Workflows, Dropbox-Verbindung).*
 2. **Vorlage-Projekt:** ReDo nutzt Preact mit eigenem Service Worker, GymTrack und Seedly nutzen React mit
    vite-plugin-pwa. Für Phase 1 ist React verbindlich. Ist GymTrack/Seedly als technische Vorlage richtig und
-   ReDo nur für Pipeline und Dropbox-Sync?
+   ReDo nur für Pipeline und Dropbox-Sync? – *Erledigt: React mit vite-plugin-pwa (Phase 1), ReDo als Vorlage
+   für Pipeline und Dropbox.*
 3. **Timesaver:** Welche Gleise sind welche Standorte, wie viele Wagen fassen sie und wo stehen die Loks?
-   Soll der Timesaver die Standardanlage für Spielrunden werden oder die fiktive Demoanlage bleiben?
-4. **Grafiken:** Werden für G6 und BP-Kesselwagen neu freigestellte Grafiken nachgeliefert?
+   Soll der Timesaver die Standardanlage für Spielrunden werden oder die fiktive Demoanlage bleiben? –
+   *Erledigt (14.12.2026): Die Beispielanlage bleibt unverändert; der Anwender hat in seiner Kopie die
+   Standorte selbst angelegt.*
+4. **Grafiken:** Werden für G6 und BP-Kesselwagen neu freigestellte Grafiken nachgeliefert? – *Erledigt
+   (14.12.2026): Fahrzeugbilder kommen nur noch aus der Fahrzeugdatenbank (docs/Fahrzeugbibliothek.md).*
 5. **Fahrzeugdaten:** Die Namen, Nummern und Ausstattung im Dummy sind Beispiele. Gibt es eine Liste des echten
-   Fuhrparks mit gemessenen Längen?
+   Fuhrparks mit gemessenen Längen? – *Erledigt (14.12.2026): data/vehicles/Vehicles.xlsx.*
 6. **Schwierigkeitsplaketten:** Sind Sterne als reine Einstufung gewünscht, oder sollen sie wegen „keine Punkte“
-   entfallen?
+   entfallen? – *Erledigt: Schwierigkeit als Einstufung leicht/mittel/schwer, ohne Punktwertung.*
