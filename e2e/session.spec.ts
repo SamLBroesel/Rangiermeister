@@ -61,6 +61,8 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   // Ein unvermessener Wagen wird ausdrücklich ausgeschlossen.
   await page.getByRole('button', { name: 'Aus Bibliothek', exact: true }).click();
   await page.locator('.library-picker__item').nth(3).click();
+  // Bibliotheksfahrzeuge bringen ihre Länge mit; für den Test ohne Länge speichern.
+  await page.getByRole('dialog').getByLabel('Länge über Puffer (mm)').fill('');
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
 
   await page.goto('./');

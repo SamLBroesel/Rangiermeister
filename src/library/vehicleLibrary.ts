@@ -1,62 +1,68 @@
-// Mitgelieferte Fahrzeugvorlagen aus data/vehicle-library.json (Bild, Achszahl, Prüfvermerk).
-// Die Bibliothek enthält keine Bezeichnungen; die folgenden Namen, Bauarten und Ladungen sind aus den
-// Grafiken abgeleitete Vorschläge und beim Übernehmen in den eigenen Fuhrpark frei änderbar.
+// Fahrzeugbibliothek = Fahrzeugdatenbank des Anwenders (data/vehicles/Vehicles.xlsx, per
+// `npm run vehicles` nach data/vehicles/vehicles.json übertragen). Andere Fahrzeuge und Bilder
+// enthält die Bibliothek nicht. Die Daten werden beim Übernehmen vollständig in den Fuhrpark
+// kopiert (einschließlich Länge, Kupplung, Ausstattung und Einsatzbereitschaft).
 import { z } from 'zod';
-import libraryJson from '../../data/vehicle-library.json';
-import type { TemplateView } from '../domain/fleet/vehicle';
+import libraryJson from '../../data/vehicles/vehicles.json';
+import { couplingTypes, type TemplateView } from '../domain/fleet/vehicle';
 
 const libraryEntrySchema = z.object({
-  id: z.string(),
+  id: z.string().regex(/^[a-z0-9-]+$/),
   kind: z.enum(['locomotive', 'wagon']),
-  image: z.string(),
-  measuredLengthMm: z.number().nullable(),
-  axles: z.number().nullable(),
-  requiresVerification: z.boolean(),
+  name: z.string().min(1),
+  number: z.string(),
+  operator: z.string(),
+  manufacturer: z.string(),
+  articleNumber: z.string(),
+  axles: z.number().int().nullable(),
+  vehicleType: z.string(),
+  cargo: z.string(),
+  image: z.string().regex(/^data\/vehicles\/[^/\\]+\.png$/),
+  lengthMm: z.number().int(),
+  coupling: z.enum(couplingTypes),
+  sound: z.boolean(),
+  smoke: z.boolean(),
+  light: z.boolean(),
+  available: z.boolean(),
 });
 
-const suggestions: Record<string, { name: string; vehicleType: string; cargo: string }> = {
-  autotransport: { name: 'Autotransportwagen', vehicleType: 'Autotransport', cargo: 'Pkw' },
-  'bauwagen-zweiachsig': { name: 'Bauzugwagen', vehicleType: 'Bauzug', cargo: '' },
-  'bp-kessel': { name: 'Kesselwagen BP', vehicleType: 'Kessel', cargo: 'Mineralöl' },
-  'db-planenwagen': { name: 'Schiebeplanenwagen', vehicleType: 'Planen', cargo: '' },
-  falns: { name: 'Selbstentladewagen Falns', vehicleType: 'Schüttgut', cargo: '' },
-  fals: { name: 'Selbstentladewagen Fals', vehicleType: 'Schüttgut', cargo: '' },
-  flachwagen: { name: 'Rungenwagen', vehicleType: 'Flach', cargo: '' },
-  gatx: { name: 'Kesselwagen GATX', vehicleType: 'Kessel', cargo: '' },
-  gedeckt: { name: 'Gedeckter Güterwagen', vehicleType: 'Gedeckt', cargo: 'Stückgut' },
-  holz: { name: 'Holztransportwagen', vehicleType: 'Flach', cargo: 'Rundholz' },
-  'kohle-zweiachsig': { name: 'Kohlewagen', vehicleType: 'Offen', cargo: 'Kohle' },
-  'offener-wagen': { name: 'Offener Güterwagen', vehicleType: 'Offen', cargo: '' },
-  schiebewand: { name: 'Schiebewandwagen', vehicleType: 'Gedeckt', cargo: '' },
-  schuettgut: { name: 'Schüttgutwagen', vehicleType: 'Schüttgut', cargo: '' },
-  schwerlast: { name: 'Schwerlastwagen', vehicleType: 'Flach', cargo: '' },
-  'vtg-kessel': { name: 'Kesselwagen VTG', vehicleType: 'Kessel', cargo: '' },
-  'br365-db': { name: 'BR 365', vehicleType: 'Diesel-Rangierlok', cargo: '' },
-  'br365-railadventure': {
-    name: 'BR 365 RailAdventure',
-    vehicleType: 'Diesel-Rangierlok',
-    cargo: '',
-  },
-  br80: { name: 'BR 80', vehicleType: 'Dampf-Tenderlok', cargo: '' },
-  'dr106-2': { name: 'BR 106', vehicleType: 'Diesel-Rangierlok', cargo: '' },
-  g6: { name: 'G 6', vehicleType: 'Diesel-Rangierlok', cargo: '' },
-};
+export type LibraryEntry = z.infer<typeof libraryEntrySchema>;
 
-export const libraryTemplates: readonly TemplateView[] = z
+export const libraryEntries: readonly LibraryEntry[] = z
   .array(libraryEntrySchema)
-  .parse(libraryJson)
-  .map((entry) => {
-    const suggestion = suggestions[entry.id];
-    return {
-      id: entry.id,
-      builtIn: true,
+  .parse(libraryJson);
+
+export const libraryTemplates: readonly TemplateView[] = libraryEntries.map((entry) => {
+  const image = { kind: 'library' as const, path: entry.image };
+  return {
+    id: entry.id,
+    builtIn: true,
+    kind: entry.kind,
+    name: entry.name,
+    axles: entry.axles,
+    vehicleType: entry.vehicleType,
+    cargo: entry.cargo,
+    image,
+    nominalLengthMm: entry.lengthMm,
+    requiresVerification: false,
+    vehicle: {
       kind: entry.kind,
-      name: suggestion?.name ?? entry.id,
+      name: entry.name,
+      number: entry.number,
+      operator: entry.operator,
+      manufacturer: entry.manufacturer,
+      articleNumber: entry.articleNumber,
       axles: entry.axles,
-      vehicleType: suggestion?.vehicleType ?? '',
-      cargo: suggestion?.cargo ?? '',
-      image: { kind: 'library', path: entry.image },
-      nominalLengthMm: entry.measuredLengthMm,
-      requiresVerification: entry.requiresVerification,
-    };
-  });
+      vehicleType: entry.vehicleType,
+      cargo: entry.cargo,
+      image,
+      measuredLengthMm: entry.lengthMm,
+      coupling: entry.coupling,
+      sound: entry.sound,
+      smoke: entry.smoke,
+      light: entry.light,
+      available: entry.available,
+      notes: '',
+    },
+  };
+});

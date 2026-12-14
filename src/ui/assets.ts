@@ -27,13 +27,39 @@ export function brandingImageUrl(brandingPath: string): string {
   return assetUrl(`${folder}/${toAssetName(file ?? '')}.webp`);
 }
 
+/** Name der Web-Ableitung eines Fahrzeugbilds (wie scripts/vehicle-library.mjs; Test sichert Gleichheit). */
+export function vehicleImageName(fileName: string): string {
+  return fileName
+    .normalize('NFC')
+    .replace(/\.[^.]+$/, '')
+    .replaceAll('ä', 'ae')
+    .replaceAll('ö', 'oe')
+    .replaceAll('ü', 'ue')
+    .replaceAll('Ä', 'Ae')
+    .replaceAll('Ö', 'Oe')
+    .replaceAll('Ü', 'Ue')
+    .replaceAll('ß', 'ss')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 /**
- * Grafiken, deren Freistellung bei der Alpha-Prüfung (Phase 0) durchgefallen ist: Der Hintergrund
- * enthält ein eingebranntes Schachbrettmuster statt Transparenz. Sie werden gekennzeichnet gezeigt.
+ * Web-URL eines mitgelieferten Fahrzeugbilds. Nur Bilder der Fahrzeugdatenbank (data/vehicles/)
+ * werden ausgeliefert; frühere Fahrzeuggrafiken aus branding/ gibt es nicht mehr (null).
  */
+export function libraryImageUrl(path: string): string | null {
+  const vehicle = /^data\/vehicles\/([^/\\]+)$/.exec(path);
+  if (vehicle) return assetUrl(`vehicles/${vehicleImageName(vehicle[1] ?? '')}.webp`);
+  if (/^branding\/(locomotives|wagons)\//.test(path)) return null;
+  return brandingImageUrl(path);
+}
+
+/** Bilder mit bekanntem Mangel (z. B. fehlerhafte Freistellung); werden gekennzeichnet gezeigt. */
 export const imageIssues: Readonly<Record<string, string>> = {
-  'branding/locomotives/g6.png': 'Freistellung fehlerhaft (Schachbrettmuster im Bild)',
-  'branding/wagons/bp-kessel.png': 'Freistellung fehlerhaft (Schachbrettmuster im Bild)',
+  // Alpha-Prüfung beim Import der Fahrzeugdatenbank (14.12.2026): weißer, nicht transparenter Grund.
+  'data/vehicles/Gedeckter Güterwagen, Green Lantern, Laterne, 2-Achsen.png':
+    'Hintergrund nicht freigestellt (weiß statt transparent)',
 };
 
 /** SVG-Funktionsicons aus branding/icons (currentColor, per CSS-Maske eingefärbt). */

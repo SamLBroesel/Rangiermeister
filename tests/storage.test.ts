@@ -99,11 +99,31 @@ describe('Anlagen speichern', () => {
 });
 
 describe('Fuhrpark speichern', () => {
-  it('übernimmt eine Vorlage ohne Länge und prüft Eingaben', async () => {
-    const template = libraryTemplates.find((entry) => entry.id === 'gedeckt')!;
+  it('übernimmt ein Bibliotheksfahrzeug mit allen Daten der Fahrzeugdatenbank und prüft Eingaben', async () => {
+    const template = libraryTemplates.find((entry) => entry.id === 'br362-db')!;
     const vehicle = await repo.createVehicle(vehicleFromTemplate(template), template.id);
-    expect(vehicle.measuredLengthMm).toBeNull();
-    expect(vehicle.image).toEqual({ kind: 'library', path: 'branding/wagons/gedeckt.png' });
+    expect(vehicle).toMatchObject({
+      kind: 'locomotive',
+      name: 'BR 362',
+      number: '362 614',
+      operator: 'DB',
+      manufacturer: 'ESU',
+      articleNumber: '31742',
+      axles: 3,
+      measuredLengthMm: 121,
+      coupling: 'digital',
+      sound: true,
+      smoke: true,
+      light: true,
+      available: true,
+      templateId: 'br362-db',
+    });
+    expect(vehicle.image).toEqual({ kind: 'library', path: 'data/vehicles/BR362 DB.png' });
+    // Eine Vorlage ohne Datensatz (eigene Vorlage) übernimmt die Länge nicht.
+    const { vehicle: _full, ...withoutData } = template;
+    void _full;
+    const own = vehicleFromTemplate(withoutData);
+    expect(own.measuredLengthMm).toBeNull();
     const updated = await repo.updateVehicle(
       vehicle.id,
       { ...vehicle, measuredLengthMm: 142, available: false },

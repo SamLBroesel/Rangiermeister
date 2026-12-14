@@ -10,6 +10,7 @@
   },
   "scripts": {
     "assets": "node scripts/prepare-assets.mjs",
+    "vehicles": "node scripts/vehicle-library.mjs",
     "predev": "npm run assets",
     "dev": "vite",
     "prebuild": "npm run assets",

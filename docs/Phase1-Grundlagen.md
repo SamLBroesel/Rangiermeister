@@ -15,7 +15,8 @@ grafischer Anlageneditor samt Validierung.
   bis 8 MB, geprüft über die Dateisignatur.
 - **Fuhrpark:** Loks und Güterwagen, aus der Bibliothek übernommen oder selbst angelegt, mit eigenem
   Foto. Filter nach Achsen, Bauart und Einsatzbereitschaft. Abstellen über „Einsatzbereit“, Löschen
-  mit Bestätigung. Mitgelieferte Daten gelten als „nicht vermessen“.
+  mit Bestätigung. Mitgelieferte Daten galten als „nicht vermessen“; seit 14.12.2026 ist die
+  Bibliothek die Fahrzeugdatenbank des Anwenders mit Längen (docs/Fahrzeugbibliothek.md).
 - **Anlagen:** Neue Anlage, Beispiel kopieren (Original bleibt unverändert), umbenennen, löschen mit
   Bestätigung.
 - **Editor:**

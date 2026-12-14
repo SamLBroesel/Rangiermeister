@@ -327,8 +327,8 @@ function LibraryPicker({
   return (
     <Dialog open title="Aus der Bibliothek wählen" onClose={onClose}>
       <p className="small muted">
-        Bezeichnung, Bauart und Ladung sind Vorschläge und beim Übernehmen änderbar. Mitgelieferte
-        Fahrzeuge sind nicht vermessen.
+        Fahrzeuge aus der eigenen Fahrzeugdatenbank mit allen Daten (Länge, Kupplung, Ausstattung);
+        beim Übernehmen noch änderbar.
       </p>
       <ul className="library-picker">
         {templates.map((template) => (
@@ -343,7 +343,13 @@ function LibraryPicker({
                 <strong>{template.name}</strong>
                 <span className="small muted">
                   {' '}
-                  {[template.vehicleType, template.axles ? `${template.axles} Achsen` : null]
+                  {[
+                    template.vehicle?.manufacturer,
+                    template.vehicle?.articleNumber,
+                    template.vehicleType,
+                    template.axles ? `${template.axles} Achsen` : null,
+                    template.nominalLengthMm ? `${template.nominalLengthMm} mm` : null,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>

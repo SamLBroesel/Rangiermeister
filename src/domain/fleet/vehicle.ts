@@ -8,16 +8,34 @@ export const templateSchemaVersion = 1;
 
 export type VehicleKind = 'locomotive' | 'wagon';
 
-/** Bildquelle: mitgelieferte Grafik (Pfad unter branding/) oder eigenes Bild aus der Datenbank. */
+/**
+ * Bildquelle: mitgeliefertes Fahrzeugbild (Pfad unter data/vehicles/, aus der Fahrzeugdatenbank)
+ * oder eigenes Bild aus der Datenbank. Ältere Einträge können noch auf branding/ zeigen; diese
+ * Grafiken werden nicht mehr ausgeliefert und erscheinen als „Kein Bild“.
+ */
 export type ImageRef =
   { kind: 'library'; path: string } | { kind: 'asset'; assetId: string } | null;
 
-export const couplingTypes = ['nem362', 'relex', 'telex', 'claw', 'other'] as const;
+export const couplingTypes = [
+  'nem362',
+  'nem',
+  'digital',
+  'maerklinHook',
+  'maerklinShort',
+  'relex',
+  'telex',
+  'claw',
+  'other',
+] as const;
 export type CouplingType = (typeof couplingTypes)[number];
 
-/** Entwurfsliste, mit realem Fuhrpark abzugleichen. */
+/** Kupplungsarten; nem362, nem, digital, maerklinHook und maerklinShort aus der Fahrzeugdatenbank. */
 export const couplingLabels: Record<CouplingType, string> = {
-  nem362: 'Kurzkupplung (NEM 362)',
+  nem362: 'NEM + Kurzkupplung (NEM 362)',
+  nem: 'NEM-Kupplung',
+  digital: 'Digitalkupplung (fernbedienbar)',
+  maerklinHook: 'Märklin-Bügelkupplung',
+  maerklinShort: 'Märklin-Kurzkupplung',
   relex: 'Relex-Kupplung',
   telex: 'Telex (fernbedienbar)',
   claw: 'Klauenkupplung',
@@ -87,8 +105,10 @@ export interface OwnTemplate extends EntityMeta, TemplateData {}
 export interface TemplateView extends TemplateData {
   id: string;
   builtIn: boolean;
-  /** Mitgelieferte Daten sind nicht vermessen. */
+  /** Mitgelieferte Daten ohne Länge sind nicht vermessen. */
   requiresVerification: boolean;
+  /** Vollständiger Datensatz aus der Fahrzeugdatenbank (Bibliothek); wird so übernommen. */
+  vehicle?: VehicleData;
 }
 
 const lengthSchema = z
@@ -100,7 +120,10 @@ const lengthSchema = z
 
 const imageRefSchema = z
   .union([
-    z.object({ kind: z.literal('library'), path: z.string().regex(/^branding\/[\w/.-]+\.png$/) }),
+    z.object({
+      kind: z.literal('library'),
+      path: z.string().regex(/^(branding\/[\w/.-]+|data\/vehicles\/[^/\\]+)\.png$/),
+    }),
     z.object({ kind: z.literal('asset'), assetId: z.string().min(1) }),
   ])
   .nullable();
@@ -135,8 +158,12 @@ export const templateDataSchema = z.object({
   nominalLengthMm: lengthSchema,
 });
 
-/** Neues Fahrzeug aus einer Vorlage: Werte übernehmen, Länge bleibt ungemessen. */
+/**
+ * Neues Fahrzeug aus einer Vorlage: Bibliotheksfahrzeuge mit allen Daten der Fahrzeugdatenbank,
+ * sonst Werte übernehmen und Länge ungemessen lassen.
+ */
 export function vehicleFromTemplate(template: TemplateView): VehicleData {
+  if (template.vehicle) return structuredClone(template.vehicle);
   return {
     kind: template.kind,
     name: template.name,

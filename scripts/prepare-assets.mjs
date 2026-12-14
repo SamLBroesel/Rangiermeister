@@ -6,6 +6,7 @@ import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, parse } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { vehicleImageName } from './vehicle-library.mjs';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const brandingRoot = join(projectRoot, 'branding');
@@ -14,9 +15,8 @@ const targetRoot = join(projectRoot, 'public', 'assets');
 /** Ordner aus branding/ mit maximaler Breite und Höhe der Ableitung in Pixeln. */
 // trim: transparente Ränder entfernen (Fahrzeuge und Logos haben bis zu 80 % Leerfläche).
 // Funktionsicons werden nicht beschnitten, weil die Plaketten per CSS-Ausschnitt gezeigt werden.
+// Fahrzeugbilder kommen ausschließlich aus der Fahrzeugdatenbank (data/vehicles, siehe unten).
 const folders = [
-  { folder: 'locomotives', width: 720, height: 480, trim: true },
-  { folder: 'wagons', width: 720, height: 360, trim: true },
   { folder: 'locations', width: 295, height: 197, trim: false },
   { folder: 'icons', width: 320, height: 320, trim: false },
   { folder: 'logos', width: 800, height: 800, trim: true },
@@ -71,6 +71,26 @@ for (const { folder, width, height, trim } of folders) {
       .toFile(target);
     created += 1;
   }
+}
+
+// Fahrzeugbilder der Fahrzeugdatenbank: data/vehicles/<Datei>.png → assets/vehicles/<name>.webp.
+const vehicleSource = join(projectRoot, 'data', 'vehicles');
+const vehicleTarget = join(targetRoot, 'vehicles');
+mkdirSync(vehicleTarget, { recursive: true });
+for (const file of readdirSync(vehicleSource)) {
+  if (!file.endsWith('.png')) continue;
+  const source = join(vehicleSource, file);
+  const target = join(vehicleTarget, `${vehicleImageName(file)}.webp`);
+  if (isCurrent(source, target)) {
+    skipped += 1;
+    continue;
+  }
+  await sharp(source)
+    .trim({ threshold: 1 })
+    .resize({ width: 720, height: 480, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, alphaQuality: 90 })
+    .toFile(target);
+  created += 1;
 }
 
 // App-Icons unverändert übernehmen (bereits in Zielgröße).

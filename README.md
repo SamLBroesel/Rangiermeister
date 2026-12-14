@@ -10,7 +10,7 @@ Phase 7 (alle Phasen umgesetzt): Projektgerüst, lokale Datenbank (IndexedDB üb
 Gleisplaneditor mit Prüfung und Freigabe sowie der Betriebstag: zufälliger Spielaufbau mit Loks,
 Eigenschaften und Stellplätzen, Längenprüfung, verbindliche Bestätigung und Wiederaufnahme sowie Auftragsangebote: Rangiermodell, Solver mit unabhängiger Replay-Prüfung, Generator mit Schwierigkeitsfilter (nur nachgewiesen lösbare Aufträge), Lokeigenschaften als ausführbare Regeln (Entwurf), Auftragsauswahl mit Lokwahl, Varianten und optionaler Musterlösung sowie der vollständige Spielablauf: Abschluss mit Zielprüfung, Zwischenstand, Abbruch, Korrektur, Spielende, Solo und freier Betrieb, Historie sowie abwechselnd und kooperativ, Szenarien/Kampagnen und optionale Betriebsbedingungen, Datensicherung (Export/Import mit Vorschau) und Dropbox-Abgleich mit Konfliktbehandlung; offline nach dem ersten Laden. Die
 Beispielanlage „Timesaver“ wird aus den Originaldaten erzeugt und ist schreibgeschützt. Entscheidungen: `docs/Phase1-Grundlagen.md`,
-`docs/Phase2-Aufstellung.md`, `docs/Phase3-Rangiermodell.md`, `docs/Phase4-Lokeigenschaften.md`, `docs/Phase5-Spielablauf.md`, `docs/Phase6-Modi-Szenarien-Ereignisse.md`, `docs/Phase7-Abgleich-Sicherung.md`, Aufstellung: `docs/Aufstellung.md`, Import: `docs/Gleisplan-Import.md`, DKW 24624: `docs/DKW-24624.md`, Dropbox: `docs/Dropbox.md`.
+`docs/Phase2-Aufstellung.md`, `docs/Phase3-Rangiermodell.md`, `docs/Phase4-Lokeigenschaften.md`, `docs/Phase5-Spielablauf.md`, `docs/Phase6-Modi-Szenarien-Ereignisse.md`, `docs/Phase7-Abgleich-Sicherung.md`, Aufstellung: `docs/Aufstellung.md`, Import: `docs/Gleisplan-Import.md`, DKW 24624: `docs/DKW-24624.md`, Fahrzeugbibliothek: `docs/Fahrzeugbibliothek.md`, Dropbox: `docs/Dropbox.md`.
 
 Der freigegebene Phase-0-Design-Dummy liegt unverändert in `prototype/` und wird nicht mehr
 veröffentlicht.
@@ -27,6 +27,7 @@ npm run lint
 npm test             # Vitest (Domäne, Import, Speicher, Dropbox)
 npm run build        # Produktionsbuild mit Service Worker nach dist/
 npm run preview      # Build lokal ansehen
+npm run vehicles     # Fahrzeugbibliothek aus data/vehicles/Vehicles.xlsx übernehmen
 ```
 
 Für Dropbox lokal `VITE_DROPBOX_APP_KEY` in `.env.local` eintragen. Die Datei wird nie

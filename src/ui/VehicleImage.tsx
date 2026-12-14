@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ImageRef } from '../domain/fleet/vehicle';
 import { repository } from '../storage/instance';
-import { brandingImageUrl, imageIssues } from './assets';
+import { imageIssues, libraryImageUrl } from './assets';
 
 /** Lädt ein eigenes Bild aus der Datenbank als Objekt-URL und gibt sie beim Verlassen frei. */
 function useAssetUrl(assetId: string | null): string | null {
@@ -27,7 +27,7 @@ function useAssetUrl(assetId: string | null): string | null {
 export function useImageUrl(image: ImageRef): string | null {
   const assetUrl = useAssetUrl(image?.kind === 'asset' ? image.assetId : null);
   return image?.kind === 'library'
-    ? brandingImageUrl(image.path)
+    ? libraryImageUrl(image.path)
     : image?.kind === 'asset'
       ? assetUrl
       : null;
