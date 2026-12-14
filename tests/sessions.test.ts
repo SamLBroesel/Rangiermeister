@@ -81,6 +81,22 @@ describe('Betriebstag', () => {
     expect(stored?.layout.pieces).toEqual(layout.pieces);
   });
 
+  it('übernimmt abgewählte Standorte gesperrt in den Betriebstag, die Anlage bleibt unverändert', async () => {
+    const layout = await releasedLayout();
+    const input = draftInput(layout);
+    const used = new Set(input.setup.placements.map((placement) => placement.locationId));
+    const empty = layout.locations.find((location) => !used.has(location.id));
+    const occupied = layout.locations.find((location) => used.has(location.id));
+    if (!empty || !occupied) throw new Error('Testanlage braucht freie und belegte Standorte');
+    const session = await sessions.saveDraft({ ...input, closedLocationIds: [empty.id] });
+    expect(session.layout.locations.find((l) => l.id === empty.id)?.closed).toBe(true);
+    expect(session.layout.locations.filter((l) => l.closed)).toHaveLength(1);
+    expect((await repo.getLayout(layout.id))?.locations.some((l) => l.closed)).toBe(false);
+    await expect(
+      sessions.saveDraft({ ...input, closedLocationIds: [occupied.id] }),
+    ).rejects.toThrow(/abgewählt/);
+  });
+
   it('weist ungültige Aufstellungen zurück', async () => {
     const layout = await releasedLayout();
     const input = draftInput(layout);

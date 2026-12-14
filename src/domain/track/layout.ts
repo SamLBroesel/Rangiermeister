@@ -52,6 +52,12 @@ export interface LayoutLocation {
   allowLocomotives?: boolean;
   /** Dürfen hier Wagen stehen? Fehlt = aus alten Stellplätzen abgeleitet (siehe locationAllows). */
   allowWagons?: boolean;
+  /**
+   * Nur im Anlagen-Schnappschuss eines Betriebstags (und daraus gespeicherter Szenarien): in der
+   * Aufstellung abgewählt und im Spiel quasi nicht vorhanden, also kein Ziel, nicht befahrbar,
+   * keine Fahrzeuge. In der Anlage selbst nie gesetzt.
+   */
+  closed?: boolean;
 }
 
 export type LocationPurpose = 'siding' | 'engineShed';

@@ -16,6 +16,7 @@ import type { TrackSystem } from '../../domain/track/catalog';
 import { Button, Notice, Panel } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { vehicleLabel } from '../orders/orderRequest';
+import { openLocations } from '../../domain/track/locations';
 
 export interface StateEditorProps {
   session: Session;
@@ -91,7 +92,7 @@ export function StateEditor({
     <Panel title={title}>
       <p>{intro}</p>
       <div className="state-editor">
-        {layout.locations.map((location) => {
+        {openLocations(layout).map((location) => {
           const list = sequences.get(location.id) ?? [];
           const info = model.network.locations.get(location.id);
           const segment = info
@@ -154,7 +155,7 @@ export function StateEditor({
                               relocate(vehicleId, location.id, event.target.value)
                             }
                           >
-                            {layout.locations.map((target) => (
+                            {openLocations(layout).map((target) => (
                               <option key={target.id} value={target.id}>
                                 {target.name}
                               </option>

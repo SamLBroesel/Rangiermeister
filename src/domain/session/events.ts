@@ -7,6 +7,7 @@
 import { randomInt, shuffle, type Rng } from '../random';
 import type { ShuntingModel } from '../shunting/state';
 import { locationSequence, stateFromPlacements } from '../shunting/state';
+import { openLocations } from '../track/locations';
 import type { Placement, Session, SessionTrait, SessionVehicle } from './session';
 
 export type EventKind =
@@ -219,8 +220,9 @@ function propose(
       return null;
     }
     case 'arrival': {
-      const sidings = session.layout.locations.filter((l) => l.purpose === 'siding');
-      const targets = shuffle(rng, sidings.length > 0 ? sidings : session.layout.locations);
+      const open = openLocations(session.layout);
+      const sidings = open.filter((l) => l.purpose === 'siding');
+      const targets = shuffle(rng, sidings.length > 0 ? sidings : open);
       for (const wagon of spare('wagon')) {
         const target = targets.find(
           (location) =>

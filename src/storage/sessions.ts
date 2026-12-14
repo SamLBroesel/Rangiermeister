@@ -21,6 +21,7 @@ import { plural } from '../domain/text';
 import type { RangiermeisterDatabase } from './db';
 import { rememberSessionState } from './layoutStates';
 import { ConcurrentEditError, NotFoundError } from './repository';
+import { closeLocations } from '../domain/track/locations';
 
 export class SessionError extends Error {
   constructor(message: string) {
@@ -38,6 +39,8 @@ export interface DraftInput {
   setup: Setup;
   mode?: GameMode;
   players?: string[];
+  /** In der Aufstellung abgewählte Standorte: im Betriebstag quasi nicht vorhanden. */
+  closedLocationIds?: readonly string[];
 }
 
 const newestFirst = (a: Session, b: Session) => b.createdAt.localeCompare(a.createdAt);
@@ -95,7 +98,7 @@ export class SessionRepository {
         if (open.some((session) => session.status === 'active')) {
           throw new SessionError('Es läuft bereits ein Betriebstag. Bitte erst beenden.');
         }
-        const content = contentOf(layout);
+        const content = closeLocations(contentOf(layout), input.closedLocationIds ?? []);
         const usedIds = new Set(input.setup.placements.map((placement) => placement.vehicleId));
         const vehicles = input.vehicles.filter((vehicle) => usedIds.has(vehicle.id));
         const traitIds = new Set(

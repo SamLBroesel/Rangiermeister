@@ -21,6 +21,8 @@ export function checkPlacements(
     const location = content.locations.find((candidate) => candidate.id === placement.locationId);
     if (!vehicle) problems.push(`Unbekanntes Fahrzeug ${placement.vehicleId}.`);
     if (!location) problems.push(`Unbekannter Standort ${placement.locationId}.`);
+    else if (location.closed)
+      problems.push(`„${location.name}“ ist für diesen Betriebstag abgewählt und muss leer sein.`);
     if (seenVehicles.has(placement.vehicleId))
       problems.push(`Fahrzeug ${vehicle?.name ?? placement.vehicleId} steht doppelt.`);
     seenVehicles.add(placement.vehicleId);

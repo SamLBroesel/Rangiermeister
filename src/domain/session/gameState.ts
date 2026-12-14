@@ -144,7 +144,14 @@ export function checkCapturedState(
   for (const placement of placements) {
     counts.set(placement.vehicleId, (counts.get(placement.vehicleId) ?? 0) + 1);
     if (!model.network.locations.has(placement.locationId)) {
-      problems.push(`${name(placement.vehicleId)} steht an einem unbekannten Standort.`);
+      const closed = content.locations.find(
+        (location) => location.id === placement.locationId && location.closed,
+      );
+      problems.push(
+        closed
+          ? `${name(placement.vehicleId)} steht auf „${closed.name}“, das für diesen Betriebstag abgewählt ist.`
+          : `${name(placement.vehicleId)} steht an einem unbekannten Standort.`,
+      );
     }
   }
   for (const [vehicleId] of model.vehicles) {

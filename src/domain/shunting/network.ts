@@ -68,6 +68,11 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
   const locationOf = new Map<string, string>();
   for (const location of content.locations)
     for (const id of location.pieceIds) locationOf.set(id, location.id);
+  // In der Aufstellung abgewählte Standorte sind im Spiel quasi nicht vorhanden: kein Fahrweg
+  // führt hinein, hindurch oder heraus, und sie sind kein Standort des Netzes.
+  const closedLocations = new Set(
+    content.locations.filter((location) => location.closed).map((location) => location.id),
+  );
 
   const partner = new Map<string, PortRef>();
   for (const { a, b } of content.connections) {
@@ -199,6 +204,8 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
         const reached = endAt.get(portKey(next));
         if (reached) {
           if (reached.segmentId === segment.id || via.includes(reached.segmentId)) return;
+          const reachedLocation = segments[segmentIndex.get(reached.segmentId) ?? -1]?.locationId;
+          if (reachedLocation && closedLocations.has(reachedLocation)) return;
           found.push({
             fromSegment: segment.id,
             exitEnd,
@@ -243,13 +250,15 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
           );
         }
       };
-      if (!segment.deadEnd[exitEnd]) explore(segment.ends[exitEnd], [], [], new Set());
+      const closed = segment.locationId !== null && closedLocations.has(segment.locationId);
+      if (!closed && !segment.deadEnd[exitEnd]) explore(segment.ends[exitEnd], [], [], new Set());
       routes.set(routeKey(segment.id, exitEnd), found);
     }
   }
 
   const locations = new Map<string, { segmentId: string; accessEnd: End }>();
   for (const location of content.locations) {
+    if (location.closed) continue;
     const access = location.accessPort;
     const segmentId = location.pieceIds[0] ? segmentOfPiece.get(location.pieceIds[0]) : undefined;
     const segment = segmentId ? segments[segmentIndex.get(segmentId) ?? -1] : undefined;

@@ -62,6 +62,15 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
   aus, fahren die Loks ohne Eigenschaft. (Neutrale Eigenschaften gibt es im Katalog derzeit nicht;
   sie würden mitlaufen, solange eine Gruppe an ist.)
 - Zum Starten mindestens eine Lok und ein Wagen.
+- **Abgewählte Standorte** sind im Betriebstag quasi nicht vorhanden (Entscheidung 10): Beim Start
+  werden sie im Anlagen-Schnappschuss des Betriebstags als gesperrt markiert (`closed`), die Anlage
+  selbst bleibt unverändert. Das Rangiernetz führt keinen Fahrweg hinein, hindurch oder heraus,
+  und sie sind kein Standort des Netzes. Damit sind sie kein Ziel von Aufträgen, werden in keiner
+  Musterlösung befahren (auch nicht zum Zwischenabstellen), zählen nicht als Anschlussgleis oder
+  Lokschuppen und erscheinen nicht in Korrektur und Zwischenstand. Ereignisse (Neuzugang) stellen
+  dort nichts ab. Szenarien übernehmen den Schnappschuss und damit die Sperre.
+- Stehen auf einem abgewählten Standort noch Fahrzeuge, ist der Start gesperrt (Hinweis im
+  Bildschirm); das Repository lehnt eine solche Aufstellung zusätzlich ab.
 
 ## Entscheidungen (14.12.2026)
 
@@ -74,15 +83,12 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
 7. Bilder der Standorte = die vorhandenen Standortbilder (Standorteditor), sonst Symbol.
 8. Abgleichkonflikt am Anlagenzustand: Entscheidung wie bei anderen Konflikten.
 9. Spielregeln als vierter aufklappbarer Bereich.
-
-## Offen
-
-- Abgewählte Standorte gelten nur für die Aufstellung. Ob Aufträge sie ebenfalls meiden sollen,
-  ist noch zu klären.
+10. In der Aufstellung abgewählte Standorte sind in Aufträgen und Szenarien quasi nicht vorhanden.
 
 ## Tests
 
 `tests/setup-positions.test.ts` (Positionen, Rundreise Raster ↔ Abstände, Zusatzpositionen,
 Schieberegler-Bereich, Ergänzen über 100 Seeds, Eigenschaften, Zustand je Anlage über Bestätigung,
-Korrektur, Ende und Speichern) und `e2e/session.spec.ts`, `e2e/orders.spec.ts` (Ablauf über die
+Korrektur, Ende und Speichern), `tests/closed-locations.test.ts` (abgewählte Standorte in Netz,
+Generator, Prüfungen und Lokeigenschaften), `tests/sessions.test.ts` (Sperre im Schnappschuss) und `e2e/session.spec.ts`, `e2e/orders.spec.ts` (Ablauf über die
 Oberfläche).

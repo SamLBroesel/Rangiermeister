@@ -297,8 +297,10 @@ export function locoRules(
 /** Umgebung für die Regeln aus der Anlage. */
 export function traitEnvironment(
   network: Network,
-  locations: readonly { id: string; purpose?: 'siding' | 'engineShed' }[],
+  allLocations: readonly { id: string; purpose?: 'siding' | 'engineShed'; closed?: boolean }[],
 ): TraitEnvironment {
+  // Abgewählte Standorte zählen weder als Anschlussgleis noch als Lokschuppen.
+  const locations = allLocations.filter((l) => !l.closed);
   return {
     network,
     sidingIds: new Set(locations.filter((l) => l.purpose === 'siding').map((l) => l.id)),

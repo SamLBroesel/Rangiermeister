@@ -13,6 +13,7 @@ import { placementsByLocation } from '../../generator/setup';
 import { locationImageUrl } from '../../ui/assets';
 import { Badge } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
+import { openLocations } from '../../domain/track/locations';
 
 export function TraitBadge({ trait }: { trait: SessionTrait }) {
   const positive = trait.type === 'Positiv';
@@ -90,7 +91,7 @@ export function SetupView({
           Aufstellung je Standort
         </h2>
         <div className="track-list">
-          {content.locations.map((location) => {
+          {openLocations(content).map((location) => {
             const here = grouped.get(location.id) ?? [];
             const geometry = locationGeometry(content, system, location);
             const used = here.reduce(

@@ -232,6 +232,7 @@ export function SetupScreen(props: SetupScreenProps) {
         setup: { seed, locomotives: drawn.locomotives, placements, compactedLocationIds: [] },
         mode: playMode.mode,
         ...(players ? { players } : {}),
+        closedLocationIds: options.disabledLocationIds,
       });
       await layoutStateRepository.saveOptions(layout.id, options);
       navigate({ name: 'session' });
@@ -245,7 +246,15 @@ export function SetupScreen(props: SetupScreenProps) {
     vehicles.filter(
       (vehicle) => vehicle.kind === kind && active(vehicle) && !placed.has(vehicle.id),
     );
-  const canStart = placedLocos.length > 0 && placedWagons.length > 0;
+  // Abgewählte Standorte sind im Betriebstag quasi nicht vorhanden und müssen leer sein.
+  const occupiedClosed = grid
+    .filter(
+      (location) =>
+        options.disabledLocationIds.includes(location.locationId) && location.slots.some(Boolean),
+    )
+    .map((location) => location.name);
+  const hasVehicles = placedLocos.length > 0 && placedWagons.length > 0;
+  const canStart = hasVehicles && occupiedClosed.length === 0;
 
   return (
     <div className="stack setup-screen">
@@ -488,8 +497,15 @@ export function SetupScreen(props: SetupScreenProps) {
           Betriebstag starten
         </Button>
       </div>
-      {!canStart && (
+      {!hasVehicles && (
         <p className="small muted">Zum Starten mindestens eine Lok und einen Wagen aufstellen.</p>
+      )}
+      {occupiedClosed.length > 0 && (
+        <Notice tone="warning" title="Abgewählte Standorte belegt">
+          {occupiedClosed.join(', ')} {occupiedClosed.length === 1 ? 'ist' : 'sind'} abgewählt und
+          im Betriebstag nicht vorhanden. Bitte dort die Fahrzeuge entfernen oder den Standort
+          wieder auswählen.
+        </Notice>
       )}
 
       <Dialog open={picking !== null} title="Fahrzeug auswählen" onClose={() => setPicking(null)}>

@@ -6,7 +6,7 @@ Alle Entitäten besitzen UUID, schemaVersion, updatedAt und revision; Löschunge
 | Layout | name, nodes, edges, switches, locations, slots, scale, revision |
 | Edge | ports, lengthMm, clearanceMm, geometry, allowedDirections |
 | Switch | ports, routes, setting, clearance |
-| Location | name, edgeIds, referenceEnd, capacityHint, imageId |
+| Location | name, edgeIds, referenceEnd, capacityHint, imageId; closed nur im layoutSnapshot eines Betriebstags (abgewählt, im Spiel nicht vorhanden) |
 | Slot | locationId, index, offsetMm, role wagon/locomotive |
 | VehicleTemplate | name, kind, axles, type, cargo, imageId, nominalLengthMm |
 | Vehicle | templateId, name, measuredLengthMm, coupling, sound, smoke, available |

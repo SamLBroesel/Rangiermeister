@@ -24,6 +24,27 @@ export function locationAllows(
   };
 }
 
+/** Im Betriebstag verwendbare Standorte (ohne in der Aufstellung abgewählte). */
+export function openLocations(content: LayoutContent): LayoutLocation[] {
+  return content.locations.filter((location) => !location.closed);
+}
+
+/** Schnappschuss für einen Betriebstag: abgewählte Standorte als gesperrt markieren. */
+export function closeLocations(
+  content: LayoutContent,
+  locationIds: readonly string[],
+): LayoutContent {
+  const closed = new Set(locationIds);
+  return {
+    ...content,
+    locations: content.locations.map((location) => {
+      const next = { ...location };
+      delete next.closed;
+      return closed.has(location.id) ? { ...next, closed: true } : next;
+    }),
+  };
+}
+
 export function addLocation(
   content: LayoutContent,
   name: string,
