@@ -1,8 +1,9 @@
 # Phase 4 – Lokeigenschaften, Auftragsauswahl, Musterlösung
 
-Stand: 11.12.2026. Alle digitalen Regeln für Lokeigenschaften sind **Entwurf** (vgl.
-`docs/Lokeigenschaften.md`). Die Oberfläche kennzeichnet sie als „Regel-Entwurf“ oder „Nicht
-anwendbar“. Die Regelversion (`traitRuleVersion = traits-1`) wird an jedem Angebot gespeichert.
+Stand: 15.12.2026. Die Regeln der Lokeigenschaften sind mit dem Anwender durchgesprochen und
+umgesetzt (Entscheidungen in `docs/Lokeigenschaften.md`). Die Oberfläche kennzeichnet nur noch
+„Nicht anwendbar“. Die Regelversion (`traitRuleVersion = traits-2`) wird an jedem Angebot
+gespeichert.
 
 ## Umfang
 
@@ -19,15 +20,16 @@ anwendbar“. Die Regelversion (`traitRuleVersion = traits-1`) wird an jedem Ang
 - **Varianten** (`src/generator/variants.ts`): Positive Eigenschaften erzeugen Kandidaten. Jeder
   wird neu gelöst und geprüft, erst dann steht er zur Wahl. Findet sich keine lösbare Variante,
   erscheint ein Hinweis; ein ungeprüfter Auftrag entsteht nie.
-- **Standortfunktion** im Editor: Allgemein, Anschlussgleis oder Lokschuppen. Sie ist
-  Voraussetzung für „Kurze Reichweite“ und „Ölverlust“.
+- **Standortfunktion** im Editor: Allgemein, Anschlussgleis oder Lokschuppen. Der Lokschuppen ist
+  Voraussetzung für „Ölverlust“; „Kurze Reichweite“ braucht seit 15.12.2026 keine Markierung mehr.
 - **Auswahl** (`src/storage/orders.ts`, Dexie v3, Store `orders`):
   - „Diesen Auftrag übernehmen“ lässt die übrigen Angebote verfallen.
   - Je Betriebstag ist höchstens ein Auftrag offen. Angebote aus älteren Zustandsrevisionen werden
     abgelehnt.
   - Lokwahl nur unter den geeigneten Loks; ist nur eine geeignet, ist sie vorgewählt.
   - Eine Variante ersetzt die Instanz; der ursprüngliche Auftrag bleibt gespeichert.
-  - Einsätze werden geprüft: einmal je Auftrag, Improvisation und Plan B einmal je Betriebstag.
+  - Einsätze werden geprüft: einmal je Auftrag; Improvisation, Plan B, Meisterdisponent und
+    Gelungene Planung einmal je Betriebstag. Nach einem Einsatz steht die Lok fest.
   - Eine verworfene Auswahl ändert den Anlagenzustand nicht. Jede Änderung steht mit
     Historieneintrag in derselben Transaktion.
 - **Musterlösung** (optional): Sie gilt für die gewählte Lok und lässt sich schrittweise in
@@ -42,43 +44,45 @@ anwendbar“. Die Regelversion (`traitRuleVersion = traits-1`) wird an jedem Ang
 
 Die Bestätigung der Ausführung, Korrekturen und das Spielende folgen in Phase 5.
 
-## Interpretationen (Entwurf, zu bestätigen)
+## Umsetzung (Stand 15.12.2026)
+
+Allgemein: Positive Eigenschaften setzt man über den Knopf „Einsetzen“ an der Lok ein (beim
+gewählten Auftrag; Plan B und Gelungene Planung auf der Angebotsseite in der Lokleiste). Danach
+steht die Lok für den Auftrag fest. Varianten entstehen aus dem zuletzt erfassten Zustand; findet
+sich keine lösbare Variante, bleibt die Eigenschaft unverbraucht. Negative Eigenschaften schließen
+nur aus, wenn der Auftrag mit ihnen nachweislich nicht lösbar ist; Loks mit Fahrtbeschränkung
+bekommen dafür einen zweiten Rechenlauf mit größerem Budget.
 
 | Nr. | Eigenschaft | Digitale Umsetzung |
 |---|---|---|
-| 01 | Flexible Kupplung | Einzelauftrag: anderer Wagen aus demselben Quellstandort |
-| 02 | Disponent | Ein Standort des Auftrags wird neu gezogen; der erste lösbare gilt |
-| 03 | Ortskenntnis | Quelle und Ziel tauschen (Einzel- und Gruppenauftrag) |
-| 04 | Improvisation | Einmal je Betriebstag ein anderer geprüfter Auftrag |
-| 05, 10 | Information | Nr. 10 „Gelungene Planung“: mindestens zwei Angebote zur Wahl |
-| 06 | Plan B | Einmal je Betriebstag; die Auswahl folgt mit dem Auftragsabschluss (Phase 5) |
-| 07 | Taktiker | Alle lösbaren Vertauschungen der Auftragsstandorte |
-| 08 | Weitblick | Je Standort ein zusätzlicher zufälliger Kandidat; alle lösbaren Kombinationen |
-| 09 | Umsetzprofi | Beim Umsortieren eine frei gewählte andere Zielreihenfolge |
+| 01 | Flexible Kupplung | Für einen genannten Wagen zufällig einen anderen aus seinem Gleis losen (sofort übernommen) |
+| 02 | Disponent | Einen Standort gegen einen gewichtet gezogenen anderen ersetzen (sofort übernommen) |
+| 03 | Ortskenntnis | Start und Ziel tauschen (Einzel, Gruppe); Wagen nach gleicher oder nächster Lage |
+| 04 | Improvisation | Einmal je Betriebstag ein komplett neuer, mit der Lok lösbarer Auftrag |
+| 05 | Zugbildner | Zugbildung: Reihenfolge der Wagen beliebig (Ziel `frontSet`) |
+| 06 | Plan B | Einmal je Betriebstag: erledigter Auftrag mit gleichen Standorten neu aufgebaut |
+| 07 | Taktiker | Liste aller lösbaren Rollenzuordnungen (Einzel, Gruppe, Sammeln) |
+| 08 | Meisterdisponent | Einmal je Betriebstag: je Standort eine Alternative, Wahl über Kacheln |
+| 09 | Umsetzprofi | Umsortieren: jede andere Reihenfolge als zu Beginn (Ziel `reordered`) |
+| 10 | Gelungene Planung | Einmal je Betriebstag: alle Angebote neu, nur mit dieser Lok lösbar |
 | 11 | Schwacher Motor | Höchstens zwei Wagen je Fahrt (geschoben und gezogen zusammen) |
-| 12 | Ölverlust | Die Lok muss am Auftragsende im Lokschuppen stehen; ohne Lokschuppen nicht anwendbar |
-| 13 | Starrer Rangierer | Ungeeignet, wenn ein genannter Wagen weder vorne noch hinten steht |
-| 14 | Kurze Reichweite | Höchstens ein Anschlussgleis je Auftrag befahren; ohne Markierung nicht anwendbar |
-| 15 | Schwere Kupplung | Keine Fahrt mit genau einem Wagen |
-| 16 | Rangierpause | Nach zwei aufeinanderfolgenden erledigten Aufträgen setzt die Lok einen aus |
-| 17 | Kraftstoffmangel | Höchstens drei erledigte Aufträge je Betriebstag |
-| 18 | Spezialist | Nur Aufträge mit genau einem genannten Wagen; nur dieser darf bewegt werden |
+| 12 | Ölverlust | Lok endet im Lokschuppen; ohne Lokschuppen wirkungslos |
+| 13 | Starrer Rangierer | Fahrregel: einen Wagen oder die ganze Gruppe nehmen, einen oder alle stehen lassen |
+| 14 | Kurze Reichweite | Ungeeignet, wenn die geforderten Wagen aus mehr als einem Standort kommen |
+| 15 | Schwere Kupplung | Keine Fahrt mit genau einem Wagen; Begleitwagen erlaubt |
+| 16 | Rangierpause | Nach zwei erledigten Aufträgen Pause bis zum Auftrag einer anderen Lok |
+| 17 | Begrenzter Kraftstoff | Höchstens drei erledigte Aufträge je Betriebstag |
+| 18 | Spezialist | Nur Aufträge mit genau einem Wagen; Hilfsfahrten erlaubt |
+| 19 | Rangiergang | Höchstens ein Wagen je Fahrt |
+
+Bei 16 und 17 entfällt die Sperre, wenn keine andere Lok einsetzbar ist; die Lokwahl zeigt dann
+einen Hinweis.
 
 ## Offene Fragen
 
-1. Nr. 12: Gilt „Lokschuppen“ auch für ein Abstellgleis, wenn die Anlage keinen Schuppen hat?
-2. Nr. 14: Zählt das Befahren desselben Anschlussgleises mehrfach als ein Gleis? Umgesetzt ist
-   das Zählen verschiedener Gleise.
-3. Nr. 16: Beginnt die Pause nach zwei Aufträgen in Folge mit derselben Lok oder nach zwei
-   Aufträgen insgesamt? Umgesetzt ist: in Folge.
-4. Nr. 18: Darf der Spezialist andere Wagen zwischendurch schieben? Umgesetzt ist: nein, um auf
-   der sicheren Seite zu bleiben.
-5. Nr. 02/08: Wie werden Standortkarten am realen Tisch gezogen? – *Entschieden (14.12.2026): je
-   Standort so viele Karten wie Stellplätze (Nutzlänge ÷ längstes Fahrzeug des Betriebstags);
-   Gleise mit mehr Plätzen werden entsprechend häufiger gezogen. Umgesetzt mit `drawOrder` und
-   `locationCardCounts`, abgewählte Standorte haben keine Karte.*
-6. Zuordnung der Eigenschaft bei mehreren Loks mit derselben Eigenschaft: Einsätze zählen je
-   Eigenschaft, nicht je Lok.
+Keine. Die früheren Fragen sind mit dem Durchgang vom 15.12.2026 entschieden (12: nur markierte
+Lokschuppen; 14: Quellgleise statt Anschlussgleise; 16: zwei beliebige Aufträge; 18: Hilfsfahrten
+erlaubt; 02/08: Standortkarten je Stellplatz). Doppelte Eigenschaften kommen nicht vor.
 
 ## Tests
 

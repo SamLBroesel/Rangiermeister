@@ -34,7 +34,7 @@ export function DifficultyPlate({
   );
 }
 
-function LocationTile({ content, id }: { content: LayoutContent; id: string }) {
+export function LocationTile({ content, id }: { content: LayoutContent; id: string }) {
   const location = content.locations.find((entry) => entry.id === id);
   return (
     <span className="order-card__location">

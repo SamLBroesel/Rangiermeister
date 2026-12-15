@@ -513,6 +513,25 @@
   list-style: none;
 }
 
+.loco-choice__entry {
+  position: relative;
+}
+
+/* Knopf zum Einsetzen der positiven Eigenschaft, oben rechts an der Lok (neben dem Schild). */
+.loco-choice__trait {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.loco-choice__entry:has(.loco-choice__trait) .loco-choice__item {
+  padding-right: 8.5rem;
+}
+
+.loco-choice__warning {
+  color: var(--color-negative);
+}
+
 .loco-choice__item {
   display: flex;
   gap: var(--space-3);
@@ -575,6 +594,52 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-s);
   background: var(--color-surface-sunken);
+}
+
+.variant-locations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.variant-locations__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.location-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+.location-choice__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.location-choice__option.is-selected {
+  border-color: var(--color-brass);
+}
+
+.location-choice__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .solution-steps {
@@ -1051,4 +1116,37 @@
   height: 1.75rem;
   background: var(--color-negative);
   font-size: 1.1rem;
+}
+
+/* Lokleiste auf der Angebotsseite: Loks mit Eigenschaft, Knopf für Plan B und Gelungene Planung. */
+.loco-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.loco-strip__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.loco-strip__image {
+  flex: none;
+  width: 64px;
+  height: 40px;
+}
+
+.loco-strip__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }

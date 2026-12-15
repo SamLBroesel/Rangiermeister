@@ -248,29 +248,50 @@ describe('Eigenschaften beim Start', () => {
     const result = drawTraits(createRng(3), ['lok-1', 'lok-2'], mixed, {
       bonusTraits: false,
       malusTraits: true,
+      traitChance: 100,
     });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.locomotives.map((l) => l.traitId).sort()).toEqual(['neg-1', 'neg-2']);
+    expect(result.map((l) => l.traitId).sort()).toEqual(['neg-1', 'neg-2']);
   });
 
-  it('ohne Gruppen fahren die Loks ohne Eigenschaft; zu wenige Eigenschaften werden gemeldet', () => {
+  it('ohne Gruppen fahren die Loks ohne Eigenschaft; reicht der Vorrat nicht, die übrigen auch', () => {
     const none = drawTraits(createRng(3), ['lok-1', 'lok-2'], mixed, {
       bonusTraits: false,
       malusTraits: false,
+      traitChance: 100,
     });
-    expect(none).toEqual({
-      ok: true,
-      locomotives: [
-        { vehicleId: 'lok-1', traitId: '' },
-        { vehicleId: 'lok-2', traitId: '' },
-      ],
-    });
+    expect(none).toEqual([
+      { vehicleId: 'lok-1', traitId: '' },
+      { vehicleId: 'lok-2', traitId: '' },
+    ]);
     const few = drawTraits(createRng(3), ['lok-1', 'lok-2', 'lok-3'], mixed, {
       bonusTraits: true,
       malusTraits: false,
+      traitChance: 100,
     });
-    expect(few.ok).toBe(false);
+    expect(few.filter((l) => l.traitId).length).toBe(2);
+    expect(new Set(few.map((l) => l.traitId).filter(Boolean)).size).toBe(2);
+  });
+
+  it('vergibt Eigenschaften mit der eingestellten Wahrscheinlichkeit', () => {
+    const locos = Array.from({ length: 4 }, (_, i) => `lok-${i}`);
+    const zero = drawTraits(createRng(5), locos, mixed, {
+      bonusTraits: true,
+      malusTraits: true,
+      traitChance: 0,
+    });
+    expect(zero.every((l) => l.traitId === '')).toBe(true);
+    let withTrait = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const drawn = drawTraits(createRng(seed), ['lok-1'], mixed, {
+        bonusTraits: true,
+        malusTraits: true,
+        traitChance: 25,
+      });
+      if (drawn[0]?.traitId) withTrait += 1;
+    }
+    // 25 % von 400 = 100; großzügige Toleranz für den Zufall.
+    expect(withTrait).toBeGreaterThan(60);
+    expect(withTrait).toBeLessThan(140);
   });
 });
 

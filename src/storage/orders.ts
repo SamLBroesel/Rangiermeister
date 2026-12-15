@@ -97,35 +97,38 @@ export class OrderRepository {
         let traitUses: TraitUse[] = [];
         let locoId = offer.eligibleLocoIds.length === 1 ? (offer.eligibleLocoIds[0] ?? null) : null;
         if (planB) {
+          // Eigenschaft auf der Angebotsseite: Plan B (erledigten Auftrag wiederholen) oder
+          // Gelungene Planung (neu gezogene Angebote); die Lok steht danach fest.
           const owner = session.setup.locomotives.find((entry) => entry.vehicleId === planB.locoId);
+          const option = traitRule(planB.traitId)?.option;
           if (
             owner?.traitId !== planB.traitId ||
-            traitRule(planB.traitId)?.option !== 'repeatOrder'
+            (option !== 'repeatOrder' && option !== 'redrawOffers')
           ) {
-            throw new SessionError('Plan B gehört nicht zu dieser Lok.');
+            throw new SessionError('Die Eigenschaft gehört nicht zu dieser Lok.');
           }
           if (
             orders.some((order) => order.traitUses.some((use) => use.traitId === planB.traitId))
           ) {
-            throw new SessionError('Plan B wurde in diesem Betriebstag bereits eingesetzt.');
+            throw new SessionError(
+              'Die Eigenschaft wurde in diesem Betriebstag bereits eingesetzt.',
+            );
           }
-          const source = orders.find((order) => order.offer.id === offer.derivedFrom?.fromOfferId);
-          if (source?.status !== 'completed') {
-            throw new SessionError('Plan B wiederholt nur einen erledigten Auftrag.');
+          let fromOfferId = offer.id;
+          if (option === 'repeatOrder') {
+            const source = orders.find(
+              (order) => order.offer.id === offer.derivedFrom?.fromOfferId,
+            );
+            if (source?.status !== 'completed') {
+              throw new SessionError('Plan B wiederholt nur einen erledigten Auftrag.');
+            }
+            fromOfferId = source.offer.id;
           }
           if (!offer.eligibleLocoIds.includes(planB.locoId)) {
             throw new SessionError('Der Auftrag ist mit dieser Lok nicht lösbar.');
           }
           locoId = planB.locoId;
-          traitUses = [
-            {
-              traitId: planB.traitId,
-              option: 'repeatOrder',
-              locoId,
-              fromOfferId: source.offer.id,
-              at: now,
-            },
-          ];
+          traitUses = [{ traitId: planB.traitId, option, locoId, fromOfferId, at: now }];
         }
         const record: OrderRecord = {
           ...newMeta(orderSchemaVersion, this.clock),
@@ -146,7 +149,7 @@ export class OrderRepository {
         await this.addHistory(
           session,
           'orderSelected',
-          `${orderNumberLabel(record.number)} gewählt${planB ? ' (Plan B)' : ''}: ${offer.text}`,
+          `${orderNumberLabel(record.number)} gewählt${planB ? ` (${session.traits.find((t) => t.id === planB.traitId)?.name ?? 'Eigenschaft'})` : ''}: ${offer.text}`,
         );
         return record;
       },
@@ -162,6 +165,9 @@ export class OrderRepository {
       const solutions = currentSolutions(order, session.stateRevision) ?? order.offer.solutions;
       if (!solutions[locoId]) {
         throw new SessionError('Diese Lok ist für den Auftrag nicht geeignet.');
+      }
+      if (order.traitUses.length > 0 && order.locoId && order.locoId !== locoId) {
+        throw new SessionError('Die Lok steht durch die eingesetzte Eigenschaft fest.');
       }
       return { ...order, locoId };
     });
@@ -195,6 +201,9 @@ export class OrderRepository {
         if (order.traitUses.some((entry) => entry.traitId === use.traitId)) {
           throw new SessionError('Die Eigenschaft wurde für diesen Auftrag bereits eingesetzt.');
         }
+        if (order.traitUses.some((entry) => entry.locoId !== use.locoId)) {
+          throw new SessionError('Die Lok steht durch eine eingesetzte Eigenschaft bereits fest.');
+        }
         if (rule.optionScope === 'session') {
           const used = (await this.listOrders(order.sessionId)).some((entry) =>
             entry.traitUses.some((u) => u.traitId === use.traitId),
@@ -205,8 +214,11 @@ export class OrderRepository {
             );
         }
         const traitUse: TraitUse = { ...use, fromOfferId: order.offer.id, at: this.clock() };
+        // Neu berechnete Lösungen gehörten zur alten Instanz; die Variante bringt eigene mit.
+        const { resolved: _stale, ...rest } = order;
+        void _stale;
         return {
-          ...order,
+          ...rest,
           offer: structuredClone(variant),
           locoId: use.locoId,
           revealedSteps: 0,

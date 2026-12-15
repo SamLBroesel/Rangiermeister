@@ -195,10 +195,14 @@ function propose(
         if (!replacement) continue;
         let trait: SessionTrait | undefined;
         if (kind === 'locoChange') {
-          const taken = new Set(session.setup.locomotives.map((l) => l.traitId));
-          const options = input.traits.filter((t) => !taken.has(t.id));
-          trait = options[randomInt(rng, options.length)];
-          if (!trait) continue;
+          // Die neue Lok erhält wie beim Start nur mit der eingestellten Wahrscheinlichkeit eine
+          // Eigenschaft (keine doppelten).
+          const chance = (session.settings.traitChance ?? 100) / 100;
+          if (rng() < chance) {
+            const taken = new Set(session.setup.locomotives.map((l) => l.traitId));
+            const options = input.traits.filter((t) => !taken.has(t.id));
+            trait = options[randomInt(rng, options.length)];
+          }
         }
         return {
           kind,
@@ -327,16 +331,19 @@ export function applyEventChange(session: Session, change: EventChange): Session
     list.splice(Math.max(0, Math.min(index, list.length)), 0, vehicle.id);
     sequences.set(locationId, list);
   }
-  if (change.trait && change.add) {
+  if (change.add?.vehicle.kind === 'locomotive') {
+    // Lokwechsel: die neue Lok übernimmt den Platz, mit neuer oder ohne Eigenschaft.
     const removed = change.removeId;
     const newTrait = change.trait;
     locomotives = locomotives.map((entry) =>
       entry.vehicleId === removed
-        ? { vehicleId: change.add?.vehicle.id ?? entry.vehicleId, traitId: newTrait.id }
+        ? { vehicleId: change.add?.vehicle.id ?? entry.vehicleId, traitId: newTrait?.id ?? '' }
         : entry,
     );
-    const used = new Set(locomotives.map((entry) => entry.traitId));
-    traits = [...traits.filter((t) => used.has(t.id) && t.id !== newTrait.id), newTrait];
+    if (newTrait) {
+      const used = new Set(locomotives.map((entry) => entry.traitId));
+      traits = [...traits.filter((t) => used.has(t.id) && t.id !== newTrait.id), newTrait];
+    }
   } else if (change.removeId) {
     locomotives = locomotives.filter((entry) => entry.vehicleId !== change.removeId);
   }

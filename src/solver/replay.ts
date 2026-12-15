@@ -98,7 +98,17 @@ export function replay(
     if ([...pushedIds, ...pulledIds].some((id) => model.vehicles.get(id)?.kind !== 'wagon')) {
       return fail('Eine andere Lok stünde im Verband.');
     }
-    const nextTag = rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds] });
+    // Ziehbare Gruppe: zusammenhängende Wagen hinter der Lok bis zur nächsten Lok oder zum Ende.
+    const behind =
+      move.exitEnd === 'b' ? list.slice(0, position).reverse() : list.slice(position + 1);
+    let pullable = 0;
+    while (
+      pullable < behind.length &&
+      model.vehicles.get(behind[pullable] ?? '')?.kind === 'wagon'
+    ) {
+      pullable += 1;
+    }
+    const nextTag = rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds], pullable });
     if (nextTag === null) return fail('Die Fahrt verstößt gegen eine Lokeigenschaft.');
     tag = nextTag;
 

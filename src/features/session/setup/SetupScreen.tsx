@@ -35,7 +35,7 @@ import type { Layout } from '../../../domain/track/layout';
 import { plural } from '../../../domain/text';
 import { layoutStateRepository, sessionRepository } from '../../../storage/instance';
 import { locationImageUrl } from '../../../ui/assets';
-import { Button, Dialog, Icon, Notice, Toggle } from '../../../ui/components';
+import { Button, Dialog, Icon, Notice, Stepper, Toggle } from '../../../ui/components';
 import { VehicleImage } from '../../../ui/VehicleImage';
 import { defaultPlayMode, PlayModePanel, playerNames, type PlayModeValue } from '../PlayModePanel';
 import { SetupPlan, SetupSlotList, type SlotRef } from './SetupPlan';
@@ -215,10 +215,6 @@ export function SetupScreen(props: SetupScreenProps) {
     );
     const seed = newSeed();
     const drawn = drawTraits(createRng(seed), locoIds, traits, options);
-    if (!drawn.ok) {
-      notifyError(new Error(drawn.message));
-      return;
-    }
     setBusy(true);
     try {
       const players = playerNames(playMode);
@@ -232,9 +228,11 @@ export function SetupScreen(props: SetupScreenProps) {
           wagonCount: placedWagons.length,
           dieRoll: null,
           endCondition: playMode.end,
+          offerCount: options.offerCount,
+          traitChance: options.bonusTraits || options.malusTraits ? options.traitChance : 0,
           ...(playMode.events.enabled ? { events: playMode.events } : {}),
         },
-        setup: { seed, locomotives: drawn.locomotives, placements, compactedLocationIds: [] },
+        setup: { seed, locomotives: drawn, placements, compactedLocationIds: [] },
         mode: playMode.mode,
         ...(players ? { players } : {}),
         closedLocationIds: options.disabledLocationIds,
@@ -290,10 +288,47 @@ export function SetupScreen(props: SetupScreenProps) {
               checked={options.malusTraits}
               onChange={(malusTraits) => setOption({ malusTraits })}
             />
+            {(options.bonusTraits || options.malusTraits) && (
+              <div className="setup-range">
+                <label className="setup-range__label" htmlFor="setup-trait-chance">
+                  Loks mit Eigenschaft: <strong>{options.traitChance} %</strong>
+                </label>
+                <input
+                  id="setup-trait-chance"
+                  className="setup-range__input"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={options.traitChance}
+                  aria-valuetext={`${options.traitChance} Prozent`}
+                  onChange={(event) => setOption({ traitChance: Number(event.target.value) })}
+                />
+                <span className="small muted">0–100 %</span>
+              </div>
+            )}
             <p className="small muted">
               {options.bonusTraits || options.malusTraits
-                ? `Beim Start erhält jede aufgestellte Lok eine von ${pool.length} Eigenschaften.`
+                ? `Beim Start erhält jede aufgestellte Lok mit ${options.traitChance} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt).`
                 : 'Die Loks fahren ohne Eigenschaften.'}
+            </p>
+          </div>
+
+          <div className="setup-options__group">
+            <h3 className="section-title">Auftragsangebote</h3>
+            <div className="inline-field">
+              <span>Angebote je Auswahl</span>
+              <Stepper
+                label="Zahl der Auftragsangebote"
+                value={options.offerCount}
+                min={1}
+                max={5}
+                onChange={(offerCount) => setOption({ offerCount })}
+              />
+            </div>
+            <p className="small muted">
+              Die Zahl gilt für den ganzen Betriebstag. Neue Angebote gibt es erst, wenn ein Auftrag
+              erledigt, abgebrochen oder verworfen ist.
             </p>
           </div>
 

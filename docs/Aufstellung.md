@@ -64,9 +64,13 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
   Fahrzeuge zählen mit und bleiben stehen. Nur gewählte Standorte und Fahrzeuge; Loks nur auf
   Standorte mit „Loks erlaubt“, Wagen nur auf „Wagen erlaubt“. Ist nichts zu ergänzen, passiert
   nichts; fehlt Platz, gibt es einen Hinweis.
-- **Eigenschaften:** beim Start jede aufgestellte Lok eine eigene aus den eingeschalteten Gruppen
-  (ohne Zurücklegen). Gibt es zu wenige, wird der Start mit Hinweis abgelehnt. Sind beide Gruppen
-  aus, fahren die Loks ohne Eigenschaft. (Neutrale Eigenschaften gibt es im Katalog derzeit nicht;
+- **Eigenschaften:** beim Start erhält jede aufgestellte Lok mit der eingestellten
+  Wahrscheinlichkeit (Regler „Loks mit Eigenschaft“, Standard 25 %, Entscheidung 15.12.2026) eine
+  eigene aus den eingeschalteten Gruppen (ohne Zurücklegen). Reicht der Vorrat nicht, fahren die
+  übrigen ohne Eigenschaft. Sind beide Gruppen aus, fahren die Loks ohne Eigenschaft. Ein Lokwechsel
+  durch ein Ereignis vergibt mit derselben Wahrscheinlichkeit eine Eigenschaft.
+- **Auftragsangebote:** Die Zahl (1–5, Standard 3) wird hier festgelegt und gilt für den
+  Betriebstag. (Neutrale Eigenschaften gibt es im Katalog derzeit nicht;
   sie würden mitlaufen, solange eine Gruppe an ist.)
 - Zum Starten mindestens eine Lok und ein Wagen.
 - **Abgewählte Standorte** sind im Betriebstag quasi nicht vorhanden (Entscheidung 10): Beim Start

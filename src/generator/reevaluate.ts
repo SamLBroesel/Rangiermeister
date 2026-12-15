@@ -44,8 +44,7 @@ export function reevaluateOffer(request: ReevaluateRequest): ReevaluateResult {
     case 'unknown':
       return {
         status: 'none',
-        message:
-          'Im Zeitbudget wurde keine geprüfte Lösung gefunden; der Auftrag wird nicht angeboten.',
+        message: 'Es wurde keine geprüfte Lösung gefunden; der Auftrag wird nicht angeboten.',
       };
     case 'unsolvable':
       return {

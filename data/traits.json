@@ -4,125 +4,151 @@
     "name": "Flexible Kupplung",
     "type": "Positiv",
     "originalText": "Einmal pro Auftrag darf statt des geforderten vordersten, mittleren oder hintersten Wagens ein anderer Wagen aus demselben Gleis gewählt werden.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Auftrag darf statt des geforderten Wagens ein anderer Wagen aus demselben Gleis gewählt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-02",
     "name": "Disponent",
     "type": "Positiv",
     "originalText": "Nachdem die Standortkarten gezogen wurden, darf eine davon einmal neu gezogen werden.",
-    "implementationStatus": "planned"
+    "text": "Nachdem die Standorte des Auftrags klar sind, darf einer davon zufällig gegen einen anderen ersetzt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-03",
     "name": "Ortskenntnis",
     "type": "Positiv",
     "originalText": "Einmal pro Auftrag darfst du Start- und Zielstandort tauschen.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Auftrag dürfen Start- und Zielstandort getauscht werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-04",
     "name": "Improvisation",
     "type": "Positiv",
     "originalText": "Einmal pro Partie darfst du eine Auftragskarte vollständig austauschen.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Betriebstag darf ein Auftrag vollständig gegen einen anderen ausgetauscht werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-05",
     "name": "Zugbildner",
     "type": "Positiv",
     "originalText": "Du darfst zwei Wagengruppen zu einer gemeinsamen Wagengruppe zusammenfassen, auch wenn die Aufgabe das nicht ausdrücklich verlangt.",
-    "implementationStatus": "planned"
+    "text": "Bei der Zugbildung darf die Reihenfolge der Wagen frei bestimmt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-06",
     "name": "Plan B",
     "type": "Positiv",
     "originalText": "Einmal pro Partie darfst du einen bereits erledigten Auftrag erneut ausführen.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Betriebstag darf ein bereits erledigter Auftrag erneut ausgeführt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-07",
     "name": "Taktiker",
     "type": "Positiv",
     "originalText": "Nachdem alle Standortkarten gezogen wurden, darfst du entscheiden, welcher Standort [A], [B] oder [C] zugeordnet wird.",
-    "implementationStatus": "planned"
+    "text": "Nachdem die Standorte des Auftrags klar sind, darf frei entschieden werden, welcher Standort welche Rolle im Auftrag übernimmt.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-08",
     "name": "Meisterdisponent",
     "type": "Positiv",
     "originalText": "Ziehe für jeden benötigten Standort eine zusätzliche Standortkarte und wähle jeweils eine der beiden Karten aus.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Betriebstag darf für jeden Standort aus zwei Alternativen ausgewählt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-09",
     "name": "Umsetzprofi",
     "type": "Positiv",
     "originalText": "Muss ein Auftrag Wagen innerhalb desselben Gleises umsortieren, darfst du die Reihenfolge der Wagen am Ende frei bestimmen.",
-    "implementationStatus": "planned"
+    "text": "Muss ein Auftrag Wagen innerhalb desselben Gleises umsortieren, darf die Reihenfolge der Wagen am Ende frei bestimmt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-10",
     "name": "Gelungene Planung",
     "type": "Positiv",
     "originalText": "Ziehe zwei Auftragskarten und entscheide dich für eine. Die andere Karte kommt unter den Auftragsstapel.",
-    "implementationStatus": "planned"
+    "text": "Einmal pro Betriebstag dürfen alle Auftragsangebote verworfen und neu gezogen werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-11",
     "name": "Schwacher Motor",
     "type": "Negativ",
     "originalText": "Diese Lok darf höchstens zwei Wagen gleichzeitig bewegen.",
-    "implementationStatus": "planned"
+    "text": "Diese Lok darf höchstens zwei Wagen gleichzeitig bewegen.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-12",
     "name": "Ölverlust",
     "type": "Negativ",
     "originalText": "Nach jedem Auftrag muss diese Lok zunächst in den Lokschuppen fahren, bevor sie erneut eingesetzt werden darf.",
-    "implementationStatus": "planned"
+    "text": "Nach jedem Auftrag muss diese Lok zunächst in den Lokschuppen fahren, bevor sie erneut eingesetzt werden darf.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-13",
     "name": "Starrer Rangierer",
     "type": "Negativ",
     "originalText": "Aufgaben, bei denen ein mittlerer Wagen bewegt werden muss, dürfen mit dieser Lok nicht ausgeführt werden.",
-    "implementationStatus": "planned"
+    "text": "Diese Lok darf eine Wagengruppe nicht in der Mitte trennen: Sie nimmt immer nur den äußersten Wagen oder die ganze Gruppe auf.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-14",
     "name": "Kurze Reichweite",
     "type": "Negativ",
     "originalText": "Diese Lok darf pro Auftrag nur ein Anschlussgleis bedienen. Muss während des Auftrags ein weiteres Anschlussgleis angefahren werden, muss dafür eine andere Lok eingesetzt werden.",
-    "implementationStatus": "planned"
+    "text": "Stammen die Wagen eines Auftrags aus mehr als einem Gleis, darf diese Lok nicht eingesetzt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-15",
     "name": "Schwere Kupplung",
     "type": "Negativ",
     "originalText": "Diese Lok darf keine einzelnen Wagen aufnehmen. Sie muss immer mindestens eine Wagengruppe aus zwei Wagen bewegen.",
-    "implementationStatus": "planned"
+    "text": "Diese Lok darf keine einzelnen Wagen aufnehmen. Sie muss immer mindestens eine Wagengruppe aus zwei Wagen bewegen. Dafür dürfen beliebige weitere Wagen als Begleitwagen mitgenommen und abgestellt werden.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-16",
     "name": "Rangierpause",
     "type": "Negativ",
     "originalText": "Nachdem diese Lok zwei Aufträge erledigt hat, muss sie beim folgenden Auftrag aussetzen.",
-    "implementationStatus": "planned"
+    "text": "Nachdem diese Lok zwei Aufträge erledigt hat, muss sie beim folgenden Auftrag aussetzen.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-17",
     "name": "Begrenzter Kraftstoff",
     "type": "Negativ",
     "originalText": "Diese Lok darf während einer Partie höchstens drei Aufträge übernehmen.",
-    "implementationStatus": "planned"
+    "text": "Diese Lok darf während eines Betriebstags höchstens drei Aufträge übernehmen.",
+    "implementationStatus": "implemented"
   },
   {
     "id": "trait-18",
     "name": "Spezialist",
     "type": "Negativ",
     "originalText": "Diese Lok darf ausschließlich Aufträge übernehmen, bei denen genau ein Wagen bewegt wird.",
-    "implementationStatus": "planned"
+    "text": "Diese Lok darf ausschließlich Aufträge übernehmen, bei denen genau ein Wagen ans Ziel gebracht werden muss.",
+    "implementationStatus": "implemented"
+  },
+  {
+    "id": "trait-19",
+    "name": "Rangiergang",
+    "type": "Negativ",
+    "originalText": "Diese Lok darf immer nur einen Wagen auf einmal bewegen.",
+    "text": "Diese Lok darf immer nur einen Wagen auf einmal bewegen.",
+    "implementationStatus": "implemented"
   }
 ]

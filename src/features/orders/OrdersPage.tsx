@@ -2,9 +2,9 @@
 // nachgespielter Lösung unter den Lokeigenschaften. Mit der Wahl verfallen die übrigen Angebote.
 import { useEffect, useState } from 'react';
 import { navigate } from '../../app/navigation';
-import { newSeed } from '../../domain/random';
+import { newSeed, seedFrom } from '../../domain/random';
 import { orderNumberLabel, type OrderRecord } from '../../domain/session/orderRecord';
-import type { Session } from '../../domain/session/session';
+import { defaultOfferCount, traitText, type Session } from '../../domain/session/session';
 import { difficultyLabels, type Difficulty } from '../../domain/shunting/order';
 import type { OrderResult } from '../../generator/orders';
 import { notify, notifyError } from '../../app/toasts';
@@ -15,24 +15,26 @@ import {
   useLiveQuery,
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Button, EmptyState, Notice, Panel, Segmented, Stepper, Tag } from '../../ui/components';
+import { Button, EmptyState, Notice, Panel, Segmented } from '../../ui/components';
+import { VehicleImage } from '../../ui/VehicleImage';
+import { TraitBadge } from '../session/SetupView';
+import { traitRule } from '../../domain/traits/traitRules';
+import { goalSignature } from '../../domain/shunting/goal';
 import { OrderCard } from './OrderCard';
 import { contextRequest, vehicleLabel } from './orderRequest';
-import { useOrderGeneration, useReevaluation } from './useOrderGeneration';
+import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
 import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
 import { EventNotices, useEventProposal } from '../session/EventsPanel';
 
 type Filter = 'all' | Difficulty;
 
-interface OfferSettings {
-  filter: Filter;
-  count: number;
-  seed: number;
-}
-
-/** Letzte Angebote je Betriebstag und Revision: Zurücknavigieren rechnet nicht neu. */
-const cache = new Map<string, { settings: OfferSettings; result: OrderResult }>();
+/**
+ * Letzte Angebote je Betriebstag, Zustand und Auswahl: Zurücknavigieren rechnet nicht neu. Der
+ * Seed ist fest (Betriebstag, Zustand, Zahl der Aufträge), damit Neuladen keine neuen Angebote
+ * zieht; neue gibt es nur nach einem erledigten, abgebrochenen oder verworfenen Auftrag.
+ */
+const cache = new Map<string, OrderResult>();
 
 export function OrdersPage() {
   const current = useLiveQuery(() => sessionRepository.currentSession(), 'current-session');
@@ -135,7 +137,6 @@ function OffersOrEnd({ session, orders }: { session: Session; orders: readonly O
         orders={orders}
         progress={progress}
       />
-      <PlanB session={session} orders={orders} />
     </>
   );
 }
@@ -244,107 +245,166 @@ function ScenarioStepOffer({
   );
 }
 
-/** Plan B: einmal je Betriebstag einen erledigten Auftrag erneut wählen (neu gelöst und geprüft). */
-function PlanB({ session, orders }: { session: Session; orders: readonly OrderRecord[] }) {
-  const owner = session.setup.locomotives.find((entry) => entry.traitId === 'trait-06');
-  const used = orders.some((order) => order.traitUses.some((use) => use.traitId === 'trait-06'));
-  const completed = orders.filter((order) => order.status === 'completed');
-  const { state, run, reset } = useReevaluation();
-  const [selecting, setSelecting] = useState(false);
-  if (!owner || completed.length === 0) return null;
-  const name = vehicleLabel(session, owner.vehicleId);
-  const result = state.status === 'done' ? state.result : null;
+interface OffersTrait {
+  locoId: string;
+  traitId: string;
+  option: 'repeatOrder' | 'redrawOffers';
+}
+
+/** Loks mit ihren Eigenschaften; Knopf für Eigenschaften, die auf der Angebotsseite wirken. */
+function LocoStrip({
+  session,
+  orders,
+  disabled,
+  onTrait,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+  disabled: boolean;
+  onTrait: (action: OffersTrait) => void;
+}) {
+  const completed = orders.some((order) => order.status === 'completed');
   return (
-    <Panel title="Plan B">
-      {used ? (
-        <p className="small muted">Plan B wurde in diesem Betriebstag bereits eingesetzt.</p>
-      ) : (
-        <>
-          <p className="small">
-            {name} darf einmal je Betriebstag einen erledigten Auftrag erneut wählen, wenn er im
-            aktuellen Zustand nicht erfüllt und lösbar ist <Tag>Regel-Entwurf</Tag>
-          </p>
-          <ul className="variant-list">
-            {completed.map((order) => (
-              <li key={order.id} className="variant-list__item">
-                <span>
-                  {orderNumberLabel(order.number)}: {order.offer.text}
-                </span>
+    <ul className="loco-strip" aria-label="Loks des Betriebstags">
+      {session.setup.locomotives.map((entry) => {
+        const vehicle = session.vehicles.find((v) => v.id === entry.vehicleId);
+        const trait = session.traits.find((t) => t.id === entry.traitId);
+        const rule = entry.traitId ? traitRule(entry.traitId) : undefined;
+        const option = rule?.optionPage === 'offers' ? rule.option : undefined;
+        const used = orders.some((order) =>
+          order.traitUses.some((use) => use.traitId === entry.traitId),
+        );
+        const usable =
+          (option === 'repeatOrder' && completed) || (option === 'redrawOffers' && !used);
+        const name = vehicleLabel(session, entry.vehicleId);
+        return (
+          <li key={entry.vehicleId} className="loco-strip__item">
+            <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-strip__image" />
+            <span className="loco-strip__body">
+              <strong>{name}</strong>
+              {trait && <TraitBadge trait={trait} />}
+            </span>
+            {trait &&
+              (option === 'repeatOrder' || option === 'redrawOffers') &&
+              usable &&
+              !used && (
                 <Button
                   size="small"
-                  disabled={state.status === 'running'}
+                  icon="undo"
+                  disabled={disabled}
+                  ariaLabel={`${trait.name} mit ${name} einsetzen`}
                   onClick={() =>
-                    run({
-                      ...contextRequest(session, orders, newSeed()),
-                      kind: 'reevaluate',
-                      offer: order.offer,
-                      id: crypto.randomUUID(),
-                      derivedFrom: {
-                        fromOfferId: order.offer.id,
-                        traitId: 'trait-06',
-                        option: 'repeatOrder',
-                      },
-                    })
+                    onTrait({ locoId: entry.vehicleId, traitId: entry.traitId, option })
                   }
                 >
-                  Erneut prüfen
+                  Einsetzen
                 </Button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+              )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Plan B: einen erledigten Auftrag mit denselben Standorten neu aufbauen und mit der Lok übernehmen. */
+function RepeatOrderPanel({
+  session,
+  orders,
+  active,
+  onClose,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+  active: OffersTrait;
+  onClose: () => void;
+}) {
+  const completed = orders.filter((order) => order.status === 'completed');
+  const { state, search, reset } = useVariantSearch();
+  const [selecting, setSelecting] = useState(false);
+  const trait = session.traits.find((t) => t.id === active.traitId);
+  const name = vehicleLabel(session, active.locoId);
+  const result = state.status === 'done' ? state.result : null;
+  const variant = result?.status === 'ok' ? result.variants[0] : undefined;
+  return (
+    <Panel title={`Eigenschaft einsetzen: ${trait?.name ?? 'Plan B'}`}>
+      <p className="small">
+        {trait && traitText(trait)} Der Auftrag wird mit denselben Standorten aus dem aktuellen
+        Zustand neu aufgebaut und mit {name} übernommen.
+      </p>
+      <ul className="variant-list">
+        {completed.map((order) => (
+          <li key={order.id} className="variant-list__item">
+            <span>
+              {orderNumberLabel(order.number)}: {order.offer.text}
+            </span>
+            <Button
+              size="small"
+              disabled={state.status === 'running' || selecting}
+              onClick={() =>
+                search({
+                  ...contextRequest(session, orders, newSeed()),
+                  kind: 'variants',
+                  offer: order.offer,
+                  locoId: active.locoId,
+                  traitId: active.traitId,
+                  option: 'repeatOrder',
+                })
+              }
+            >
+              Neu aufbauen
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className="button-row">
+        <Button variant="ghost" onClick={onClose}>
+          Schließen
+        </Button>
+      </div>
       {state.status === 'running' && (
-        <p aria-live="polite">Auftrag wird neu gelöst und geprüft …</p>
+        <p aria-live="polite">Auftrag wird neu aufgebaut, gelöst und geprüft …</p>
       )}
       {state.status === 'failed' && <Notice tone="warning">{state.message}</Notice>}
-      {result?.status === 'satisfied' && (
-        <Notice>Das Ziel dieses Auftrags ist im aktuellen Zustand bereits erfüllt.</Notice>
+      {result && result.status !== 'ok' && (
+        <Notice tone="warning">{result.message} Die Eigenschaft bleibt unverbraucht.</Notice>
       )}
-      {(result?.status === 'none' || result?.status === 'invalid') && (
-        <Notice tone="warning">{result.message}</Notice>
+      {variant && (
+        <div className="order-grid">
+          <OrderCard
+            offer={variant}
+            number={orders.length + 1}
+            content={session.layout}
+            vehicles={session.vehicles}
+            footer={
+              <Button
+                variant="primary"
+                icon="check"
+                disabled={selecting}
+                onClick={() => {
+                  setSelecting(true);
+                  orderRepository
+                    .selectOrder(session.id, variant, {
+                      traitId: active.traitId,
+                      locoId: active.locoId,
+                    })
+                    .then(() => {
+                      reset();
+                      notify(`${trait?.name ?? 'Eigenschaft'} eingesetzt.`);
+                      navigate({ name: 'activeOrder' });
+                    })
+                    .catch((error: unknown) => {
+                      notifyError(error);
+                      setSelecting(false);
+                    });
+                }}
+              >
+                Mit {name} übernehmen
+              </Button>
+            }
+          />
+        </div>
       )}
-      {result?.status === 'solved' &&
-        (result.offer.eligibleLocoIds.includes(owner.vehicleId) ? (
-          <div className="order-grid">
-            <OrderCard
-              offer={result.offer}
-              number={orders.length + 1}
-              content={session.layout}
-              vehicles={session.vehicles}
-              footer={
-                <Button
-                  variant="primary"
-                  icon="check"
-                  disabled={selecting}
-                  onClick={() => {
-                    setSelecting(true);
-                    orderRepository
-                      .selectOrder(session.id, result.offer, {
-                        traitId: 'trait-06',
-                        locoId: owner.vehicleId,
-                      })
-                      .then(() => {
-                        reset();
-                        notify('Plan B eingesetzt.');
-                        navigate({ name: 'activeOrder' });
-                      })
-                      .catch((error: unknown) => {
-                        notifyError(error);
-                        setSelecting(false);
-                      });
-                  }}
-                >
-                  Mit Plan B übernehmen
-                </Button>
-              }
-            />
-          </div>
-        ) : (
-          <Notice tone="warning">
-            Der Auftrag ist aus dem aktuellen Zustand mit {name} nicht lösbar.
-          </Notice>
-        ))}
     </Panel>
   );
 }
@@ -388,44 +448,54 @@ function Offers({
   orders: readonly OrderRecord[];
   progress: string | null;
 }) {
-  const cacheKey = `${session.id}-${session.stateRevision}`;
-  const cached = cache.get(cacheKey);
-  const [settings, setSettings] = useState<OfferSettings>(
-    cached?.settings ?? { filter: 'all', count: 3, seed: newSeed() },
-  );
+  const base = `${session.id}-${session.stateRevision}-${orders.length}`;
+  const count = session.settings.offerCount ?? defaultOfferCount;
+  const [filter, setFilter] = useState<Filter>('all');
   const [selecting, setSelecting] = useState(false);
-  // Gelungene Planung: immer mindestens zwei Angebote zur Wahl.
-  const minCount = session.setup.locomotives.some((entry) => entry.traitId === 'trait-10') ? 2 : 1;
+  const [traitAction, setTraitAction] = useState<OffersTrait | null>(null);
+  // Gelungene Planung: Angebote neu gezogen, nur mit dieser Lok lösbar.
+  const redraw = traitAction?.option === 'redrawOffers' ? traitAction : null;
   const { state, start, cancel } = useOrderGeneration();
-  const requestKey = `${cacheKey}-${settings.filter}-${settings.count}-${settings.seed}`;
-  const cachedResult =
-    cached && JSON.stringify(cached.settings) === JSON.stringify(settings) ? cached.result : null;
+  const baseKey = `${base}-${filter}`;
+  const requestKey = redraw ? `${baseKey}-redraw-${redraw.locoId}` : baseKey;
+  const cachedResult = cache.get(requestKey) ?? null;
   const result =
     state.status === 'done' && state.requestKey === requestKey ? state.result : cachedResult;
 
   useEffect(() => {
     if (cachedResult) return;
+    const previous = cache.get(baseKey);
     start(
       {
-        ...contextRequest(session, orders, settings.seed),
+        ...contextRequest(session, orders, seedFrom(redraw ? `${base}-redraw` : base)),
         kind: 'offers',
-        count: Math.max(minCount, settings.count),
-        difficulties: settings.filter === 'all' ? [] : [settings.filter],
+        count,
+        difficulties: filter === 'all' ? [] : [filter],
+        ...(redraw
+          ? {
+              requireLocoId: redraw.locoId,
+              excludeSignatures:
+                previous?.status === 'ok'
+                  ? previous.offers.map((offer) => goalSignature(offer.goal))
+                  : [],
+            }
+          : {}),
       },
       requestKey,
     );
-    // Neu starten nur bei geänderten Einstellungen; cachedResult hängt davon ab.
+    // Neu starten nur bei geänderter Auswahl; cachedResult hängt davon ab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey]);
 
   useEffect(() => {
     if (state.status === 'done' && state.requestKey === requestKey) {
-      cache.set(cacheKey, { settings, result: state.result });
+      cache.set(requestKey, state.result);
     }
-  }, [state, requestKey, cacheKey, settings]);
+  }, [state, requestKey]);
 
   const offers = result?.status === 'ok' ? result.offers : [];
   const running = state.status === 'running';
+  const redrawTrait = redraw ? session.traits.find((t) => t.id === redraw.traitId) : undefined;
 
   return (
     <>
@@ -434,11 +504,35 @@ function Offers({
         title="Auftragsangebote"
         description="Jedes Angebot hat eine im digitalen Modell gefundene und unabhängig nachgespielte Lösung. Ungeprüfte Aufgaben werden nie angeboten."
       />
+      <LocoStrip
+        session={session}
+        orders={orders}
+        disabled={running || selecting || traitAction !== null}
+        onTrait={setTraitAction}
+      />
+      {traitAction?.option === 'repeatOrder' && (
+        <RepeatOrderPanel
+          session={session}
+          orders={orders}
+          active={traitAction}
+          onClose={() => setTraitAction(null)}
+        />
+      )}
+      {redraw && (
+        <Notice tone="success" title={`${redrawTrait?.name ?? 'Eigenschaft'}: neue Angebote`}>
+          Die bisherigen Angebote sind verworfen. Gezeigt werden nur Angebote, die mit{' '}
+          {vehicleLabel(session, redraw.locoId)} lösbar sind; der gewählte Auftrag wird mit dieser
+          Lok übernommen.{' '}
+          <Button size="small" variant="ghost" onClick={() => setTraitAction(null)}>
+            Doch nicht einsetzen
+          </Button>
+        </Notice>
+      )}
       <div className="filter-bar">
         <Segmented<Filter>
           label="Schwierigkeit"
-          value={settings.filter}
-          onChange={(filter) => setSettings((old) => ({ ...old, filter }))}
+          value={filter}
+          onChange={setFilter}
           options={[
             { value: 'all', label: 'Alle' },
             { value: 'easy', label: difficultyLabels.easy },
@@ -446,23 +540,6 @@ function Offers({
             { value: 'hard', label: difficultyLabels.hard },
           ]}
         />
-        <div className="inline-field">
-          <span>Angebote</span>
-          <Stepper
-            label="Anzahl Angebote"
-            value={settings.count}
-            min={minCount}
-            max={5}
-            onChange={(count) => setSettings((old) => ({ ...old, count }))}
-          />
-        </div>
-        <Button
-          icon="undo"
-          disabled={running}
-          onClick={() => setSettings((old) => ({ ...old, seed: newSeed() }))}
-        >
-          Neue Angebote
-        </Button>
       </div>
 
       {running && (
@@ -490,21 +567,19 @@ function Offers({
 
       {result?.status === 'ok' && !running && (
         <>
-          {offers.length > 0 && offers.length < settings.count && (
+          {offers.length > 0 && offers.length < count && (
             <Notice tone="warning">
-              Es wurden nur {offers.length} von {settings.count} gewünschten Angeboten mit
-              Lösungsnachweis gefunden. Es werden transparent weniger angezeigt, statt ungeprüfte
-              Aufgaben aufzufüllen.
+              Es wurden nur {offers.length} von {count} gewünschten Angeboten mit Lösungsnachweis
+              gefunden. Es werden transparent weniger angezeigt, statt ungeprüfte Aufgaben
+              aufzufüllen.
             </Notice>
           )}
           {offers.length === 0 ? (
             <EmptyState
               title="Keine passenden Aufträge"
               action={
-                settings.filter !== 'all' ? (
-                  <Button onClick={() => setSettings((old) => ({ ...old, filter: 'all' }))}>
-                    Filter zurücksetzen
-                  </Button>
+                filter !== 'all' ? (
+                  <Button onClick={() => setFilter('all')}>Filter zurücksetzen</Button>
                 ) : undefined
               }
             >
@@ -528,7 +603,11 @@ function Offers({
                       onClick={() => {
                         setSelecting(true);
                         orderRepository
-                          .selectOrder(session.id, offer)
+                          .selectOrder(
+                            session.id,
+                            offer,
+                            redraw ? { traitId: redraw.traitId, locoId: redraw.locoId } : undefined,
+                          )
                           .then((order) => {
                             notify(
                               `${orderNumberLabel(order.number)} übernommen, übrige Angebote verworfen.`,
@@ -549,19 +628,14 @@ function Offers({
             </div>
           )}
           <p className="small muted">
-            {result.stats.examined} Kandidaten untersucht: {result.stats.solved} lösbar,{' '}
-            {result.stats.unsolvable} im Modell unlösbar, {result.stats.unknown} ohne Ergebnis im
-            Zeitbudget (nicht angeboten)
-            {result.stats.filtered > 0 &&
-              `, ${result.stats.filtered} durch den Filter ausgeblendet`}
-            {result.timedOut && '; Gesamtzeit erreicht'}.
+            {result.stats.examined} Kandidaten untersucht, {result.stats.solved} davon lösbar.
           </p>
         </>
       )}
 
       <Notice>
-        Die Eignung der Loks berücksichtigt Länge, Standort und ihre Eigenschaft (Regeln im
-        Entwurf). Mit der Übernahme eines Auftrags verfallen die übrigen Angebote.
+        Die Eignung der Loks berücksichtigt Länge, Standort und ihre Eigenschaft. Mit der Übernahme
+        eines Auftrags verfallen die übrigen Angebote.
       </Notice>
 
       <Panel title="Was das Rangiermodell annimmt">

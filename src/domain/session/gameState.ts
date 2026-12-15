@@ -220,6 +220,10 @@ function conditionText(
         : `${where}: genau ${wagons} in dieser Reihenfolge.`;
     case 'contains':
       return `${where} muss ${wagons} enthalten.`;
+    case 'frontSet':
+      return `${where}: ab der Zufahrt zuerst ${wagons}, Reihenfolge beliebig.`;
+    case 'reordered':
+      return `${where}: genau ${wagons}, in einer anderen Reihenfolge als zu Beginn.`;
   }
 }
 

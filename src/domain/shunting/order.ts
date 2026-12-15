@@ -61,11 +61,21 @@ export type OrderParams =
       firstWagon: string;
       secondWagon: string;
     }
-  /** Reihenfolge umkehren; targetOrder (Umsetzprofi) legt eine andere Zielreihenfolge fest. */
-  | { family: 'reverse'; location: string; wagons: string[]; targetOrder?: string[] }
+  /**
+   * Reihenfolge umkehren. anyOrder (Umsetzprofi): jede andere Reihenfolge als zu Beginn genügt;
+   * targetOrder stammt aus älteren Betriebstagen (feste andere Zielreihenfolge).
+   */
+  | {
+      family: 'reverse';
+      location: string;
+      wagons: string[];
+      anyOrder?: boolean;
+      targetOrder?: string[];
+    }
   | { family: 'clear'; location: string; wagons: string[] }
   | { family: 'collect'; target: string; items: { wagon: string; source: string }[] }
-  | { family: 'train'; target: string; wagons: string[] }
+  /** Zugbildung; anyOrder (Zugbildner): Reihenfolge der Wagen beliebig. */
+  | { family: 'train'; target: string; wagons: string[]; anyOrder?: boolean }
   | { family: 'type'; target: string; vehicleType: string; wagons: string[] };
 
 export interface OrderSolution {

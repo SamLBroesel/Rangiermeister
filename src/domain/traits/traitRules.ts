@@ -1,29 +1,33 @@
-// Lokeigenschaften als ausführbare Regeln (docs/Lokeigenschaften.md, Phase 4). Alle digitalen
-// Umsetzungen sind dort als Entwurf markiert; sie sind hier vorsichtig (im Zweifel strenger)
-// umgesetzt und in der Oberfläche als Entwurf gekennzeichnet. Nicht anwendbare Regeln (z. B. ohne
-// Lokschuppen auf der Anlage) werden übersprungen, ohne den Spieler zu bestrafen.
+// Lokeigenschaften als ausführbare Regeln (docs/Lokeigenschaften.md, Entscheidungen des Anwenders
+// ab 15.12.2026). Positive Eigenschaften sind freiwillige Optionen (Knopf an der Lok); nur negative
+// Eigenschaften können eine Lok für einen Auftrag ausschließen, und auch sie sollen Aufträge
+// möglichst nur aufwendiger machen. Nicht anwendbare Regeln (z. B. ohne Lokschuppen) bleiben
+// wirkungslos.
 import type { GoalCondition } from '../shunting/goal';
 import type { Network } from '../shunting/network';
+import type { OrderParams } from '../shunting/order';
 import { noRule, type MoveRule } from '../shunting/rules';
 
-export const traitRuleVersion = 'traits-1';
+export const traitRuleVersion = 'traits-2';
 
-export type TraitRuleKind = 'move' | 'filter' | 'usage' | 'goal' | 'option' | 'info';
+export type TraitRuleKind = 'move' | 'filter' | 'usage' | 'goal' | 'option';
 
-/** Wahlmöglichkeiten positiver Eigenschaften bei einem gewählten Auftrag. */
+/** Wahlmöglichkeiten positiver Eigenschaften. */
 export type TraitOption =
   | 'flexibleCoupling'
   | 'redrawLocation'
   | 'swapSourceTarget'
   | 'replaceOrder'
+  | 'freeTrainOrder'
+  | 'repeatOrder'
   | 'assignLocations'
   | 'extraLocationChoice'
   | 'freeOrder'
-  | 'repeatOrder';
+  | 'redrawOffers';
 
 export interface TraitEnvironment {
   network: Network;
-  /** Standorte mit Funktion „Anschlussgleis“. */
+  /** Standorte mit Funktion „Anschlussgleis“ (für Eigenschaften derzeit ohne Bedeutung). */
   sidingIds: ReadonlySet<string>;
   /** Standorte mit Funktion „Lokschuppen“. */
   shedIds: readonly string[];
@@ -33,6 +37,8 @@ export interface TraitEnvironment {
 export interface CandidateFacts {
   wagonIds: readonly string[];
   positions: readonly { wagonId: string; index: number; count: number }[];
+  /** Standort je genanntem Wagen zu Beginn ('' = auf einem Gleis ohne Standort). */
+  originIds?: readonly string[];
 }
 
 /** Einsatzstand einer Lok aus den abgeschlossenen Aufträgen des Betriebstags. */
@@ -44,7 +50,7 @@ export interface LocoUsage {
 export interface TraitRule {
   traitId: string;
   kind: TraitRuleKind;
-  /** Kurzbeschreibung der digitalen Umsetzung (Entwurf). */
+  /** Kurzbeschreibung der digitalen Umsetzung. */
   digital: string;
   notApplicable?: (env: TraitEnvironment) => string | null;
   orderFilter?: (facts: CandidateFacts) => string | null;
@@ -54,6 +60,10 @@ export interface TraitRule {
   option?: TraitOption;
   /** Einsatz der Option: einmal je Auftrag oder einmal je Betriebstag. */
   optionScope?: 'order' | 'session';
+  /** Wo der Knopf an der Lok erscheint: beim gewählten Auftrag oder auf der Angebotsseite. */
+  optionPage?: 'order' | 'offers';
+  /** Nur bei passenden Aufträgen anbieten (Option beim gewählten Auftrag). */
+  optionApplies?: (params: OrderParams) => boolean;
 }
 
 const maxWagons = (limit: number): MoveRule => ({
@@ -61,8 +71,23 @@ const maxWagons = (limit: number): MoveRule => ({
   next: (tag, { wagons }) => (wagons.length <= limit ? tag : null),
 });
 
-function isMiddle(position: { index: number; count: number }): boolean {
-  return position.index > 0 && position.index < position.count - 1;
+/** Genannte Wagen, deren Herkunftsgleis feststeht (Flexible Kupplung). */
+export function namedWagons(params: OrderParams): string[] {
+  switch (params.family) {
+    case 'single':
+      return [params.wagon];
+    case 'group':
+    case 'train':
+      return params.wagons;
+    case 'swap':
+      return [params.firstWagon, params.secondWagon];
+    case 'collect':
+      return params.items.map((item) => item.wagon);
+    case 'reverse':
+    case 'clear':
+    case 'type':
+      return [];
+  }
 }
 
 const rules: readonly TraitRule[] = [
@@ -71,81 +96,102 @@ const rules: readonly TraitRule[] = [
     kind: 'option',
     option: 'flexibleCoupling',
     optionScope: 'order',
+    optionPage: 'order',
+    optionApplies: (params) => namedWagons(params).length > 0,
     digital:
-      'Bei einem Einzeltransport einmal je Auftrag einen anderen Wagen aus demselben Gleis wählen; der neue Auftrag wird neu gelöst und geprüft.',
+      'Knopf an der Lok: Für einen genannten Wagen wird zufällig ein anderer Wagen aus seinem Gleis gezogen (nur lösbare Aufträge). Einmal je Auftrag.',
   },
   {
     traitId: 'trait-02',
     kind: 'option',
     option: 'redrawLocation',
     optionScope: 'order',
+    optionPage: 'order',
     digital:
-      'Einmal je Auftrag Start- oder Zielstandort neu auslosen; es zählt nur ein lösbarer neuer Auftrag.',
+      'Knopf an der Lok: Ein Standort des Auftrags wird gegen einen zufällig gezogenen anderen ersetzt (gewichtet nach Stellplätzen, nur lösbare). Einmal je Auftrag.',
   },
   {
     traitId: 'trait-03',
     kind: 'option',
     option: 'swapSourceTarget',
     optionScope: 'order',
+    optionPage: 'order',
+    optionApplies: (params) => params.family === 'single' || params.family === 'group',
     digital:
-      'Einmal je Auftrag Start- und Zielstandort tauschen, wenn der getauschte Auftrag lösbar ist.',
+      'Knopf an der Lok: Start- und Zielstandort tauschen (Einzel- und Gruppentransport). Einmal je Auftrag.',
   },
   {
     traitId: 'trait-04',
     kind: 'option',
     option: 'replaceOrder',
     optionScope: 'session',
+    optionPage: 'order',
     digital:
-      'Einmal je Betriebstag den gewählten Auftrag durch einen neuen geprüften Auftrag ersetzen.',
+      'Knopf an der Lok: Der Auftrag wird gegen einen komplett neuen, mit dieser Lok lösbaren Auftrag beliebiger Schwierigkeit getauscht. Einmal je Betriebstag.',
   },
   {
     traitId: 'trait-05',
-    kind: 'info',
+    kind: 'option',
+    option: 'freeTrainOrder',
+    optionScope: 'order',
+    optionPage: 'order',
+    optionApplies: (params) => params.family === 'train' && !params.anyOrder,
     digital:
-      'Im digitalen Modell dürfen Wagengruppen ohnehin jederzeit zusammengefasst werden; die Eigenschaft schränkt nichts ein.',
+      'Knopf an der Lok: Bei der Zugbildung genügt jede Reihenfolge der genannten Wagen. Einmal je Auftrag.',
   },
   {
     traitId: 'trait-06',
     kind: 'option',
     option: 'repeatOrder',
     optionScope: 'session',
+    optionPage: 'offers',
     digital:
-      'Einmal je Betriebstag einen erledigten Auftrag erneut wählen, wenn er im aktuellen Zustand nicht erfüllt und lösbar ist.',
+      'Knopf an der Lok (Angebotsseite): Ein erledigter Auftrag wird mit denselben Standorten neu aufgebaut und mit dieser Lok übernommen. Einmal je Betriebstag.',
   },
   {
     traitId: 'trait-07',
     kind: 'option',
     option: 'assignLocations',
     optionScope: 'order',
+    optionPage: 'order',
+    optionApplies: (params) =>
+      params.family === 'single' || params.family === 'group' || params.family === 'collect',
     digital:
-      'Die Standorte des Auftrags neu zuordnen (alle lösbaren Vertauschungen stehen zur Wahl).',
+      'Knopf an der Lok: Aus allen lösbaren Zuordnungen der Standorte zu ihren Rollen wählen (Einzel, Gruppe, Sammeln). Einmal je Auftrag.',
   },
   {
     traitId: 'trait-08',
     kind: 'option',
     option: 'extraLocationChoice',
-    optionScope: 'order',
+    optionScope: 'session',
+    optionPage: 'order',
     digital:
-      'Je Standort des Auftrags wird ein weiterer gezogen; aus den lösbaren Kombinationen wählen.',
+      'Knopf an der Lok: Je Standort wird eine Alternative gezogen; je Standort aus beiden wählen, unlösbare Kombinationen sind gesperrt. Einmal je Betriebstag.',
   },
   {
     traitId: 'trait-09',
     kind: 'option',
     option: 'freeOrder',
     optionScope: 'order',
+    optionPage: 'order',
+    optionApplies: (params) => params.family === 'reverse' && !params.anyOrder,
     digital:
-      'Beim Umsortieren innerhalb eines Gleises (Reihenfolge umkehren) die Zielreihenfolge frei wählen; sie muss sich vom aktuellen Stand unterscheiden.',
+      'Knopf an der Lok: Beim Umsortieren innerhalb eines Gleises genügt jede Reihenfolge, die sich vom Ausgang unterscheidet. Einmal je Auftrag.',
   },
   {
     traitId: 'trait-10',
-    kind: 'info',
+    kind: 'option',
+    option: 'redrawOffers',
+    optionScope: 'session',
+    optionPage: 'offers',
     digital:
-      'Es werden immer mindestens zwei geprüfte Angebote gezeigt, aus denen du eines wählst.',
+      'Knopf an der Lok (Angebotsseite): Alle Angebote werden verworfen und neu gezogen, nur mit dieser Lok lösbare; eines davon wird mit ihr übernommen. Einmal je Betriebstag.',
   },
   {
     traitId: 'trait-11',
     kind: 'move',
-    digital: 'Keine Fahrt mit mehr als zwei Wagen (geschoben und gezogen zusammen).',
+    digital:
+      'Keine Fahrt mit mehr als zwei Wagen (geschoben und gezogen zusammen); bloßes Ankuppeln zählt nicht.',
     moveRule: () => maxWagons(2),
   },
   {
@@ -163,42 +209,35 @@ const rules: readonly TraitRule[] = [
   },
   {
     traitId: 'trait-13',
-    kind: 'filter',
+    kind: 'move',
     digital:
-      'Keine Aufträge, die einen Wagen nennen, der weder vorderster noch hinterster seines Gleises ist.',
-    orderFilter: (facts) =>
-      facts.positions.some(isMiddle)
-        ? 'Der Auftrag verlangt das Bewegen eines mittleren Wagens.'
-        : null,
+      'Die Lok trennt keine Gruppe in der Mitte: Sie nimmt einen Wagen oder die ganze Gruppe und lässt einen oder alle stehen.',
+    moveRule: () => ({
+      initial: '',
+      next: (tag, { move, pullable }) =>
+        move.pulled === 0 ||
+        move.pulled === 1 ||
+        move.pulled === pullable ||
+        move.pulled === pullable - 1
+          ? tag
+          : null,
+    }),
   },
   {
     traitId: 'trait-14',
-    kind: 'move',
+    kind: 'filter',
     digital:
-      'Je Auftrag fährt die Lok höchstens ein Anschlussgleis an (Einfahrten zählen); sonst ist eine andere Lok nötig.',
-    notApplicable: (env) =>
-      env.sidingIds.size === 0
-        ? 'Auf der Anlage ist kein Standort als Anschlussgleis markiert.'
+      'Kommen die geforderten Wagen zu Beginn aus mehr als einem Standort, ist die Lok ungeeignet. Hilfsfahrten sind frei.',
+    orderFilter: (facts) =>
+      new Set(facts.originIds ?? []).size > 1
+        ? 'Die Wagen des Auftrags stammen aus mehr als einem Gleis.'
         : null,
-    moveRule: (env) =>
-      env.sidingIds.size === 0
-        ? noRule
-        : {
-            initial: '',
-            next: (tag, { move }) => {
-              const index = env.network.segmentIndex.get(move.toSegment);
-              const location = index === undefined ? null : env.network.segments[index]?.locationId;
-              if (!location || !env.sidingIds.has(location)) return tag;
-              if (tag === '' || tag === location) return location;
-              return null;
-            },
-          },
   },
   {
     traitId: 'trait-15',
     kind: 'move',
     digital:
-      'Keine Fahrt mit genau einem Wagen; die Lok fährt allein oder mit mindestens zwei Wagen.',
+      'Keine Fahrt mit genau einem Wagen; die Lok fährt allein oder mit mindestens zwei Wagen (Begleitwagen erlaubt).',
     moveRule: () => ({
       initial: '',
       next: (tag, { wagons }) => (wagons.length === 1 ? null : tag),
@@ -207,7 +246,8 @@ const rules: readonly TraitRule[] = [
   {
     traitId: 'trait-16',
     kind: 'usage',
-    digital: 'Nach zwei erledigten Aufträgen setzt die Lok den nächsten Auftrag aus.',
+    digital:
+      'Nach zwei erledigten Aufträgen setzt die Lok aus, bis eine andere Lok einen Auftrag erledigt hat.',
     availability: (usage) =>
       usage.resting ? 'Rangierpause: Die Lok setzt nach zwei Aufträgen einen Auftrag aus.' : null,
   },
@@ -216,22 +256,21 @@ const rules: readonly TraitRule[] = [
     kind: 'usage',
     digital: 'Höchstens drei erledigte Aufträge je Betriebstag.',
     availability: (usage) =>
-      usage.completed >= 3 ? 'Begrenzter Kraftstoff: drei Aufträge sind erreicht.' : null,
+      usage.completed >= 3 ? 'Begrenzter Kraftstoff: Drei Aufträge sind erreicht.' : null,
   },
   {
     traitId: 'trait-18',
     kind: 'filter',
     digital:
-      'Nur Aufträge mit genau einem genannten Wagen; auch zwischendurch bewegt die Lok nur diesen Wagen.',
+      'Nur Aufträge, bei denen genau ein Wagen ans Ziel muss; Hilfsfahrten mit anderen Wagen sind erlaubt.',
     orderFilter: (facts) =>
-      facts.wagonIds.length === 1 ? null : 'Der Auftrag nennt mehr als einen Wagen.',
-    moveRule: (_env, facts) => {
-      const allowed = new Set(facts.wagonIds);
-      return {
-        initial: '',
-        next: (tag, { wagons }) => (wagons.every((id) => allowed.has(id)) ? tag : null),
-      };
-    },
+      facts.wagonIds.length === 1 ? null : 'Der Auftrag verlangt mehr als einen Wagen.',
+  },
+  {
+    traitId: 'trait-19',
+    kind: 'move',
+    digital: 'Keine Fahrt mit mehr als einem Wagen.',
+    moveRule: () => maxWagons(1),
   },
 ];
 
@@ -267,30 +306,62 @@ export function locoUsage(completedLocoIds: readonly string[], locoId: string): 
   return { completed, resting };
 }
 
+/**
+ * Einsatzgrenzen (Rangierpause, Begrenzter Kraftstoff) je Lok. Ist eine Lok gesperrt, aber keine
+ * andere Lok frei einsetzbar, entfällt die Sperre (lifted: kein Festhängen, nur ein Hinweis).
+ */
+export function usageLimits(
+  locomotives: readonly { vehicleId: string; traitId: string }[],
+  completedLocoIds: readonly string[],
+): Map<string, { reason: string; lifted: boolean }> {
+  const raw = new Map<string, string>();
+  for (const entry of locomotives) {
+    const reason = traitRule(entry.traitId)?.availability?.(
+      locoUsage(completedLocoIds, entry.vehicleId),
+    );
+    if (reason) raw.set(entry.vehicleId, reason);
+  }
+  const result = new Map<string, { reason: string; lifted: boolean }>();
+  for (const [locoId, reason] of raw) {
+    const othersFree = locomotives.some(
+      (entry) => entry.vehicleId !== locoId && !raw.has(entry.vehicleId),
+    );
+    result.set(locoId, { reason, lifted: !othersFree });
+  }
+  return result;
+}
+
 export interface LocoRuleSet {
   /** Grund, warum die Lok für diesen Auftrag nicht in Frage kommt; null = erlaubt. */
   blocked: string | null;
   moveRule: MoveRule;
   extraGoal: GoalCondition | null;
+  /** true, wenn eine Fahrtbeschränkung gilt (zweiter Rechenlauf mit größerem Budget). */
+  restricted: boolean;
 }
 
-/** Regeln einer Lok mit ihrer Eigenschaft für einen konkreten Auftragskandidaten. */
+/**
+ * Regeln einer Lok mit ihrer Eigenschaft für einen konkreten Auftragskandidaten. usageLifted:
+ * Die Einsatzgrenze entfällt, weil keine andere Lok einsetzbar ist.
+ */
 export function locoRules(
   traitId: string | null,
   locoId: string,
   env: TraitEnvironment,
   facts: CandidateFacts,
   usage: LocoUsage,
+  usageLifted = false,
 ): LocoRuleSet {
   const rule = traitId ? traitRule(traitId) : undefined;
   if (!rule || rule.notApplicable?.(env)) {
-    return { blocked: null, moveRule: noRule, extraGoal: null };
+    return { blocked: null, moveRule: noRule, extraGoal: null, restricted: false };
   }
-  const blocked = rule.availability?.(usage) ?? rule.orderFilter?.(facts) ?? null;
+  const usageBlock = usageLifted ? null : (rule.availability?.(usage) ?? null);
   return {
-    blocked,
+    blocked: usageBlock ?? rule.orderFilter?.(facts) ?? null,
     moveRule: rule.moveRule?.(env, facts) ?? noRule,
     extraGoal: rule.extraGoal?.(env, locoId) ?? null,
+    restricted: rule.moveRule !== undefined,
   };
 }
 

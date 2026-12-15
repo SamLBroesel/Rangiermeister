@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Placement, SessionLocomotive, SessionVehicle } from '../src/domain/session/session';
 import { buildNetwork } from '../src/domain/shunting/network';
-import type { Goal } from '../src/domain/shunting/goal';
+import {
+  conditionMismatch,
+  goalSatisfied,
+  type Goal,
+  type GoalCondition,
+} from '../src/domain/shunting/goal';
 import { createModel, stateFromPlacements } from '../src/domain/shunting/state';
 import { setLocationPurpose } from '../src/domain/track/locations';
 import type { LayoutContent } from '../src/domain/track/layout';
@@ -11,9 +16,16 @@ import {
   locoUsage,
   traitEnvironment,
   traitRule,
+  usageLimits,
 } from '../src/domain/traits/traitRules';
 import { traitLibrary } from '../src/library/traits';
-import { generateOrders, type OrderContextInput } from '../src/generator/orders';
+import {
+  candidateFromParams,
+  createContext,
+  evaluateCandidate,
+  generateOrders,
+  type OrderContextInput,
+} from '../src/generator/orders';
 import { traitVariants } from '../src/generator/variants';
 import { replay } from '../src/solver/replay';
 import { solve } from '../src/solver/solver';
@@ -56,9 +68,31 @@ function solveWith(traitId: string, goal: Goal, content?: LayoutContent) {
 }
 
 describe('Regelwerk', () => {
-  it('kennt alle 18 Eigenschaften der Bibliothek', () => {
-    expect(allTraitRules).toHaveLength(18);
-    for (const trait of traitLibrary) expect(traitRule(trait.id)).toBeDefined();
+  it('kennt alle 19 Eigenschaften der Bibliothek, jede mit gültigem Regeltext', () => {
+    expect(allTraitRules).toHaveLength(19);
+    expect(traitLibrary).toHaveLength(19);
+    for (const trait of traitLibrary) {
+      expect(traitRule(trait.id)).toBeDefined();
+      expect(trait.text.length).toBeGreaterThan(10);
+      expect(trait.text).not.toMatch(/Partie|\bdu\b|darfst/);
+    }
+    expect(traitRule('trait-05')?.option).toBe('freeTrainOrder');
+    expect(traitRule('trait-19')?.kind).toBe('move');
+    // Positive Eigenschaften schließen nie aus: keine Filter, Fahrregeln oder Einsatzgrenzen.
+    for (const rule of allTraitRules.filter((entry) => entry.kind === 'option')) {
+      expect(rule.orderFilter ?? rule.moveRule ?? rule.availability).toBeUndefined();
+    }
+  });
+
+  it('Rangiergang: nie mehr als ein Wagen je Fahrt, trotzdem lösbar', () => {
+    const goal: Goal = { conditions: [{ kind: 'exact', locationId: 'G1', wagonIds: [] }] };
+    const { result, model, state, layout, rules } = solveWith('trait-19', goal);
+    expect(result.status).toBe('SOLVED');
+    if (result.status !== 'SOLVED') return;
+    expect(replay(layout, system, model, state, result.moves, goal, rules.moveRule).ok).toBe(true);
+    const move = { pulled: 0 } as never;
+    expect(rules.moveRule.next('', { move, wagons: ['W1', 'W2'], pullable: 0 })).toBeNull();
+    expect(rules.moveRule.next('', { move, wagons: ['W1'], pullable: 0 })).toBe('');
   });
 
   it('Schwacher Motor: nie mehr als zwei Wagen je Fahrt; Replay prüft die Regel', () => {
@@ -109,53 +143,52 @@ describe('Regelwerk', () => {
     expect(single.status).toBe('UNSOLVABLE');
   });
 
-  it('Starrer Rangierer und Spezialist filtern Aufträge', () => {
-    const middle = { wagonIds: ['W2'], positions: [{ wagonId: 'W2', index: 1, count: 3 }] };
-    const front = { wagonIds: ['W1'], positions: [{ wagonId: 'W1', index: 0, count: 3 }] };
+  it('Starrer Rangierer: nimmt einen Wagen oder die ganze Gruppe, trennt nie in der Mitte', () => {
     const { env } = world();
-    expect(locoRules('trait-13', 'L', env, middle, unused).blocked).toMatch(/mittleren/);
-    expect(locoRules('trait-13', 'L', env, front, unused).blocked).toBeNull();
-    const two = { wagonIds: ['W1', 'W2'], positions: [] };
-    expect(locoRules('trait-18', 'L', env, two, unused).blocked).toMatch(/mehr als einen/);
-    expect(locoRules('trait-18', 'L', env, front, unused).blocked).toBeNull();
+    const rule = locoRules('trait-13', 'L', env, noFacts, unused);
+    expect(rule.blocked).toBeNull();
+    expect(rule.restricted).toBe(true);
+    const allowed = (pulled: number, pullable: number) =>
+      rule.moveRule.next('', { move: { pulled } as never, wagons: [], pullable }) !== null;
+    // Gruppe aus vier Wagen hinter der Lok: 0, 1, 3 (einen stehen lassen) und 4 erlaubt, 2 nicht.
+    expect([0, 1, 2, 3, 4].map((pulled) => allowed(pulled, 4))).toEqual([
+      true,
+      true,
+      false,
+      true,
+      true,
+    ]);
+    // Mittlerer Wagen (W2 hinter W1) wird Wagen für Wagen freigeräumt: lösbar, Replay prüft.
+    const goal: Goal = { conditions: [{ kind: 'front', locationId: 'G2', wagonIds: ['W2'] }] };
+    const { result, model, state, layout, rules } = solveWith('trait-13', goal);
+    expect(result.status).toBe('SOLVED');
+    if (result.status !== 'SOLVED') return;
+    expect(replay(layout, system, model, state, result.moves, goal, rules.moveRule).ok).toBe(true);
   });
 
-  it('Spezialist bewegt auch zwischendurch nur den genannten Wagen', () => {
+  it('Spezialist: nur Aufträge mit genau einem Wagen, Hilfsfahrten erlaubt', () => {
     const { model, state, env, content } = world();
-    const facts = { wagonIds: ['W1'], positions: [{ wagonId: 'W1', index: 0, count: 2 }] };
-    const rules = locoRules('trait-18', 'L', env, facts, unused);
-    const goal: Goal = { conditions: [{ kind: 'front', locationId: 'G2', wagonIds: ['W1'] }] };
+    const two = { wagonIds: ['W1', 'W2'], positions: [] };
+    expect(locoRules('trait-18', 'L', env, two, unused).blocked).toMatch(/mehr als einen/);
+    // W2 steht hinter W1: W1 muss beiseite, das ist erlaubt.
+    const w2 = { wagonIds: ['W2'], positions: [{ wagonId: 'W2', index: 1, count: 2 }] };
+    const rules = locoRules('trait-18', 'L', env, w2, unused);
+    expect(rules.blocked).toBeNull();
+    const goal: Goal = { conditions: [{ kind: 'front', locationId: 'G2', wagonIds: ['W2'] }] };
     const result = solve(model, state, goal, ['L'], undefined, undefined, rules.moveRule);
     expect(result.status).toBe('SOLVED');
     if (result.status !== 'SOLVED') return;
     expect(replay(content, system, model, state, result.moves, goal, rules.moveRule).ok).toBe(true);
-    // W2 steht hinter W1 und darf nie mitgenommen werden: W2 nach Gleis 2 ist unlösbar.
-    const w2 = { wagonIds: ['W2'], positions: [{ wagonId: 'W2', index: 1, count: 2 }] };
-    const blocked = solve(
-      model,
-      state,
-      { conditions: [{ kind: 'front', locationId: 'G2', wagonIds: ['W2'] }] },
-      ['L'],
-      undefined,
-      undefined,
-      locoRules('trait-18', 'L', env, w2, unused).moveRule,
-    );
-    expect(blocked.status).toBe('UNSOLVABLE');
   });
 
-  it('Kurze Reichweite: höchstens ein Anschlussgleis je Auftrag, ohne Markierung nicht anwendbar', () => {
-    let content = shuntingLayout().content;
-    const swap: Goal = {
-      conditions: [
-        { kind: 'front', locationId: 'G1', wagonIds: ['W3'] },
-        { kind: 'front', locationId: 'G2', wagonIds: ['W1'] },
-      ],
-    };
-    expect(solveWith('trait-14', swap, content).result.status).toBe('SOLVED');
-    content = setLocationPurpose(content, 'G1', 'siding');
-    content = setLocationPurpose(content, 'G2', 'siding');
-    expect(traitRule('trait-14')?.notApplicable?.(world(content).env)).toBeNull();
-    expect(solveWith('trait-14', swap, content).result.status).toBe('UNSOLVABLE');
+  it('Kurze Reichweite: Wagen aus mehr als einem Gleis schließen die Lok aus', () => {
+    const { env } = world();
+    const one = { wagonIds: ['W1', 'W2'], positions: [], originIds: ['G1', 'G1'] };
+    const two = { wagonIds: ['W1', 'W3'], positions: [], originIds: ['G1', 'G2'] };
+    expect(locoRules('trait-14', 'L', env, one, unused).blocked).toBeNull();
+    expect(locoRules('trait-14', 'L', env, two, unused).blocked).toMatch(/mehr als einem Gleis/);
+    // Ohne markierte Anschlussgleise gilt die Regel trotzdem (jeder Standort ist ein Gleis).
+    expect(traitRule('trait-14')?.notApplicable).toBeUndefined();
   });
 
   it('Ölverlust: Lok endet im Lokschuppen; ohne Lokschuppen nicht anwendbar', () => {
@@ -197,6 +230,46 @@ describe('Regelwerk', () => {
     expect(
       locoRules('trait-17', 'X', env, noFacts, { completed: 2, resting: false }).blocked,
     ).toBeNull();
+    expect(
+      locoRules('trait-17', 'X', env, noFacts, { completed: 3, resting: false }, true).blocked,
+    ).toBeNull();
+  });
+
+  it('Einsatzgrenzen entfallen, wenn keine andere Lok einsetzbar ist', () => {
+    const locos = [
+      { vehicleId: 'A', traitId: 'trait-17' },
+      { vehicleId: 'B', traitId: 'trait-01' },
+    ];
+    expect(usageLimits(locos, ['A', 'A', 'A']).get('A')).toEqual({
+      reason: expect.stringMatching(/Kraftstoff/) as string,
+      lifted: false,
+    });
+    expect(usageLimits([locos[0]!], ['A', 'A', 'A']).get('A')?.lifted).toBe(true);
+    const both = [
+      { vehicleId: 'A', traitId: 'trait-17' },
+      { vehicleId: 'B', traitId: 'trait-16' },
+    ];
+    const limits = usageLimits(both, ['A', 'A', 'A', 'B', 'B']);
+    expect(limits.get('A')?.lifted).toBe(true);
+    expect(limits.get('B')?.lifted).toBe(true);
+  });
+
+  it('Ziele für freie Reihenfolge: Zugbildner und Umsetzprofi', () => {
+    const { model, state } = world();
+    // G1: L, W1, W2 (W1 vorn).
+    const frontSet: Goal = {
+      conditions: [{ kind: 'frontSet', locationId: 'G1', wagonIds: ['W2', 'W1'] }],
+    };
+    expect(goalSatisfied(model, state, frontSet)).toBe(true);
+    const reordered: GoalCondition = {
+      kind: 'reordered',
+      locationId: 'G1',
+      wagonIds: ['W1', 'W2'],
+      notOrder: ['W1', 'W2'],
+    };
+    expect(conditionMismatch(model, state, reordered)).toBe(1);
+    expect(conditionMismatch(model, state, { ...reordered, notOrder: ['W2', 'W1'] })).toBe(0);
+    expect(conditionMismatch(model, state, frontSet.conditions[0]!)).toBe(0);
   });
 });
 
@@ -244,6 +317,8 @@ describe('Generator mit Eigenschaften', () => {
       );
     }
     for (const offer of result.offers) {
+      // Technische Gründe (Zeitbudget) erscheinen nie in der Oberfläche.
+      for (const entry of offer.ineligible) expect(entry.reason).not.toMatch(/Zeitbudget/);
       for (const locoId of offer.eligibleLocoIds) {
         expect(offer.solutions[locoId]?.moves.length).toBeGreaterThan(0);
       }
@@ -299,6 +374,8 @@ describe('Varianten positiver Eigenschaften', () => {
     });
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
+    // Neu losen: genau ein Ergebnis.
+    expect(result.variants).toHaveLength(1);
     for (const variant of result.variants) {
       expect(variant.params.family).toBe('single');
       if (variant.params.family !== 'single') continue;
@@ -355,12 +432,17 @@ describe('Varianten positiver Eigenschaften', () => {
       seed: 3,
     });
     if (result.status !== 'ok') throw new Error(result.message);
-    for (const variant of result.variants) {
-      if (variant.params.family !== 'reverse') throw new Error();
-      expect(variant.params.targetOrder?.join()).not.toBe(offer.params.wagons.join());
-      expect(variant.text).toMatch(/Sortiere die Wagen/);
-    }
-    expect(result.variants.length).toBeGreaterThan(0);
+    expect(result.variants).toHaveLength(1);
+    const variant = result.variants[0]!;
+    if (variant.params.family !== 'reverse') throw new Error();
+    expect(variant.params.anyOrder).toBe(true);
+    expect(variant.goal.conditions[0]).toMatchObject({
+      kind: 'reordered',
+      notOrder: offer.params.wagons,
+    });
+    expect(variant.text).toMatch(/Jede andere Reihenfolge/);
+    // Die Musterlösung endet in einer anderen Reihenfolge als zu Beginn (Replay geprüft).
+    expect(variant.solution.moves.length).toBeGreaterThan(0);
   });
 
   it('Disponent ohne weiteren Standort: ehrlicher Hinweis statt Variante', () => {
@@ -391,6 +473,136 @@ describe('Varianten positiver Eigenschaften', () => {
     });
     if (result.status !== 'ok') throw new Error();
     expect(result.variants[0]?.text).not.toBe(offer.text);
+    expect(result.variants[0]?.eligibleLocoIds).toContain('L');
+  });
+
+  it('Plan B: erledigter Auftrag mit denselben Standorten aus dem aktuellen Zustand', () => {
+    const offer = offersOf().find((entry) => entry.params.family === 'single');
+    if (!offer || offer.params.family !== 'single') throw new Error('Testvoraussetzung');
+    const result = traitVariants({
+      ...base,
+      locomotives: [{ vehicleId: 'L', traitId: 'trait-06' }],
+      offer,
+      locoId: 'L',
+      traitId: 'trait-06',
+      option: 'repeatOrder',
+      seed: 1,
+    });
+    if (result.status !== 'ok') throw new Error(result.message);
+    const variant = result.variants[0]!;
+    if (variant.params.family !== 'single') throw new Error();
+    expect(variant.params.source).toBe(offer.params.source);
+    expect(variant.params.target).toBe(offer.params.target);
+    expect(variant.derivedFrom?.fromOfferId).toBe(offer.id);
+  });
+
+  it('Taktiker gilt nicht für Tausch; Meisterdisponent ohne weitere Standorte gibt Hinweis', () => {
+    const swap = offersOf().find((entry) => entry.params.family === 'swap');
+    if (swap) {
+      expect(traitRule('trait-07')?.optionApplies?.(swap.params)).toBe(false);
+      const result = traitVariants({
+        ...base,
+        offer: swap,
+        locoId: 'L',
+        traitId: 'trait-07',
+        option: 'assignLocations',
+        seed: 1,
+      });
+      expect(result.status).toBe('none');
+    }
+    const single = offersOf().find((entry) => entry.params.family === 'single');
+    if (!single) throw new Error();
+    const extra = traitVariants({
+      ...base,
+      offer: single,
+      locoId: 'L',
+      traitId: 'trait-08',
+      option: 'extraLocationChoice',
+      seed: 1,
+    });
+    expect(extra.status).toBe('none');
+  });
+
+  it('Zugbildner: Reihenfolge bei der Zugbildung frei', () => {
+    const three: Placement[] = [
+      { vehicleId: 'L', locationId: 'G1', slotId: '', offsetMm: 0 },
+      { vehicleId: 'W1', locationId: 'G1', slotId: '', offsetMm: 110 },
+      { vehicleId: 'W2', locationId: 'G2', slotId: '', offsetMm: 0 },
+      { vehicleId: 'W3', locationId: 'G2', slotId: '', offsetMm: 100 },
+    ];
+    const generated = generateOrders({
+      ...base,
+      placements: three,
+      seed: 2,
+      count: 200,
+      difficulties: [],
+    });
+    if (generated.status !== 'ok') throw new Error();
+    const offer = generated.offers.find((entry) => entry.params.family === 'train');
+    if (!offer) return; // Ohne Zugbildungsangebot in dieser Lage nichts zu prüfen.
+    expect(traitRule('trait-05')?.optionApplies?.(offer.params)).toBe(true);
+    const result = traitVariants({
+      ...base,
+      placements: three,
+      offer,
+      locoId: 'L',
+      traitId: 'trait-05',
+      option: 'freeTrainOrder',
+      seed: 1,
+    });
+    if (result.status !== 'ok') throw new Error(result.message);
+    const variant = result.variants[0]!;
+    expect(variant.goal.conditions[0]?.kind).toBe('frontSet');
+    expect(variant.text).toMatch(/Reihenfolge ist beliebig/);
+  });
+});
+
+describe('Fahrtbeschränkte Loks', () => {
+  it('Schwacher Motor: zweiter Rechenlauf statt vorschnell ungeeignet', () => {
+    const { model, state } = world();
+    const rules = locoRules('trait-11', 'L', world().env, noFacts, unused);
+    // Räumen von Gleis 1 (zwei Wagen): kleinstes Knotenbudget, mit dem die schwache Lok löst.
+    const goal: Goal = { conditions: [{ kind: 'exact', locationId: 'G1', wagonIds: [] }] };
+    let need = 0;
+    for (let nodes = 1; nodes <= 20_000; nodes += 1) {
+      const result = solve(
+        model,
+        state,
+        goal,
+        ['L'],
+        { maxNodes: nodes, timeMs: 1e9, breadthShare: 1 },
+        undefined,
+        rules.moveRule,
+      );
+      if (result.status === 'SOLVED') {
+        need = nodes;
+        break;
+      }
+    }
+    expect(need).toBeGreaterThan(1);
+    const created = createContext({
+      content: shuntingLayout().content,
+      system,
+      vehicles,
+      locomotives: [{ vehicleId: 'L', traitId: 'trait-11' }],
+      placements,
+      stateRevision: 1,
+      // Erster Lauf reicht nicht (knapp unter dem Bedarf), der zweite (doppelt) schon.
+      budget: { maxNodes: need - 1, timeMs: 1e9, breadthShare: 1 },
+    });
+    if (created.status !== 'ok') throw new Error();
+    const candidate = candidateFromParams(created.context, {
+      family: 'clear',
+      location: 'G1',
+      wagons: ['W1', 'W2'],
+    });
+    const evaluation = evaluateCandidate(created.context, candidate, { id: 'x', seed: 1 });
+    expect(evaluation.status).toBe('solved');
+    if (evaluation.status !== 'solved') return;
+    expect(evaluation.offer.eligibleLocoIds).toEqual(['L']);
+    for (const move of evaluation.offer.solutions.L?.moves ?? []) {
+      expect(move.pulled).toBeLessThanOrEqual(2);
+    }
   });
 });
 

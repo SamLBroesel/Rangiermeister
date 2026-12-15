@@ -32,6 +32,7 @@ import {
 import {
   locoRules,
   locoUsage,
+  usageLimits,
   traitEnvironment,
   traitRuleVersion,
   type CandidateFacts,
@@ -67,6 +68,8 @@ export interface OrderInput extends OrderContextInput {
   totalTimeMs?: number;
   /** Signaturen von Zielen, die nicht erneut angeboten werden sollen. */
   excludeSignatures?: readonly string[];
+  /** Nur Angebote, die mit dieser Lok lösbar sind (Gelungene Planung, Improvisation). */
+  requireLocoId?: string;
   onProgress?: (progress: OrderProgress) => void;
 }
 
@@ -120,6 +123,8 @@ export interface GenerationContext {
   vehicles: Map<string, SessionVehicle>;
   names: TextNames;
   perLoco: SolveBudget;
+  /** Zweiter Lauf für Loks mit Fahrtbeschränkung, wenn der erste ohne Ergebnis endet. */
+  restrictedRetry: SolveBudget;
   now: () => number;
 }
 
@@ -187,6 +192,7 @@ export function createContext(
         maxNodes: Math.max(1, Math.floor(budget.maxNodes / locoIds.length)),
         timeMs: budget.timeMs / locoIds.length,
       },
+      restrictedRetry: { ...budget, maxNodes: budget.maxNodes * 2, timeMs: budget.timeMs * 2 },
       now: input.now ?? (() => performance.now()),
     },
   };
@@ -241,11 +247,18 @@ export function candidateFromParams(
         params,
         goal: {
           conditions: [
-            {
-              kind: 'exact',
-              locationId: params.location,
-              wagonIds: params.targetOrder ?? [...params.wagons].reverse(),
-            },
+            params.anyOrder
+              ? {
+                  kind: 'reordered',
+                  locationId: params.location,
+                  wagonIds: params.wagons,
+                  notOrder: params.wagons,
+                }
+              : {
+                  kind: 'exact',
+                  locationId: params.location,
+                  wagonIds: params.targetOrder ?? [...params.wagons].reverse(),
+                },
           ],
         },
         wagonIds: params.wagons,
@@ -274,7 +287,13 @@ export function candidateFromParams(
       return {
         params,
         goal: {
-          conditions: [{ kind: 'front', locationId: params.target, wagonIds: params.wagons }],
+          conditions: [
+            {
+              kind: params.anyOrder ? 'frontSet' : 'front',
+              locationId: params.target,
+              wagonIds: params.wagons,
+            },
+          ],
         },
         wagonIds: params.wagons,
         sourceLocationIds: origins(params.wagons),
@@ -396,6 +415,7 @@ function interleaveFamilies(rng: Rng, params: readonly OrderParams[]): OrderPara
 export function candidateFacts(context: GenerationContext, candidate: Candidate): CandidateFacts {
   return {
     wagonIds: candidate.wagonIds,
+    originIds: candidate.wagonIds.map((wagonId) => context.located.get(wagonId) ?? ''),
     positions: candidate.wagonIds.map((wagonId) => {
       const sequence = context.sequences.get(context.located.get(wagonId) ?? '') ?? [];
       return { wagonId, index: sequence.indexOf(wagonId), count: sequence.length };
@@ -422,6 +442,13 @@ export function evaluateCandidate(
   const solutions: Record<string, OrderSolution> = {};
   const ineligible: { locoId: string; reason: string }[] = [];
   let anyUnknown = false;
+  const limits = usageLimits(
+    context.locoIds.map((vehicleId) => ({
+      vehicleId,
+      traitId: context.traitOf.get(vehicleId) ?? '',
+    })),
+    completed,
+  );
   for (const locoId of context.locoIds) {
     const rules = locoRules(
       context.traitOf.get(locoId) ?? null,
@@ -429,6 +456,7 @@ export function evaluateCandidate(
       context.env,
       facts,
       locoUsage(completed, locoId),
+      limits.get(locoId)?.lifted ?? false,
     );
     if (rules.blocked) {
       ineligible.push({ locoId, reason: rules.blocked });
@@ -437,18 +465,23 @@ export function evaluateCandidate(
     const goal: Goal = rules.extraGoal
       ? { conditions: [...candidate.goal.conditions, rules.extraGoal] }
       : candidate.goal;
-    const result = solve(
-      model,
-      state,
-      goal,
-      [locoId],
-      context.perLoco,
-      context.now,
-      rules.moveRule,
-    );
+    let result = solve(model, state, goal, [locoId], context.perLoco, context.now, rules.moveRule);
+    // Fahrtbeschränkte Loks brauchen oft mehr Fahrten: zweiter Lauf mit größerem Budget, damit
+    // sie nicht vorschnell als ungeeignet gelten (docs/Lokeigenschaften.md, Schwacher Motor).
+    if (result.status === 'UNKNOWN' && rules.restricted) {
+      result = solve(
+        model,
+        state,
+        goal,
+        [locoId],
+        context.restrictedRetry,
+        context.now,
+        rules.moveRule,
+      );
+    }
     if (result.status === 'UNKNOWN') {
       anyUnknown = true;
-      ineligible.push({ locoId, reason: 'Keine Lösung im Zeitbudget gefunden.' });
+      ineligible.push({ locoId, reason: 'Mit dieser Lok wurde keine Lösung gefunden.' });
       continue;
     }
     if (result.status !== 'SOLVED' || result.moves.length === 0) {
@@ -540,6 +573,17 @@ export function generateOrders(input: OrderInput): OrderResult {
     const signature = goalSignature(candidate.goal);
     if (seen.has(signature)) continue;
     seen.add(signature);
+    if (input.requireLocoId) {
+      const traitId = context.traitOf.get(input.requireLocoId) ?? null;
+      const rules = locoRules(
+        traitId,
+        input.requireLocoId,
+        context.env,
+        candidateFacts(context, candidate),
+        locoUsage(input.completedLocoIds ?? [], input.requireLocoId),
+      );
+      if (rules.blocked) continue;
+    }
     const evaluation = evaluateCandidate(context, candidate, {
       id: `${input.stateRevision}-${input.seed}-${offers.length + 1}`,
       seed: input.seed,
@@ -560,6 +604,10 @@ export function generateOrders(input: OrderInput): OrderResult {
       continue;
     }
     stats.solved += 1;
+    if (input.requireLocoId && !evaluation.offer.eligibleLocoIds.includes(input.requireLocoId)) {
+      stats.filtered += 1;
+      continue;
+    }
     if (
       input.difficulties.length > 0 &&
       !input.difficulties.includes(evaluation.offer.difficulty)

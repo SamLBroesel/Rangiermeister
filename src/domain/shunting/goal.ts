@@ -18,6 +18,13 @@ export type GoalCondition =
   | { kind: 'exact'; locationId: string; wagonIds: string[] }
   /** Der Standort enthält mindestens diese Wagen, Reihenfolge beliebig. */
   | { kind: 'contains'; locationId: string; wagonIds: string[] }
+  /** Die ersten Wagen ab der Zufahrt sind genau diese, Reihenfolge beliebig (Zugbildner). */
+  | { kind: 'frontSet'; locationId: string; wagonIds: string[] }
+  /**
+   * Der Standort enthält genau diese Wagen in einer anderen Reihenfolge als notOrder
+   * (Umsetzprofi: Reihenfolge frei, muss sich vom Ausgang unterscheiden).
+   */
+  | { kind: 'reordered'; locationId: string; wagonIds: string[]; notOrder: string[] }
   /** Ein Fahrzeug (z. B. eine Lok) steht am Ende in einem dieser Standorte. */
   | { kind: 'vehicleIn'; vehicleId: string; locationIds: string[] };
 
@@ -42,6 +49,16 @@ function sequenceMismatch(sequence: readonly string[], condition: SequenceCondit
     }
     case 'contains':
       return wanted.filter((id) => !sequence.includes(id)).length;
+    case 'frontSet': {
+      const head = sequence.slice(0, wanted.length);
+      return wanted.filter((id) => !head.includes(id)).length;
+    }
+    case 'reordered': {
+      const missing = wanted.filter((id) => !sequence.includes(id)).length;
+      const extra = Math.max(0, sequence.length - wanted.length);
+      if (missing + extra > 0) return missing + extra;
+      return sequence.join(',') === condition.notOrder.join(',') ? 1 : 0;
+    }
   }
 }
 
@@ -87,7 +104,7 @@ export function goalSignature(goal: Goal): string {
     .map((condition) =>
       condition.kind === 'vehicleIn'
         ? `vehicleIn:${condition.vehicleId}:${condition.locationIds.join(',')}`
-        : `${condition.kind}:${condition.locationId}:${condition.wagonIds.join(',')}`,
+        : `${condition.kind}:${condition.locationId}:${condition.wagonIds.join(',')}${condition.kind === 'reordered' ? `!${condition.notOrder.join(',')}` : ''}`,
     )
     .sort()
     .join(';');

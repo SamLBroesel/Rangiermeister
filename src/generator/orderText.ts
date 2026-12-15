@@ -37,6 +37,9 @@ export function orderText(params: OrderParams, names: TextNames): string {
     case 'swap':
       return `Tausche den ${sideAdjectiveDative[params.side]} Wagen von ${loc(params.first)} (${names.wagon(params.firstWagon)}) mit dem ${sideAdjectiveDative[params.side]} Wagen von ${loc(params.second)} (${names.wagon(params.secondWagon)}).`;
     case 'reverse':
+      if (params.anyOrder) {
+        return `Sortiere die ${params.wagons.length} Wagen in ${loc(params.location)} um: Jede andere Reihenfolge als bisher ist erlaubt.`;
+      }
       return params.targetOrder
         ? `Sortiere die Wagen in ${loc(params.location)} um: ab der Zufahrt ${listJoin(params.targetOrder.map(names.wagon))}.`
         : `Kehre die Reihenfolge der ${params.wagons.length} Wagen in ${loc(params.location)} um.`;
@@ -47,6 +50,9 @@ export function orderText(params: OrderParams, names: TextNames): string {
     case 'collect':
       return `Bringe ${listJoin(params.items.map((item) => `${names.wagon(item.wagon)} aus ${loc(item.source)}`))} nach ${loc(params.target)}; die Reihenfolge ist beliebig.`;
     case 'train':
+      if (params.anyOrder) {
+        return `Stelle in ${loc(params.target)} ab der Zufahrt die Wagen ${listJoin(params.wagons.map(names.wagon))} zusammen; die Reihenfolge ist beliebig.`;
+      }
       return `Stelle in ${loc(params.target)} ab der Zufahrt die Wagen ${listJoin(params.wagons.map(names.wagon))} in genau dieser Reihenfolge zusammen.`;
     case 'type':
       return `Bringe alle Wagen der Bauart ${quote(params.vehicleType)} (${listJoin(params.wagons.map(names.wagon))}) nach ${loc(params.target)}.`;

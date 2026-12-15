@@ -1,5 +1,5 @@
-// Übersicht: wie die App die Eigenschaften der Loks dieses Betriebstags digital umsetzt. Alle
-// Regeln sind Entwurf (docs/Lokeigenschaften.md); fehlende Voraussetzungen werden genannt.
+// Übersicht: wie die App die Eigenschaften der Loks dieses Betriebstags digital umsetzt
+// (docs/Lokeigenschaften.md); fehlende Voraussetzungen werden genannt.
 import type { Session } from '../../domain/session/session';
 import { buildNetwork } from '../../domain/shunting/network';
 import { traitEnvironment, traitRule } from '../../domain/traits/traitRules';
@@ -21,7 +21,7 @@ export function TraitRulesPanel({ session, system }: { session: Session; system:
           return (
             <li key={entry.vehicleId} className="trait-rules__item">
               <strong>{vehicle?.name ?? entry.vehicleId}</strong> <TraitBadge trait={trait} />{' '}
-              {missing ? <Tag>Nicht anwendbar</Tag> : <Tag>Regel-Entwurf</Tag>}
+              {missing && <Tag>Nicht anwendbar</Tag>}
               <span className="small">{missing ?? rule?.digital ?? 'Keine digitale Regel.'}</span>
             </li>
           );

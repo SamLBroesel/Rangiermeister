@@ -1,10 +1,11 @@
 // Darstellung einer Aufstellung: Loks mit zugeloster Eigenschaft und der Gleisplan mit allen
 // Positionen (wie beim Aufstellen), darunter aufklappbar als Liste.
-import type {
-  Placement,
-  SessionLocomotive,
-  SessionTrait,
-  SessionVehicle,
+import {
+  traitText,
+  type Placement,
+  type SessionLocomotive,
+  type SessionTrait,
+  type SessionVehicle,
 } from '../../domain/session/session';
 import type { TrackSystem } from '../../domain/track/catalog';
 import type { LayoutContent } from '../../domain/track/layout';
@@ -34,7 +35,7 @@ export function LocomotiveWithTrait({
       <span className="loco-trait__body">
         <span className="loco-trait__name">{locomotive.name}</span>
         {trait && <TraitBadge trait={trait} />}
-        {trait && <span className="small">{trait.originalText}</span>}
+        {trait && <span className="small">{traitText(trait)}</span>}
         <span className="loco-trait__meta small muted">{locomotive.lengthMm} mm</span>
       </span>
     </div>

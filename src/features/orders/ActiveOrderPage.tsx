@@ -2,29 +2,35 @@
 // Lok einsetzen (jede Variante neu gelöst und geprüft) und optional die Musterlösung schrittweise
 // aufdecken. Nach dem realen Rangieren erfasst der Spieler den Istzustand: Abschluss (Ziel muss
 // erfüllt sein), Zwischenstand (Lösungen werden neu berechnet) oder Abbruch.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../app/navigation';
 import { notify, notifyError } from '../../app/toasts';
-import { newSeed } from '../../domain/random';
+import { newSeed, seedFrom } from '../../domain/random';
 import { placementsFromState, solutionEndState } from '../../domain/session/gameState';
 import {
   currentSolutions,
   orderNumberLabel,
   type OrderRecord,
 } from '../../domain/session/orderRecord';
-import type { Session } from '../../domain/session/session';
+import { traitText, type Session } from '../../domain/session/session';
 import { describeSolution } from '../../domain/shunting/describe';
 import { buildNetwork } from '../../domain/shunting/network';
 import {
-  difficultyLabels,
   orderFamilyLabels,
   type OrderOffer,
+  type OrderParams,
   type OrderSolution,
 } from '../../domain/shunting/order';
 import { createModel, stateFromPlacements } from '../../domain/shunting/state';
-import { traitEnvironment, traitRule, type TraitOption } from '../../domain/traits/traitRules';
+import {
+  namedWagons,
+  traitRule,
+  usageLimits,
+  type TraitOption,
+} from '../../domain/traits/traitRules';
+import type { LayoutContent } from '../../domain/track/layout';
 import { plural } from '../../domain/text';
-import { slotLabels } from '../../generator/variants';
+import { locationSlots, slotLabels } from '../../generator/variants';
 import { findTrackSystem } from '../../library/trackSystems';
 import {
   gameRepository,
@@ -33,13 +39,13 @@ import {
   useLiveQuery,
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Badge, Button, Dialog, EmptyState, Notice, Panel, Tag } from '../../ui/components';
+import { Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
 import { EventNotices } from '../session/EventsPanel';
 import { StateEditor } from '../session/StateEditor';
-import { OrderCard } from './OrderCard';
-import { contextRequest, vehicleLabel } from './orderRequest';
+import { LocationTile, OrderCard } from './OrderCard';
+import { completedLocoIds, contextRequest, vehicleLabel } from './orderRequest';
 import { useReevaluation, useVariantSearch } from './useOrderGeneration';
 
 export function ActiveOrderPage() {
@@ -98,6 +104,7 @@ function OrderView({
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [capture, setCapture] = useState<'complete' | 'record' | 'abort' | null>(null);
+  const [activeTrait, setActiveTrait] = useState<ActiveTrait | null>(null);
   const offer = order.offer;
   const system = findTrackSystem(session.trackSystemId);
   const solutions = currentSolutions(order, session.stateRevision);
@@ -155,9 +162,26 @@ function OrderView({
       </div>
 
       {!solutions && <Recompute session={session} order={order} orders={orders} />}
-      <LocoChoice session={session} order={order} solutions={solutions} busy={busy} run={run} />
-      {order.locoId && solutions && (
-        <TraitPanel session={session} order={order} orders={orders} busy={busy} run={run} />
+      <LocoChoice
+        session={session}
+        order={order}
+        orders={orders}
+        solutions={solutions}
+        busy={busy}
+        run={run}
+        onTrait={setActiveTrait}
+      />
+      {activeTrait && (
+        <TraitPanel
+          key={`${activeTrait.traitId}-${order.revision}`}
+          session={session}
+          order={order}
+          orders={orders}
+          active={activeTrait}
+          busy={busy}
+          run={run}
+          onClose={() => setActiveTrait(null)}
+        />
       )}
       <SampleSolution session={session} order={order} solution={chosen} run={run} />
 
@@ -284,21 +308,63 @@ function OrderView({
 
 type Run = (action: () => Promise<unknown>, message?: string) => Promise<void>;
 
+interface ActiveTrait {
+  locoId: string;
+  traitId: string;
+  option: TraitOption;
+}
+
+/** Ergebnis wird sofort übernommen (Neu losen, Tauschen): die Wahl ist der Knopfdruck selbst. */
+const autoAdopt: ReadonlySet<TraitOption> = new Set([
+  'flexibleCoupling',
+  'redrawLocation',
+  'swapSourceTarget',
+  'replaceOrder',
+  'freeTrainOrder',
+  'freeOrder',
+]);
+
+/** Kann die Lok ihre positive Eigenschaft bei diesem Auftrag jetzt einsetzen? */
+function traitActionFor(
+  session: Session,
+  order: OrderRecord,
+  orders: readonly OrderRecord[],
+  locoId: string,
+): ActiveTrait | null {
+  const traitId = session.setup.locomotives.find((entry) => entry.vehicleId === locoId)?.traitId;
+  const rule = traitId ? traitRule(traitId) : undefined;
+  if (!traitId || !rule?.option || rule.optionPage !== 'order') return null;
+  if (rule.optionApplies && !rule.optionApplies(order.offer.params)) return null;
+  const locked = order.traitUses.length > 0 ? order.locoId : null;
+  if (locked && locked !== locoId) return null;
+  const used =
+    rule.optionScope === 'session'
+      ? orders.some((entry) => entry.traitUses.some((use) => use.traitId === traitId))
+      : order.traitUses.some((use) => use.traitId === traitId);
+  return used ? null : { locoId, traitId, option: rule.option };
+}
+
 function LocoChoice({
   session,
   order,
+  orders,
   solutions,
   busy,
   run,
+  onTrait,
 }: {
   session: Session;
   order: OrderRecord;
+  orders: readonly OrderRecord[];
   solutions: Record<string, OrderSolution> | null;
   busy: boolean;
   run: Run;
+  onTrait: (action: ActiveTrait) => void;
 }) {
   const offer = order.offer;
   const resolved = solutions !== null && solutions !== offer.solutions;
+  const locked = order.traitUses.length > 0 ? order.locoId : null;
+  const limits = usageLimits(session.setup.locomotives, completedLocoIds(orders));
   return (
     <Panel title="Lok wählen">
       <div className="loco-choice" role="radiogroup" aria-label="Lok für diesen Auftrag">
@@ -306,37 +372,66 @@ function LocoChoice({
           const vehicle = session.vehicles.find((v) => v.id === entry.vehicleId);
           const trait = session.traits.find((t) => t.id === entry.traitId);
           const solution = solutions?.[entry.vehicleId];
-          const reason = !solutions
-            ? 'Musterlösung wird neu berechnet.'
-            : resolved
-              ? 'Aus dem aktuellen Zustand mit dieser Lok nicht lösbar.'
-              : offer.ineligible.find((i) => i.locoId === entry.vehicleId)?.reason;
+          const fixedElsewhere = locked !== null && locked !== entry.vehicleId;
+          const reason = fixedElsewhere
+            ? 'Die Lok steht durch eine eingesetzte Eigenschaft fest.'
+            : !solutions
+              ? 'Musterlösung wird neu berechnet.'
+              : resolved
+                ? 'Aus dem aktuellen Zustand mit dieser Lok nicht lösbar.'
+                : offer.ineligible.find((i) => i.locoId === entry.vehicleId)?.reason;
           const selected = order.locoId === entry.vehicleId;
+          const action = traitActionFor(session, order, orders, entry.vehicleId);
+          const limit = limits.get(entry.vehicleId);
+          const name = vehicle ? vehicleLabel(session, vehicle.id) : entry.vehicleId;
           return (
-            <button
-              key={entry.vehicleId}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={!solution || busy}
-              className={`loco-choice__item${selected ? ' is-active' : ''}`}
-              onClick={() =>
-                void run(() =>
-                  orderRepository.chooseLoco(order.id, order.revision, entry.vehicleId),
-                )
-              }
-            >
-              <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-choice__image" />
-              <span className="loco-choice__body">
-                <strong>{vehicle ? vehicleLabel(session, vehicle.id) : entry.vehicleId}</strong>
-                {trait && <TraitBadge trait={trait} />}
-                <span className="small">
-                  {solution
-                    ? `Geeignet · Musterlösung mit ${plural(solution.moves.length, 'Fahrt', 'Fahrten')}`
-                    : `Nicht geeignet: ${reason ?? 'keine Lösung'}`}
+            <div key={entry.vehicleId} className="loco-choice__entry">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={!solution || busy || fixedElsewhere}
+                className={`loco-choice__item${selected ? ' is-active' : ''}`}
+                onClick={() =>
+                  void run(() =>
+                    orderRepository.chooseLoco(order.id, order.revision, entry.vehicleId),
+                  )
+                }
+              >
+                <VehicleImage
+                  image={vehicle?.image ?? null}
+                  alt=""
+                  className="loco-choice__image"
+                />
+                <span className="loco-choice__body">
+                  <strong>{name}</strong>
+                  {trait && <TraitBadge trait={trait} />}
+                  <span className="small">
+                    {solution && !fixedElsewhere
+                      ? `Geeignet · Musterlösung mit ${plural(solution.moves.length, 'Fahrt', 'Fahrten')}`
+                      : `Nicht geeignet: ${reason ?? 'keine Lösung'}`}
+                  </span>
+                  {limit?.lifted && (
+                    <span className="small loco-choice__warning">
+                      {limit.reason} Keine andere Lok ist einsetzbar, daher trotzdem erlaubt.
+                    </span>
+                  )}
                 </span>
-              </span>
-            </button>
+              </button>
+              {action && trait && (
+                <span className="loco-choice__trait">
+                  <Button
+                    size="small"
+                    icon="undo"
+                    disabled={busy}
+                    ariaLabel={`${trait.name} mit ${name} einsetzen`}
+                    onClick={() => onTrait(action)}
+                  >
+                    Einsetzen
+                  </Button>
+                </span>
+              )}
+            </div>
           );
         })}
       </div>
@@ -348,134 +443,239 @@ function TraitPanel({
   session,
   order,
   orders,
+  active,
   busy,
   run,
+  onClose,
 }: {
   session: Session;
   order: OrderRecord;
   orders: readonly OrderRecord[];
+  active: ActiveTrait;
   busy: boolean;
   run: Run;
+  onClose: () => void;
 }) {
-  const locoId = order.locoId ?? '';
-  const traitId = session.setup.locomotives.find((entry) => entry.vehicleId === locoId)?.traitId;
+  const { locoId, traitId, option } = active;
   const trait = session.traits.find((entry) => entry.id === traitId);
-  const rule = traitId ? traitRule(traitId) : undefined;
+  const rule = traitRule(traitId);
   const { state, search, reset } = useVariantSearch();
-  const system = findTrackSystem(session.trackSystemId);
-  // Der React Compiler memoisiert die Prüfung; sie ist günstig (Netzaufbau ohne Suche).
-  const layout = session.layout;
-  const notApplicable = (() => {
-    const check = traitId ? traitRule(traitId)?.notApplicable : undefined;
-    if (!check || !system) return null;
-    return check(traitEnvironment(buildNetwork(layout, system), layout.locations));
-  })();
-  if (!trait || !rule || !traitId) return null;
+  const [picked, setPicked] = useState<number[]>([]);
+  const adopted = useRef<string | null>(null);
+  const params = order.offer.params;
+  const name = vehicleLabel(session, locoId);
 
-  const usedHere = order.traitUses.some((use) => use.traitId === traitId);
-  const usedInSession = orders.some((entry) =>
-    entry.traitUses.some((use) => use.traitId === traitId),
-  );
-  const used = rule.optionScope === 'session' ? usedInSession : usedHere;
-  const option = rule.option;
-  const start = (chosen: TraitOption, slot?: number) =>
+  const start = (slot?: number) => {
+    adopted.current = null;
     search({
-      ...contextRequest(session, orders, newSeed()),
+      // Meisterdisponent: fester Seed je Auftrag und Zustand, erneutes Ziehen ergibt dasselbe.
+      ...contextRequest(
+        session,
+        orders,
+        option === 'extraLocationChoice'
+          ? seedFrom(`${order.id}-${traitId}-${session.stateRevision}`)
+          : newSeed(),
+      ),
       kind: 'variants',
       offer: order.offer,
       locoId,
       traitId,
-      option: chosen,
+      option,
       ...(slot === undefined ? {} : { slot }),
     });
+  };
   const adopt = (variant: OrderOffer) =>
-    void run(async () => {
-      if (!option) return;
-      await orderRepository.applyVariant(order.id, order.revision, variant, {
-        traitId,
-        option,
-        locoId,
-      });
-      reset();
-    }, `Eigenschaft „${trait.name}“ eingesetzt.`);
+    void run(
+      async () => {
+        await orderRepository.applyVariant(order.id, order.revision, variant, {
+          traitId,
+          option,
+          locoId,
+        });
+        reset();
+        onClose();
+      },
+      `Eigenschaft „${trait?.name ?? traitId}“ eingesetzt.`,
+    );
+
+  const result = state.status === 'done' ? state.result : null;
+  const first = result?.status === 'ok' ? result.variants[0] : undefined;
+  useEffect(() => {
+    if (!first || !autoAdopt.has(option) || adopted.current === first.id) return;
+    adopted.current = first.id;
+    adopt(first);
+    // Nur bei neuem Ergebnis übernehmen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first, option]);
+
+  if (!trait || !rule) return null;
+  const running = state.status === 'running';
+  const named = namedWagons(params);
+  const slots = locationSlots(params);
+  const labels = slotLabels(params);
 
   return (
-    <Panel title={`Eigenschaft: ${trait.name}`}>
+    <Panel title={`Eigenschaft einsetzen: ${trait.name}`}>
       <p>
-        <TraitBadge trait={trait} /> {trait.originalText}
+        <TraitBadge trait={trait} /> {traitText(trait)}
       </p>
-      <p className="small">
-        <Tag>Regel-Entwurf</Tag> {rule.digital}
+      <p className="small muted">
+        {name} wird damit für diesen Auftrag fest gewählt. Die Variante entsteht aus dem zuletzt
+        erfassten Zustand der Anlage (Revision {session.stateRevision}); wurde schon rangiert,
+        vorher den Zwischenstand erfassen.
       </p>
-      {notApplicable && (
-        <Notice tone="warning">
-          Nicht anwendbar: {notApplicable} Die Eigenschaft wird übersprungen.
-        </Notice>
-      )}
-      {option && option !== 'repeatOrder' && !notApplicable && (
-        <div className="trait-actions">
-          {used ? (
-            <p className="small muted">
-              Bereits eingesetzt{rule.optionScope === 'session' ? ' (einmal je Betriebstag)' : ''}.
-            </p>
-          ) : option === 'redrawLocation' ? (
-            slotLabels(order.offer.params).map((slotLabel, slot) => (
-              <Button
-                key={slotLabel}
-                disabled={busy || state.status === 'running'}
-                onClick={() => start(option, slot)}
-              >
-                {slotLabel} neu ziehen
-              </Button>
-            ))
-          ) : (
-            <Button disabled={busy || state.status === 'running'} onClick={() => start(option)}>
-              {option === 'replaceOrder' ? 'Auftrag austauschen' : 'Varianten suchen'}
+      <div className="trait-actions">
+        {option === 'flexibleCoupling' ? (
+          named.map((wagonId, slot) => (
+            <Button key={wagonId} disabled={busy || running} onClick={() => start(slot)}>
+              {named.length > 1
+                ? `Statt ${vehicleLabel(session, wagonId)} neu losen`
+                : 'Anderen Wagen losen'}
             </Button>
-          )}
-        </div>
-      )}
-      {option === 'repeatOrder' && (
-        <p className="small muted">
-          Plan B steht nach abgeschlossenen Aufträgen in der Auftragsübersicht zur Verfügung.
-        </p>
-      )}
-      {state.status === 'running' && (
-        <p aria-live="polite">Varianten werden gelöst und geprüft …</p>
-      )}
+          ))
+        ) : option === 'redrawLocation' ? (
+          labels.map((slotLabel, slot) => (
+            <Button key={slotLabel} disabled={busy || running} onClick={() => start(slot)}>
+              {slotLabel} neu ziehen
+            </Button>
+          ))
+        ) : (
+          <Button
+            variant="primary"
+            disabled={busy || running || result?.status === 'ok'}
+            onClick={() => start()}
+          >
+            {option === 'replaceOrder'
+              ? 'Auftrag austauschen'
+              : option === 'assignLocations'
+                ? 'Zuordnungen zeigen'
+                : option === 'extraLocationChoice'
+                  ? 'Alternativen ziehen'
+                  : 'Einsetzen'}
+          </Button>
+        )}
+        <Button variant="ghost" disabled={busy} onClick={onClose}>
+          Schließen
+        </Button>
+      </div>
+      {running && <p aria-live="polite">Varianten werden gelöst und geprüft …</p>}
       {state.status === 'failed' && <Notice tone="warning">{state.message}</Notice>}
-      {state.status === 'done' && state.result.status !== 'ok' && (
-        <Notice tone="warning">{state.result.message}</Notice>
+      {result && result.status !== 'ok' && (
+        <Notice tone="warning">{result.message} Die Eigenschaft bleibt unverbraucht.</Notice>
       )}
-      {state.status === 'done' && state.result.status === 'ok' && (
+      {result?.status === 'ok' && option === 'assignLocations' && (
         <ul className="variant-list">
-          {state.result.variants.map((variant) => {
-            const solution = variant.solutions[locoId];
-            return (
-              <li key={variant.id} className="variant-list__item">
-                <span>
-                  {variant.text}{' '}
-                  <Badge kind="neutral">{difficultyLabels[variant.difficulty]}</Badge>{' '}
-                  {solution && (
-                    <span className="small muted">
-                      {plural(solution.moves.length, 'Fahrt', 'Fahrten')} mit dieser Lok
-                    </span>
-                  )}
-                </span>
-                <Button
-                  size="small"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => adopt(variant)}
-                >
-                  Übernehmen
-                </Button>
-              </li>
-            );
-          })}
+          {result.variants.map((variant) => (
+            <li key={variant.id} className="variant-list__item">
+              <LocationRow content={session.layout} params={variant.params} />
+              <Button size="small" variant="primary" disabled={busy} onClick={() => adopt(variant)}>
+                Übernehmen
+              </Button>
+            </li>
+          ))}
         </ul>
       )}
+      {result?.status === 'ok' && option === 'extraLocationChoice' && (
+        <ExtraLocationChoice
+          content={session.layout}
+          slots={slots}
+          labels={labels}
+          alternatives={result.alternatives ?? []}
+          variants={result.variants}
+          picked={picked}
+          onPick={setPicked}
+          busy={busy}
+          onAdopt={adopt}
+        />
+      )}
     </Panel>
+  );
+}
+
+/** Standorte einer Variante in Rollenreihenfolge (Start → Ziel). */
+function LocationRow({ content, params }: { content: LayoutContent; params: OrderParams }) {
+  const slots = locationSlots(params);
+  const labels = slotLabels(params);
+  return (
+    <span className="variant-locations">
+      {slots.map((id, index) => (
+        <span key={`${id}-${index}`} className="variant-locations__slot">
+          <span className="small muted">{labels[index]}</span>
+          <LocationTile content={content} id={id} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Meisterdisponent: je Standort zwei Kacheln; unlösbare Kombinationen sind gesperrt. */
+function ExtraLocationChoice({
+  content,
+  slots,
+  labels,
+  alternatives,
+  variants,
+  picked,
+  onPick,
+  busy,
+  onAdopt,
+}: {
+  content: LayoutContent;
+  slots: readonly string[];
+  labels: readonly string[];
+  alternatives: readonly (string | null)[];
+  variants: readonly OrderOffer[];
+  picked: readonly number[];
+  onPick: (picked: number[]) => void;
+  busy: boolean;
+  onAdopt: (variant: OrderOffer) => void;
+}) {
+  const choice = slots.map((original, index) =>
+    picked[index] === 1 ? (alternatives[index] ?? original) : original,
+  );
+  const unchanged = choice.every((id, index) => id === slots[index]);
+  const variant = variants.find(
+    (entry) => locationSlots(entry.params).join('|') === choice.join('|'),
+  );
+  const solvableWith = (index: number, id: string) =>
+    variants.some((entry) => locationSlots(entry.params)[index] === id) || id === slots[index];
+  return (
+    <div className="stack">
+      {slots.map((original, index) => {
+        const options = [original, alternatives[index]].filter((id): id is string => !!id);
+        return (
+          <fieldset key={`${original}-${index}`} className="location-choice">
+            <legend className="small">{labels[index]}</legend>
+            {options.map((id, option) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={(picked[index] ?? 0) === option}
+                disabled={busy || !solvableWith(index, id)}
+                className={`location-choice__option${(picked[index] ?? 0) === option ? ' is-selected' : ''}`}
+                onClick={() => {
+                  const next = slots.map((_, i) => picked[i] ?? 0);
+                  next[index] = option;
+                  onPick(next);
+                }}
+              >
+                <LocationTile content={content} id={id} />
+                <span className="small muted">{option === 0 ? 'bisher' : 'gezogen'}</span>
+              </button>
+            ))}
+          </fieldset>
+        );
+      })}
+      {unchanged ? (
+        <p className="small muted">Mit den bisherigen Standorten bleibt der Auftrag unverändert.</p>
+      ) : variant ? (
+        <Button variant="primary" disabled={busy} onClick={() => onAdopt(variant)}>
+          Diese Standorte übernehmen
+        </Button>
+      ) : (
+        <Notice tone="warning">Diese Kombination ist mit der Lok nicht lösbar.</Notice>
+      )}
+    </div>
   );
 }
 

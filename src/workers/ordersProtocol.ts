@@ -19,6 +19,9 @@ export interface OffersRequest extends OrderContextRequest {
   kind: 'offers';
   count: number;
   difficulties: Difficulty[];
+  /** Gelungene Planung: nur mit dieser Lok lösbare Angebote, ohne die verworfenen. */
+  requireLocoId?: string;
+  excludeSignatures?: string[];
 }
 
 export interface VariantsRequest extends OrderContextRequest {

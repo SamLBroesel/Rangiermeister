@@ -32,6 +32,13 @@ export interface SessionTrait {
   name: string;
   type: string;
   originalText: string;
+  /** Gültiger Regeltext (Durchgang 15.12.2026); fehlt bei älteren Betriebstagen. */
+  text?: string;
+}
+
+/** Anzuzeigender Regeltext einer Eigenschaft. */
+export function traitText(trait: Pick<SessionTrait, 'text' | 'originalText'>): string {
+  return trait.text ?? trait.originalText;
 }
 
 /**
@@ -60,7 +67,14 @@ export interface SetupSettings {
   endCondition?: EndCondition;
   /** Phase 6: Betriebsbedingungen (optional, standardmäßig aus). */
   events?: EventSettings;
+  /** Zahl der Auftragsangebote, fest für den Betriebstag (fehlt bei älteren: 3). */
+  offerCount?: number;
+  /** Wahrscheinlichkeit in Prozent, dass eine Lok eine Eigenschaft erhält (fehlt: 100). */
+  traitChance?: number;
 }
+
+export const defaultOfferCount = 3;
+export const defaultTraitChance = 25;
 
 export interface Setup {
   seed: number;

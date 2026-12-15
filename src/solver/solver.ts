@@ -171,8 +171,8 @@ export function solve(
     if (!entry) break;
     const { key, state, tag } = entry;
     expanded += 1;
-    for (const { move, next, wagons } of possibleMoves(model, state, locoIds)) {
-      const nextTag = rule.next(tag, { move, wagons });
+    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons, pullable });
       if (nextTag === null) continue;
       const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;
@@ -225,8 +225,8 @@ export function solve(
     const { key, state, tag } = entry;
     expanded += 1;
     const g = (depth.get(key) ?? 0) + 1;
-    for (const { move, next, wagons } of possibleMoves(model, state, locoIds)) {
-      const nextTag = rule.next(tag, { move, wagons });
+    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons, pullable });
       if (nextTag === null) continue;
       const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;

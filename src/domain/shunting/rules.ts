@@ -7,6 +7,8 @@ export interface MoveContext {
   move: Move;
   /** Bewegte Wagen (geschoben und gezogen). */
   wagons: readonly string[];
+  /** Zahl der Wagen hinter der Lok, die sie hätte ziehen können (zusammenhängende Gruppe). */
+  pullable: number;
 }
 
 export interface MoveRule {

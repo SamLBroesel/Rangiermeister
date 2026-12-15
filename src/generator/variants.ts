@@ -1,9 +1,10 @@
-// Varianten eines gewählten Auftrags aus positiven Lokeigenschaften (docs/Lokeigenschaften.md,
-// Entwurf). Jede Variante ist ein neuer Auftrag: neu aufgebaut aus dem aktuellen Zustand, neu
-// gelöst und per Replay geprüft. Angeboten wird nur, was mit der Lok der Eigenschaft lösbar ist.
-import { createRng, drawOrder } from '../domain/random';
+// Varianten eines Auftrags aus positiven Lokeigenschaften (docs/Lokeigenschaften.md,
+// Entscheidungen ab 15.12.2026). Jede Variante ist ein neuer Auftrag: neu aufgebaut aus dem
+// aktuellen Zustand, neu gelöst und per Replay geprüft. Angeboten wird nur, was mit der Lok der
+// Eigenschaft lösbar ist; findet sich nichts, bleibt die Eigenschaft unverbraucht.
+import { createRng, drawOrder, shuffle } from '../domain/random';
 import type { OrderOffer, OrderParams } from '../domain/shunting/order';
-import type { TraitOption } from '../domain/traits/traitRules';
+import { namedWagons, type TraitOption } from '../domain/traits/traitRules';
 import { goalSignature } from '../domain/shunting/goal';
 import {
   candidateFromParams,
@@ -20,12 +21,20 @@ export interface VariantRequest extends OrderContextInput {
   traitId: string;
   option: TraitOption;
   seed: number;
-  /** Disponent: welcher Standort des Auftrags neu gezogen wird (Index in locationSlots). */
+  /**
+   * Disponent: welcher Standort neu gezogen wird (Index in locationSlots); Flexible Kupplung:
+   * welcher genannte Wagen ersetzt wird (Index in namedWagons).
+   */
   slot?: number;
 }
 
 export type VariantResult =
-  | { status: 'ok'; variants: OrderOffer[] }
+  | {
+      status: 'ok';
+      variants: OrderOffer[];
+      /** Meisterdisponent: je Standort des Auftrags die gezogene Alternative (null = keine). */
+      alternatives?: (string | null)[];
+    }
   | { status: 'none'; message: string }
   | { status: 'invalid'; message: string };
 
@@ -57,17 +66,23 @@ export const slotLabels = (params: OrderParams): string[] => {
       return ['Erster Standort', 'Zweiter Standort'];
     case 'collect':
       return [...params.items.map((_, index) => `${index + 1}. Herkunft`), 'Zielstandort'];
+    case 'train':
+    case 'type':
+      return ['Zielstandort'];
     default:
       return ['Standort'];
   }
 };
 
-/** Position „vorderster/hinterster/n-ter“ auf eine neue Wagenzahl übertragen. */
+/**
+ * Lage „vorderster/hinterster/n-ter“ auf eine neue Wagenzahl übertragen; gibt es die Stelle
+ * nicht, die nächstgelegene vorhandene.
+ */
 function samePosition(index: number, count: number, newCount: number): number | null {
   if (newCount === 0) return null;
   if (index === 0) return 0;
   if (index === count - 1) return newCount - 1;
-  return index < newCount - 1 ? index : null;
+  return Math.min(index, newCount - 1);
 }
 
 /** Baut die Parameter mit anderen Standorten neu aus dem aktuellen Zustand auf. */
@@ -125,6 +140,49 @@ export function withLocations(
   }
 }
 
+/** Einen genannten Wagen durch einen anderen ersetzen (Flexible Kupplung). */
+function replaceWagon(
+  context: Pick<GenerationContext, 'sequences' | 'located'>,
+  params: OrderParams,
+  oldId: string,
+  newId: string,
+): OrderParams | null {
+  const swap = (ids: readonly string[]) => ids.map((id) => (id === oldId ? newId : id));
+  switch (params.family) {
+    case 'single': {
+      const source = context.located.get(newId) ?? params.source;
+      const wagons = context.sequences.get(source) ?? [];
+      return {
+        ...params,
+        source,
+        wagon: newId,
+        index: wagons.indexOf(newId),
+        count: wagons.length,
+      };
+    }
+    case 'group':
+    case 'train':
+      return { ...params, wagons: swap(params.wagons) };
+    case 'swap':
+      return {
+        ...params,
+        firstWagon: params.firstWagon === oldId ? newId : params.firstWagon,
+        secondWagon: params.secondWagon === oldId ? newId : params.secondWagon,
+      };
+    case 'collect':
+      return {
+        ...params,
+        items: params.items.map((item) =>
+          item.wagon === oldId ? { ...item, wagon: newId } : item,
+        ),
+      };
+    case 'reverse':
+    case 'clear':
+    case 'type':
+      return null;
+  }
+}
+
 function permutations<T>(items: readonly T[]): T[][] {
   if (items.length <= 1) return [items.slice()];
   return items.flatMap((item, index) =>
@@ -135,143 +193,250 @@ function permutations<T>(items: readonly T[]): T[][] {
   );
 }
 
-function variantParams(
+/** Löst Parameter mit allen Loks und prüft sie; null, wenn mit der Lok nicht lösbar. */
+function solvedFor(
   context: GenerationContext,
   request: VariantRequest,
-): OrderParams[] | { message: string } {
+  params: OrderParams,
+  id: string,
+  fromOfferId = request.offer.id,
+): OrderOffer | null {
+  const candidate = candidateFromParams(context, params);
+  const evaluation = evaluateCandidate(context, candidate, {
+    id,
+    seed: request.seed,
+    derivedFrom: { fromOfferId, traitId: request.traitId, option: request.option },
+  });
+  if (evaluation.status !== 'solved') return null;
+  return evaluation.offer.eligibleLocoIds.includes(request.locoId) ? evaluation.offer : null;
+}
+
+const none = (message: string): VariantResult => ({ status: 'none', message });
+
+/** Erste lösbare Variante aus einer Reihe von Ziehungen (zufälliges Neuziehen). */
+function firstSolved(
+  context: GenerationContext,
+  request: VariantRequest,
+  draws: readonly (OrderParams | null)[],
+  message: string,
+): VariantResult {
+  const original = goalSignature(request.offer.goal);
+  for (const params of draws) {
+    if (!params) continue;
+    if (goalSignature(candidateFromParams(context, params).goal) === original) continue;
+    const offer = solvedFor(context, request, params, `${request.offer.id}-v1`);
+    if (offer) return { status: 'ok', variants: [offer] };
+  }
+  return none(message);
+}
+
+/** Alle lösbaren Varianten (Auswahl durch den Spieler). */
+function allSolved(
+  context: GenerationContext,
+  request: VariantRequest,
+  list: readonly (OrderParams | null)[],
+  message: string,
+): VariantResult {
+  const seen = new Set<string>([goalSignature(request.offer.goal)]);
+  const variants: OrderOffer[] = [];
+  for (const params of list) {
+    if (!params) continue;
+    const signature = goalSignature(candidateFromParams(context, params).goal);
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    const offer = solvedFor(
+      context,
+      request,
+      params,
+      `${request.offer.id}-v${variants.length + 1}`,
+    );
+    if (offer) variants.push(offer);
+  }
+  return variants.length > 0 ? { status: 'ok', variants } : none(message);
+}
+
+/** Meisterdisponent: je Standort eine Alternative, still neu gezogen, bis eine Kombination geht. */
+function extraLocationChoice(context: GenerationContext, request: VariantRequest): VariantResult {
+  const params = request.offer.params;
+  const slots = locationSlots(params);
+  const rng = createRng(request.seed);
+  const cards = (id: string) => context.locationCards.get(id) ?? 0;
+  const solved = new Map<string, OrderOffer | null>();
+  const solve = (combo: readonly string[]) => {
+    const key = combo.join('|');
+    if (!solved.has(key)) {
+      const built = withLocations(context, params, combo);
+      solved.set(
+        key,
+        built
+          ? solvedFor(context, request, built, `${request.offer.id}-m${solved.size + 1}`)
+          : null,
+      );
+    }
+    return solved.get(key) ?? null;
+  };
+  const combos = (choices: readonly (readonly string[])[]): string[][] =>
+    choices.reduce<string[][]>(
+      (acc, options) => acc.flatMap((combo) => options.map((id) => [...combo, id])),
+      [[]],
+    );
+  const alternatives: (string | null)[] = [];
+  for (let index = 0; index < slots.length; index++) {
+    const used = [...slots, ...alternatives.filter((id): id is string => id !== null)];
+    const pool = context.locationIds.filter((id) => !used.includes(id));
+    let accepted: string | null = null;
+    // Höchstens sechs Ziehungen je Standort, damit die Suche kurz bleibt.
+    for (const candidate of drawOrder(rng, pool, cards).slice(0, 6)) {
+      const choices = slots.map((original, i) =>
+        i < index
+          ? [original, ...(alternatives[i] ? [alternatives[i] ?? original] : [])]
+          : i === index
+            ? [candidate]
+            : [original],
+      );
+      if (combos(choices).some((combo) => solve(combo))) {
+        accepted = candidate;
+        break;
+      }
+    }
+    alternatives.push(accepted);
+  }
+  if (alternatives.every((id) => id === null)) {
+    return none('Für keinen Standort fand sich eine lösbare Alternative.');
+  }
+  const all = combos(
+    slots.map((original, i) => [
+      original,
+      ...(alternatives[i] ? [alternatives[i] ?? original] : []),
+    ]),
+  ).filter((combo) => combo.some((id, i) => id !== slots[i]));
+  const variants = all.map(solve).filter((offer): offer is OrderOffer => offer !== null);
+  return variants.length > 0
+    ? { status: 'ok', variants, alternatives }
+    : none('Keine lösbare Kombination gefunden.');
+}
+
+/** Gültige Varianten für die Lok der Eigenschaft. */
+export function traitVariants(request: VariantRequest): VariantResult {
+  const created = createContext(request);
+  if (created.status === 'invalid') return created;
+  const { context } = created;
   const { offer, option } = request;
   const params = offer.params;
   const slots = locationSlots(params);
   const rng = createRng(request.seed);
-  const others = (used: readonly string[]) =>
-    context.locationIds.filter((id) => !used.includes(id));
-  const cards = (id: string) => context.locationCards.get(id) ?? 0;
+  const derive = (variant: OrderOffer, id: string): OrderOffer => ({
+    ...variant,
+    id,
+    derivedFrom: { fromOfferId: offer.id, traitId: request.traitId, option },
+  });
+
   switch (option) {
     case 'flexibleCoupling': {
-      if (params.family !== 'single') {
-        return { message: 'Flexible Kupplung gilt für Einzeltransporte.' };
-      }
-      const wagons = context.sequences.get(params.source) ?? [];
-      return wagons
-        .map((wagon, index) => ({ ...params, wagon, index, count: wagons.length }))
-        .filter((entry) => entry.wagon !== params.wagon);
-    }
-    case 'swapSourceTarget': {
-      if (params.family !== 'single' && params.family !== 'group') {
-        return { message: 'Ortskenntnis gilt für Aufträge mit Start- und Zielstandort.' };
-      }
-      const swapped = withLocations(context, params, [params.target, params.source]);
-      return swapped ? [swapped] : { message: 'Im Zielstandort fehlen passende Wagen.' };
-    }
-    case 'assignLocations': {
-      if (slots.length < 2) return { message: 'Der Auftrag hat nur einen Standort.' };
-      return permutations(slots)
-        .filter((order) => order.some((id, index) => id !== slots[index]))
-        .map((order) => withLocations(context, params, order))
-        .filter((entry): entry is OrderParams => entry !== null);
+      const named = namedWagons(params);
+      const oldId = named[request.slot ?? 0];
+      if (!oldId) return none('Der Auftrag nennt keinen Wagen, der ersetzt werden kann.');
+      const location = context.located.get(oldId);
+      if (!location) return none('Der Wagen steht nicht in einem Standort.');
+      const pool = (context.sequences.get(location) ?? []).filter((id) => !named.includes(id));
+      return firstSolved(
+        context,
+        request,
+        shuffle(rng, pool).map((id) => replaceWagon(context, params, oldId, id)),
+        'Kein anderer Wagen aus diesem Gleis ergibt einen lösbaren Auftrag.',
+      );
     }
     case 'redrawLocation': {
       const slot = request.slot ?? 0;
-      if (slot < 0 || slot >= slots.length) return { message: 'Unbekannter Standort.' };
-      // Neu ziehen aus dem Kartenstapel (eine Karte je Stellplatz); der erste lösbare Standort
-      // gilt (siehe evaluate).
-      return drawOrder(rng, others(slots), cards)
-        .map((id) =>
+      if (slot < 0 || slot >= slots.length) return none('Unbekannter Standort.');
+      const pool = context.locationIds.filter((id) => !slots.includes(id));
+      const cards = (id: string) => context.locationCards.get(id) ?? 0;
+      return firstSolved(
+        context,
+        request,
+        drawOrder(rng, pool, cards).map((id) =>
           withLocations(
             context,
             params,
             slots.map((old, i) => (i === slot ? id : old)),
           ),
-        )
-        .filter((entry): entry is OrderParams => entry !== null);
+        ),
+        'Kein anderer Standort ergibt einen lösbaren Auftrag.',
+      );
     }
-    case 'extraLocationChoice': {
-      // Je Standort eine zusätzliche Karte ziehen; alle Kombinationen außer der ursprünglichen.
-      const extra: string[] = [];
-      for (let i = 0; i < slots.length; i++) {
-        const pool = others([...slots, ...extra]);
-        const pick = drawOrder(rng, pool, cards)[0];
-        extra.push(pick ?? '');
+    case 'swapSourceTarget': {
+      if (params.family !== 'single' && params.family !== 'group') {
+        return none('Ortskenntnis gilt für Einzel- und Gruppentransporte.');
       }
-      const combos: string[][] = [[]];
-      slots.forEach((original, index) => {
-        const choices = extra[index] ? [original, extra[index] ?? original] : [original];
-        const next: string[][] = [];
-        for (const combo of combos) for (const choice of choices) next.push([...combo, choice]);
-        combos.splice(0, combos.length, ...next);
-      });
-      return combos
-        .filter((combo) => combo.some((id, index) => id !== slots[index]))
-        .map((combo) => withLocations(context, params, combo))
-        .filter((entry): entry is OrderParams => entry !== null);
+      return firstSolved(
+        context,
+        request,
+        [withLocations(context, params, [params.target, params.source])],
+        'Getauscht ist der Auftrag mit dieser Lok nicht lösbar.',
+      );
     }
+    case 'assignLocations': {
+      if (params.family !== 'single' && params.family !== 'group' && params.family !== 'collect') {
+        return none('Taktiker gilt für Einzel-, Gruppen- und Sammelaufträge.');
+      }
+      return allSolved(
+        context,
+        request,
+        permutations(slots)
+          .filter((order) => order.some((id, index) => id !== slots[index]))
+          .map((order) => withLocations(context, params, order)),
+        'Keine andere Zuordnung ist mit dieser Lok lösbar.',
+      );
+    }
+    case 'extraLocationChoice':
+      return extraLocationChoice(context, request);
     case 'freeOrder': {
       if (params.family !== 'reverse') {
-        return { message: 'Umsetzprofi gilt beim Umsortieren innerhalb eines Gleises.' };
+        return none('Umsetzprofi gilt beim Umsortieren innerhalb eines Gleises.');
       }
-      const current = params.wagons.join(',');
-      return permutations(params.wagons)
-        .filter((order) => order.join(',') !== current)
-        .map((targetOrder) => ({ ...params, targetOrder }));
+      return firstSolved(
+        context,
+        request,
+        [{ family: 'reverse', location: params.location, wagons: params.wagons, anyOrder: true }],
+        'Mit freier Reihenfolge ist der Auftrag mit dieser Lok nicht lösbar.',
+      );
     }
-    case 'replaceOrder':
-    case 'repeatOrder':
-      return { message: 'Diese Eigenschaft wird gesondert behandelt.' };
+    case 'freeTrainOrder': {
+      if (params.family !== 'train') return none('Zugbildner gilt bei der Zugbildung.');
+      return firstSolved(
+        context,
+        request,
+        [{ ...params, anyOrder: true }],
+        'Mit freier Reihenfolge ist der Auftrag mit dieser Lok nicht lösbar.',
+      );
+    }
+    case 'repeatOrder': {
+      // Gleiche Auftragsart und Standorte, Wagen aus dem aktuellen Zustand (gleiche Lage).
+      const rebuilt = withLocations(context, params, slots);
+      if (!rebuilt) return none('Mit den aktuellen Wagen lässt sich der Auftrag nicht aufbauen.');
+      const solved = solvedFor(context, request, rebuilt, `${offer.id}-b`);
+      return solved
+        ? { status: 'ok', variants: [solved] }
+        : none('Der Auftrag ist im aktuellen Zustand erfüllt oder mit dieser Lok nicht lösbar.');
+    }
+    case 'replaceOrder': {
+      const result = generateOrders({
+        ...request,
+        count: 1,
+        difficulties: [],
+        requireLocoId: request.locoId,
+        excludeSignatures: [goalSignature(offer.goal)],
+      });
+      if (result.status === 'invalid') return result;
+      const variants = result.offers.map((entry, index) =>
+        derive(entry, `${offer.id}-x${index + 1}`),
+      );
+      return variants.length > 0
+        ? { status: 'ok', variants }
+        : none('Kein anderer Auftrag mit dieser Lok und Lösungsnachweis gefunden.');
+    }
+    case 'redrawOffers':
+      // Neue Angebote entstehen auf der Angebotsseite (Generator mit requireLocoId).
+      return none('Gelungene Planung wird auf der Angebotsseite eingesetzt.');
   }
-}
-
-/** Gültige Varianten für die Lok der Eigenschaft (Disponent: höchstens eine, zufällig). */
-export function traitVariants(request: VariantRequest): VariantResult {
-  const created = createContext(request);
-  if (created.status === 'invalid') return created;
-  const { context } = created;
-
-  if (request.option === 'replaceOrder') {
-    const result = generateOrders({
-      ...request,
-      count: 1,
-      difficulties: [],
-      excludeSignatures: [goalSignature(request.offer.goal)],
-    });
-    if (result.status === 'invalid') return result;
-    const offers = result.offers.map((offer) => ({
-      ...offer,
-      id: `${request.offer.id}-x`,
-      derivedFrom: {
-        fromOfferId: request.offer.id,
-        traitId: request.traitId,
-        option: request.option,
-      },
-    }));
-    return offers.length > 0
-      ? { status: 'ok', variants: offers }
-      : { status: 'none', message: 'Kein anderer Auftrag mit Lösungsnachweis gefunden.' };
-  }
-
-  const params = variantParams(context, request);
-  if (!Array.isArray(params)) return { status: 'none', message: params.message };
-  const seen = new Set<string>([goalSignature(request.offer.goal)]);
-  const variants: OrderOffer[] = [];
-  for (const entry of params) {
-    const candidate = candidateFromParams(context, entry);
-    const signature = goalSignature(candidate.goal);
-    if (seen.has(signature)) continue;
-    seen.add(signature);
-    const evaluation = evaluateCandidate(context, candidate, {
-      id: `${request.offer.id}-v${variants.length + 1}`,
-      seed: request.seed,
-      derivedFrom: {
-        fromOfferId: request.offer.id,
-        traitId: request.traitId,
-        option: request.option,
-      },
-    });
-    if (evaluation.status !== 'solved') continue;
-    if (!evaluation.offer.eligibleLocoIds.includes(request.locoId)) continue;
-    variants.push(evaluation.offer);
-    if (request.option === 'redrawLocation') break;
-  }
-  return variants.length > 0
-    ? { status: 'ok', variants }
-    : { status: 'none', message: 'Keine lösbare Variante für diese Lok gefunden.' };
 }

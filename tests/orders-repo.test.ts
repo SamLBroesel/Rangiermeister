@@ -177,6 +177,70 @@ describe('Auftragsauswahl', () => {
     expect(history.at(-1)?.summary).toBe('Eigenschaft „Ortskenntnis“ eingesetzt: Getauscht');
   });
 
+  it('nach dem Einsatz einer Eigenschaft steht die Lok fest', async () => {
+    const session = await activeSession();
+    let order = await orders.selectOrder(session.id, offer('a'));
+    order = await orders.chooseLoco(order.id, order.revision, 'lok-2');
+    const variant = offer('a-v1', {
+      derivedFrom: { fromOfferId: 'a', traitId: 'trait-03', option: 'swapSourceTarget' },
+    });
+    // Einsetzen wechselt auf die Lok der Eigenschaft …
+    const applied = await orders.applyVariant(order.id, order.revision, variant, {
+      traitId: 'trait-03',
+      option: 'swapSourceTarget',
+      locoId: 'lok-1',
+    });
+    expect(applied.locoId).toBe('lok-1');
+    // … danach ist kein Wechsel mehr möglich.
+    await expect(orders.chooseLoco(applied.id, applied.revision, 'lok-2')).rejects.toThrow(
+      /steht durch die eingesetzte Eigenschaft fest/,
+    );
+    const replaced = offer('a-x1', {
+      derivedFrom: { fromOfferId: 'a-v1', traitId: 'trait-04', option: 'replaceOrder' },
+    });
+    await expect(
+      orders.applyVariant(applied.id, applied.revision, replaced, {
+        traitId: 'trait-04',
+        option: 'replaceOrder',
+        locoId: 'lok-2',
+      }),
+    ).rejects.toThrow(/bereits fest/);
+  });
+
+  it('Gelungene Planung: neu gezogenes Angebot mit der Lok, einmal je Betriebstag', async () => {
+    const base = await activeSession();
+    const session: Session = {
+      ...base,
+      traits: [
+        ...base.traits,
+        { id: 'trait-10', name: 'Gelungene Planung', type: 'Positiv', originalText: '' },
+      ],
+      setup: {
+        ...base.setup,
+        locomotives: [
+          { vehicleId: 'lok-1', traitId: 'trait-03' },
+          { vehicleId: 'lok-2', traitId: 'trait-10' },
+        ],
+      },
+    };
+    await db.sessions.put(session);
+    await expect(
+      orders.selectOrder(session.id, offer('n1'), { traitId: 'trait-10', locoId: 'lok-1' }),
+    ).rejects.toThrow(/gehört nicht/);
+    const chosen = await orders.selectOrder(session.id, offer('n1'), {
+      traitId: 'trait-10',
+      locoId: 'lok-2',
+    });
+    expect(chosen).toMatchObject({ locoId: 'lok-2' });
+    expect(chosen.traitUses[0]).toMatchObject({ traitId: 'trait-10', option: 'redrawOffers' });
+    const history = await sessions.listHistory(session.id);
+    expect(history.at(-1)?.summary).toMatch(/\(Gelungene Planung\)/);
+    await orders.discardOrder(chosen.id, chosen.revision);
+    await expect(
+      orders.selectOrder(session.id, offer('n2'), { traitId: 'trait-10', locoId: 'lok-2' }),
+    ).rejects.toThrow(/bereits eingesetzt/);
+  });
+
   it('Improvisation nur einmal je Betriebstag', async () => {
     const session = await activeSession();
     const use = { traitId: 'trait-04', option: 'replaceOrder' as const, locoId: 'lok-2' };

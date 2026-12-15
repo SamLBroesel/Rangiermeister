@@ -19,6 +19,16 @@ export function newSeed(): number {
   return values[0] ?? 1;
 }
 
+/** Fester Seed aus einem Text (FNV-1a): gleiche Lage → gleiche Ziehung, kein Neuziehen per Neuladen. */
+export function seedFrom(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash || 1;
+}
+
 export function randomInt(rng: Rng, maxExclusive: number): number {
   return Math.floor(rng() * maxExclusive);
 }

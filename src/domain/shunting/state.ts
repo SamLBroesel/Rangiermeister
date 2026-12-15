@@ -118,6 +118,8 @@ export interface MoveOption {
   next: ShuntingState;
   /** Bewegte Wagen (geschoben und gezogen), in Fahrtrichtung. */
   wagons: string[];
+  /** Wagen hinter der Lok, die sie hätte ziehen können (zusammenhängende Gruppe). */
+  pullable: number;
 }
 
 /** Alle in diesem Zustand möglichen Fahrten der angegebenen Loks, in fester Reihenfolge. */
@@ -217,6 +219,7 @@ export function possibleMoves(
             },
             next: { segments },
             wagons: consist.filter((id) => id !== locoId),
+            pullable: maxPulled,
           });
         }
       }

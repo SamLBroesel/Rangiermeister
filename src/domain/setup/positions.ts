@@ -45,6 +45,10 @@ export type SetupGrid = LocationSlots[];
 export interface SetupOptions {
   bonusTraits: boolean;
   malusTraits: boolean;
+  /** Wahrscheinlichkeit in Prozent, dass eine Lok eine Eigenschaft erhält. */
+  traitChance: number;
+  /** Zahl der Auftragsangebote im Betriebstag (fest). */
+  offerCount: number;
   /** Schwierigkeitsgrad = Zahl der Wagen; null = Vorschlag (Mitte des Bereichs). */
   wagonTarget: number | null;
   locomotiveTarget: number;
@@ -55,6 +59,8 @@ export interface SetupOptions {
 export const defaultSetupOptions: SetupOptions = {
   bonusTraits: true,
   malusTraits: true,
+  traitChance: 25,
+  offerCount: 3,
   wagonTarget: null,
   locomotiveTarget: defaultLocomotiveTarget,
   disabledLocationIds: [],
@@ -414,34 +420,21 @@ export function traitPool(
 export const noTraitId = '';
 
 /**
- * Beim Start: jede aufgestellte Lok erhält eine eigene Eigenschaft aus den eingeschalteten
- * Gruppen (ohne Zurücklegen). Sind beide aus, fahren alle Loks ohne Eigenschaft.
+ * Beim Start: Jede aufgestellte Lok erhält mit der eingestellten Wahrscheinlichkeit eine eigene
+ * Eigenschaft aus den eingeschalteten Gruppen (ohne Zurücklegen, keine doppelten). Reicht der
+ * Vorrat nicht, fahren die übrigen ohne Eigenschaft. Sind beide Gruppen aus, fahren alle ohne.
  */
 export function drawTraits(
   rng: Rng,
   locomotiveIds: readonly string[],
   traits: readonly SessionTrait[],
-  options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'>,
-): { ok: true; locomotives: SessionLocomotive[] } | { ok: false; message: string } {
-  if (!options.bonusTraits && !options.malusTraits) {
-    return {
-      ok: true,
-      locomotives: locomotiveIds.map((vehicleId) => ({ vehicleId, traitId: noTraitId })),
-    };
-  }
-  const pool = traitPool(traits, options);
-  if (pool.length < locomotiveIds.length) {
-    return {
-      ok: false,
-      message: `${locomotiveIds.length} Loks aufgestellt, aber nur ${pool.length} Eigenschaften in den gewählten Gruppen. Weniger Loks aufstellen oder beide Gruppen einschalten.`,
-    };
-  }
-  const drawn = sample(rng, pool, locomotiveIds.length);
-  return {
-    ok: true,
-    locomotives: locomotiveIds.map((vehicleId, index) => ({
-      vehicleId,
-      traitId: drawn[index]?.id ?? noTraitId,
-    })),
-  };
+  options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'> & { traitChance?: number },
+): SessionLocomotive[] {
+  const chance = Math.min(100, Math.max(0, options.traitChance ?? 100)) / 100;
+  const pool = shuffle(rng, traitPool(traits, options));
+  return locomotiveIds.map((vehicleId) => {
+    const gets = rng() < chance;
+    const trait = gets ? pool.shift() : undefined;
+    return { vehicleId, traitId: trait?.id ?? noTraitId };
+  });
 }
