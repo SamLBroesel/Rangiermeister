@@ -47,8 +47,8 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
 
 ## Regeln
 
-- **Positionen je Standort** = Nutzlänge ÷ Länge des längsten verfügbaren Fahrzeugs (abgerundet),
-  damit passt jedes Fahrzeug auf jede Position. An Prellbockgleisen liegt das Raster am Prellbock
+- **Positionen je Standort** = Nutzlänge ÷ Positionslänge (abgerundet); Positionslänge =
+  (längstes + zweitlängstes verfügbares Fahrzeug) ÷ 2. An Prellbockgleisen liegt das Raster am Prellbock
   an, sonst an der Zufahrt; Position 1 ist der Zufahrt am nächsten.
 - Gespeichert wird weiter als Abstand in mm ab der Zufahrt (Placement); Solver, Generator und
   Spielzustand bleiben unverändert. Ein Fahrzeug steht am Anfang seiner Position, Lücken bleiben.

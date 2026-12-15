@@ -42,7 +42,7 @@ const options = (patch: Partial<SetupOptions> = {}): SetupOptions => ({
 });
 
 describe('Aufstellpositionen', () => {
-  it('Positionen je Standort = Nutzlänge ÷ längstes Fahrzeug', () => {
+  it('Positionen je Standort = Nutzlänge ÷ Positionslänge', () => {
     const { grid } = gridFromPlacements(content, system, [], maxLen);
     expect(grid.map((l) => [l.locationId, l.regularCount, l.slots.length])).toEqual([
       ['LA', 3, 3], // 454 mm
@@ -384,5 +384,14 @@ describe('Zustand je Anlage', () => {
     await states.saveOptions(layout.id, options({ wagonTarget: 2 }));
     expect((await states.getState(layout.id))?.placements).toEqual([]);
     expect((await states.getState(layout.id))?.options.wagonTarget).toBe(2);
+  });
+});
+
+describe('Positionslänge', () => {
+  it('ist der Mittelwert aus längstem und zweitlängstem Fahrzeug', async () => {
+    const { maxVehicleLength } = await import('../src/domain/setup/positions');
+    expect(maxVehicleLength([])).toBe(0);
+    expect(maxVehicleLength([vehicle('a', 'wagon', 100)])).toBe(100);
+    expect(maxVehicleLength(all)).toBe(115); // (120 + 110) ÷ 2
   });
 });
