@@ -4,12 +4,14 @@ import { notify, notifyError } from '../../app/toasts';
 import {
   displayName,
   emptyVehicle,
+  sortVehicles,
   vehicleDataOf,
   vehicleFromTemplate,
   type TemplateView,
   type Vehicle,
   type VehicleData,
   type VehicleKind,
+  type VehicleSort,
 } from '../../domain/fleet/vehicle';
 import { libraryTemplates } from '../../library/vehicleLibrary';
 import { repository, useLiveQuery } from '../../storage/instance';
@@ -46,6 +48,7 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
   const [axles, setAxles] = useState('all');
   const [type, setType] = useState('all');
   const [availability, setAvailability] = useState<Availability>('all');
+  const [sort, setSort] = useState<VehicleSort>('default');
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Vehicle | null>(null);
@@ -59,11 +62,14 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
       ),
     [list],
   );
-  const filtered = list.filter(
-    (vehicle) =>
-      (axles === 'all' || String(vehicle.axles) === axles) &&
-      (type === 'all' || vehicle.vehicleType === type) &&
-      (availability === 'all' || (availability === 'available') === vehicle.available),
+  const filtered = sortVehicles(
+    list.filter(
+      (vehicle) =>
+        (axles === 'all' || String(vehicle.axles) === axles) &&
+        (type === 'all' || vehicle.vehicleType === type) &&
+        (availability === 'all' || (availability === 'available') === vehicle.available),
+    ),
+    sort,
   );
 
   const toggleAvailable = (vehicle: Vehicle, available: boolean) => {
@@ -141,6 +147,20 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
                   {entry}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="select-inline">
+            <span>Sortierung</span>
+            <select
+              className="input"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as VehicleSort)}
+            >
+              <option value="default">Standard</option>
+              <option value="length-asc">Länge aufsteigend</option>
+              <option value="length-desc">Länge absteigend</option>
+              <option value="axles-asc">Achsen aufsteigend</option>
+              <option value="axles-desc">Achsen absteigend</option>
             </select>
           </label>
           <Segmented<Availability>
