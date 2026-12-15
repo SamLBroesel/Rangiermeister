@@ -28,7 +28,7 @@ export interface StateEditorProps {
   allowShunting?: boolean;
   busy?: boolean;
   onConfirm: (placements: Placement[]) => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 export function StateEditor({
@@ -97,9 +97,11 @@ export function StateEditor({
         </Notice>
       )}
       <div className="button-row">
-        <Button variant="ghost" disabled={busy} onClick={onCancel}>
-          Abbrechen
-        </Button>
+        {onCancel && (
+          <Button variant="ghost" disabled={busy} onClick={onCancel}>
+            Abbrechen
+          </Button>
+        )}
         {changed && (
           <Button variant="ghost" disabled={busy} onClick={() => setGrid(start.grid)}>
             Zurücksetzen

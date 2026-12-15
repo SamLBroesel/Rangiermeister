@@ -1,5 +1,5 @@
 // Gewählter Auftrag: Lok wählen (mit Begründung für ungeeignete Loks), positive Eigenschaft der
-// Lok einsetzen (jede Variante neu gelöst und geprüft) und optional die Musterlösung schrittweise
+// Lok einsetzen (jede Variante neu gelöst und geprüft) und optional die Lösungshilfe (Musterlösung) schrittweise
 // aufdecken. Nach dem realen Rangieren erfasst der Spieler den Istzustand: Abschluss (Ziel muss
 // erfüllt sein), Zwischenstand (Lösungen werden neu berechnet) oder Abbruch.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
 import { EventNotices } from '../session/EventsPanel';
 import { StateEditor } from '../session/StateEditor';
-import { LocationTile, OrderCard } from './OrderCard';
+import { LocationTile, LocoCard, OrderCard } from './OrderCard';
 import { completedLocoIds, contextRequest, vehicleLabel } from './orderRequest';
 import { useReevaluation, useVariantSearch } from './useOrderGeneration';
 
@@ -103,13 +103,16 @@ function OrderView({
 }) {
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState(false);
-  const [capture, setCapture] = useState<'complete' | 'record' | 'abort' | null>(null);
+  const [capture, setCapture] = useState<'complete' | 'record' | 'abort'>('record');
   const [activeTrait, setActiveTrait] = useState<ActiveTrait | null>(null);
   const offer = order.offer;
   const system = findTrackSystem(session.trackSystemId);
   const solutions = currentSolutions(order, session.stateRevision);
   const chosen = order.locoId && solutions ? solutions[order.locoId] : undefined;
   const label = (id: string) => vehicleLabel(session, id);
+  const chosenEntry = session.setup.locomotives.find((entry) => entry.vehicleId === order.locoId);
+  const chosenTrait = session.traits.find((t) => t.id === chosenEntry?.traitId);
+  const traitAction = order.locoId ? traitActionFor(session, order, orders, order.locoId) : null;
 
   const run = async (action: () => Promise<unknown>, message?: string) => {
     setBusy(true);
@@ -152,25 +155,53 @@ function OrderView({
         </Notice>
       )}
       <div className="order-grid">
-        <OrderCard
-          offer={offer}
-          number={order.number}
-          kind="Auftrag"
-          content={session.layout}
-          vehicles={session.vehicles}
-        />
+        {order.locoId && (
+          <div className="loco-slot">
+            <div className="pick is-selected">
+              <LocoCard
+                vehicle={session.vehicles.find((v) => v.id === order.locoId)}
+                trait={session.traits.find((t) => t.id === chosenEntry?.traitId)}
+                name={label(order.locoId)}
+              />
+            </div>
+            {traitAction && chosenTrait && (
+              <div className="order-slot__actions">
+                <Button
+                  size="small"
+                  icon="undo"
+                  disabled={busy}
+                  ariaLabel={`${chosenTrait.name} mit ${label(order.locoId)} einsetzen`}
+                  onClick={() => setActiveTrait(traitAction)}
+                >
+                  Einsetzen
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="pick is-selected">
+          <OrderCard
+            offer={offer}
+            number={order.number}
+            kind="Auftrag"
+            content={session.layout}
+            vehicles={session.vehicles}
+          />
+        </div>
       </div>
 
       {!solutions && <Recompute session={session} order={order} orders={orders} />}
-      <LocoChoice
-        session={session}
-        order={order}
-        orders={orders}
-        solutions={solutions}
-        busy={busy}
-        run={run}
-        onTrait={setActiveTrait}
-      />
+      {!order.locoId && (
+        <LocoChoice
+          session={session}
+          order={order}
+          orders={orders}
+          solutions={solutions}
+          busy={busy}
+          run={run}
+          onTrait={setActiveTrait}
+        />
+      )}
       {activeTrait && (
         <TraitPanel
           key={`${activeTrait.traitId}-${order.revision}`}
@@ -183,9 +214,34 @@ function OrderView({
           onClose={() => setActiveTrait(null)}
         />
       )}
-      <SampleSolution session={session} order={order} solution={chosen} run={run} />
 
-      {capture && system ? (
+      <Panel title="Ausführung">
+        <p>
+          Rangiere jetzt auf der realen Anlage. Zwischenbewegungen sind frei, soweit Lok und
+          Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden. Bestätige den Auftrag
+          erst, wenn er real ausgeführt ist.
+          {!order.locoId && ' Wähle zuerst eine geeignete Lok.'}
+        </p>
+        <div className="button-row">
+          <Button
+            variant="primary"
+            icon="check"
+            disabled={busy || !order.locoId || !system || capture === 'complete'}
+            onClick={() => setCapture('complete')}
+          >
+            Auftrag ausgeführt
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busy || !system || capture === 'abort'}
+            onClick={() => setCapture('abort')}
+          >
+            Auftrag abbrechen
+          </Button>
+        </div>
+      </Panel>
+
+      {system && (
         <StateEditor
           key={`${capture}-${session.stateRevision}-${chosen ? 'solved' : 'open'}`}
           session={session}
@@ -217,13 +273,12 @@ function OrderView({
           {...(capture === 'complete' ? { goal: chosen?.goal ?? offer.goal } : {})}
           allowShunting={capture === 'record'}
           busy={busy}
-          onCancel={() => setCapture(null)}
+          {...(capture === 'record' ? {} : { onCancel: () => setCapture('record') })}
           onConfirm={(placements) => {
             const expected = { sessionRevision: session.revision, orderRevision: order.revision };
             if (capture === 'record') {
               void run(async () => {
                 await gameRepository.recordState(session.id, session.revision, placements, system);
-                setCapture(null);
               }, 'Zwischenstand gespeichert.');
               return;
             }
@@ -242,34 +297,9 @@ function OrderView({
             );
           }}
         />
-      ) : (
-        <Panel title="Ausführung">
-          <p>
-            Rangiere jetzt auf der realen Anlage. Zwischenbewegungen sind frei, soweit Lok und
-            Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden.{' '}
-            {order.locoId
-              ? `Gewählte Lok: ${label(order.locoId)}.`
-              : 'Wähle zuerst eine geeignete Lok.'}{' '}
-            Bestätige den Auftrag erst, wenn er real ausgeführt ist.
-          </p>
-          <div className="button-row">
-            <Button
-              variant="primary"
-              icon="check"
-              disabled={busy || !order.locoId || !system}
-              onClick={() => setCapture('complete')}
-            >
-              Auftrag ausgeführt
-            </Button>
-            <Button disabled={busy || !system} onClick={() => setCapture('record')}>
-              Zwischenstand erfassen
-            </Button>
-            <Button variant="ghost" disabled={busy || !system} onClick={() => setCapture('abort')}>
-              Auftrag abbrechen
-            </Button>
-          </div>
-        </Panel>
       )}
+
+      <SampleSolution session={session} order={order} solution={chosen} run={run} />
 
       <Dialog
         open={discarding}
@@ -706,7 +736,7 @@ function SampleSolution({
     void run(() => orderRepository.revealSteps(order.id, order.revision, count));
 
   return (
-    <Panel title="Musterlösung (optional)">
+    <Panel title="Lösungshilfe">
       {!solution ? (
         <p className="muted">Wähle zuerst eine Lok; die Musterlösung gilt für die gewählte Lok.</p>
       ) : (
