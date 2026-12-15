@@ -27,6 +27,8 @@ export interface StateEditorProps {
   /** Rangierpositionen anbieten (nur Zwischenstand eines offenen Auftrags). */
   allowShunting?: boolean;
   busy?: boolean;
+  /** Dauerhaft sichtbar: Speichern und Abbrechen erscheinen erst nach einer Änderung. */
+  inline?: boolean;
   onConfirm: (placements: Placement[]) => void;
   onCancel?: () => void;
 }
@@ -41,6 +43,7 @@ export function StateEditor({
   goal,
   allowShunting = false,
   busy = false,
+  inline = false,
   onConfirm,
   onCancel,
 }: StateEditorProps) {
@@ -96,26 +99,36 @@ export function StateEditor({
           {unmet.length === 0 ? 'Der erfasste Zustand erfüllt den Auftrag.' : unmet.join(' ')}
         </Notice>
       )}
-      <div className="button-row">
-        {onCancel && (
-          <Button variant="ghost" disabled={busy} onClick={onCancel}>
-            Abbrechen
+      {(!inline || changed) && (
+        <div className="button-row">
+          {inline ? (
+            <Button variant="ghost" disabled={busy} onClick={() => setGrid(start.grid)}>
+              Abbrechen
+            </Button>
+          ) : (
+            <>
+              {onCancel && (
+                <Button variant="ghost" disabled={busy} onClick={onCancel}>
+                  Abbrechen
+                </Button>
+              )}
+              {changed && (
+                <Button variant="ghost" disabled={busy} onClick={() => setGrid(start.grid)}>
+                  Zurücksetzen
+                </Button>
+              )}
+            </>
+          )}
+          <Button
+            variant="primary"
+            icon="check"
+            disabled={busy || problems.length > 0 || unmet.length > 0}
+            onClick={() => onConfirm(placements)}
+          >
+            {confirmLabel}
           </Button>
-        )}
-        {changed && (
-          <Button variant="ghost" disabled={busy} onClick={() => setGrid(start.grid)}>
-            Zurücksetzen
-          </Button>
-        )}
-        <Button
-          variant="primary"
-          icon="check"
-          disabled={busy || problems.length > 0 || unmet.length > 0}
-          onClick={() => onConfirm(placements)}
-        >
-          {confirmLabel}
-        </Button>
-      </div>
+        </div>
+      )}
     </Panel>
   );
 }
