@@ -33,6 +33,14 @@ import {
 import type { TrackSystem } from '../../../domain/track/catalog';
 import type { Layout } from '../../../domain/track/layout';
 import { plural } from '../../../domain/text';
+import type { Difficulty } from '../../../domain/shunting/order';
+
+const difficultyOrder: readonly Difficulty[] = ['easy', 'medium', 'hard'];
+const difficultyToggleLabels: Record<Difficulty, string> = {
+  easy: 'Leichte Aufträge',
+  medium: 'Mittlere Aufträge',
+  hard: 'Schwere Aufträge',
+};
 import { layoutStateRepository, sessionRepository } from '../../../storage/instance';
 import { locationImageUrl } from '../../../ui/assets';
 import { Button, Dialog, Icon, Notice, Stepper, Toggle } from '../../../ui/components';
@@ -229,6 +237,7 @@ export function SetupScreen(props: SetupScreenProps) {
           dieRoll: null,
           endCondition: playMode.end,
           offerCount: options.offerCount,
+          offerDifficulties: options.offerDifficulties,
           traitChance: options.bonusTraits || options.malusTraits ? options.traitChance : 0,
           ...(playMode.events.enabled ? { events: playMode.events } : {}),
         },
@@ -326,9 +335,35 @@ export function SetupScreen(props: SetupScreenProps) {
                 onChange={(offerCount) => setOption({ offerCount })}
               />
             </div>
+            <div
+              className="setup-difficulties"
+              role="group"
+              aria-label="Angebotene Schwierigkeiten"
+            >
+              {difficultyOrder.map((difficulty) => {
+                const checked = options.offerDifficulties.includes(difficulty);
+                const last = checked && options.offerDifficulties.length === 1;
+                return (
+                  <Toggle
+                    key={difficulty}
+                    label={difficultyToggleLabels[difficulty]}
+                    checked={checked}
+                    disabled={last}
+                    onChange={(on) =>
+                      setOption({
+                        offerDifficulties: difficultyOrder.filter((entry) =>
+                          entry === difficulty ? on : options.offerDifficulties.includes(entry),
+                        ),
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
             <p className="small muted">
-              Die Zahl gilt für den ganzen Betriebstag. Neue Angebote gibt es erst, wenn ein Auftrag
-              erledigt, abgebrochen oder verworfen ist.
+              Mindestens eine Schwierigkeit bleibt gewählt. Zahl und Schwierigkeiten gelten für den
+              ganzen Betriebstag. Neue Angebote gibt es erst, wenn ein Auftrag erledigt, abgebrochen
+              oder verworfen ist.
             </p>
           </div>
 

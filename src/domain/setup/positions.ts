@@ -10,6 +10,7 @@
 // - Zufälliges Ergänzen nimmt nie etwas weg, beachtet „Loks erlaubt“/„Wagen erlaubt“ und die
 //   gewählten Standorte; von Hand darf jedes Fahrzeug auf jede Position.
 import { sample, shuffle, type Rng } from '../random';
+import type { Difficulty } from '../shunting/order';
 import type {
   Placement,
   SessionLocomotive,
@@ -49,6 +50,8 @@ export interface SetupOptions {
   traitChance: number;
   /** Zahl der Auftragsangebote im Betriebstag (fest). */
   offerCount: number;
+  /** Angebotene Schwierigkeiten im Betriebstag (mindestens eine). */
+  offerDifficulties: Difficulty[];
   /** Schwierigkeitsgrad = Zahl der Wagen; null = Vorschlag (Mitte des Bereichs). */
   wagonTarget: number | null;
   locomotiveTarget: number;
@@ -61,6 +64,7 @@ export const defaultSetupOptions: SetupOptions = {
   malusTraits: true,
   traitChance: 25,
   offerCount: 3,
+  offerDifficulties: ['easy', 'medium', 'hard'],
   wagonTarget: null,
   locomotiveTarget: defaultLocomotiveTarget,
   disabledLocationIds: [],

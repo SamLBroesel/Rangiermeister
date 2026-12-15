@@ -69,8 +69,9 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
   eigene aus den eingeschalteten Gruppen (ohne Zurücklegen). Reicht der Vorrat nicht, fahren die
   übrigen ohne Eigenschaft. Sind beide Gruppen aus, fahren die Loks ohne Eigenschaft. Ein Lokwechsel
   durch ein Ereignis vergibt mit derselben Wahrscheinlichkeit eine Eigenschaft.
-- **Auftragsangebote:** Die Zahl (1–5, Standard 3) wird hier festgelegt und gilt für den
-  Betriebstag. (Neutrale Eigenschaften gibt es im Katalog derzeit nicht;
+- **Auftragsangebote:** Die Zahl (1–5, Standard 3) und die angebotenen Schwierigkeiten (Schalter
+  „Leichte/Mittlere/Schwere Aufträge“, mindestens einer bleibt an) werden hier festgelegt und
+  gelten für den Betriebstag. Improvisation und Plan B dürfen jede Schwierigkeit liefern. (Neutrale Eigenschaften gibt es im Katalog derzeit nicht;
   sie würden mitlaufen, solange eine Gruppe an ist.)
 - Zum Starten mindestens eine Lok und ein Wagen.
 - **Abgewählte Standorte** sind im Betriebstag quasi nicht vorhanden (Entscheidung 10): Beim Start

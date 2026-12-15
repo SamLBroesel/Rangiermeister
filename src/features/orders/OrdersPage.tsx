@@ -5,7 +5,13 @@ import { navigate } from '../../app/navigation';
 import { newSeed, seedFrom } from '../../domain/random';
 import { orderNumberLabel, type OrderRecord } from '../../domain/session/orderRecord';
 import { defaultOfferCount, traitText, type Session } from '../../domain/session/session';
-import { difficultyLabels, type Difficulty } from '../../domain/shunting/order';
+import type { Difficulty } from '../../domain/shunting/order';
+
+const difficultyAdjectives: Record<Difficulty, string> = {
+  easy: 'leichte',
+  medium: 'mittlere',
+  hard: 'schwere',
+};
 import type { OrderResult } from '../../generator/orders';
 import { notify, notifyError } from '../../app/toasts';
 import {
@@ -15,7 +21,7 @@ import {
   useLiveQuery,
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Button, EmptyState, Notice, Panel, Segmented } from '../../ui/components';
+import { Button, EmptyState, Notice, Panel } from '../../ui/components';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
 import { traitRule } from '../../domain/traits/traitRules';
@@ -26,8 +32,6 @@ import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrde
 import { useNow } from '../../ui/useNow';
 import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
 import { EventNotices, useEventProposal } from '../session/EventsPanel';
-
-type Filter = 'all' | Difficulty;
 
 /**
  * Letzte Angebote je Betriebstag, Zustand und Auswahl: Zurücknavigieren rechnet nicht neu. Der
@@ -450,13 +454,14 @@ function Offers({
 }) {
   const base = `${session.id}-${session.stateRevision}-${orders.length}`;
   const count = session.settings.offerCount ?? defaultOfferCount;
-  const [filter, setFilter] = useState<Filter>('all');
+  // Angebotene Schwierigkeiten stehen beim Aufstellen fest (leer = alle).
+  const difficulties = session.settings.offerDifficulties ?? [];
   const [selecting, setSelecting] = useState(false);
   const [traitAction, setTraitAction] = useState<OffersTrait | null>(null);
   // Gelungene Planung: Angebote neu gezogen, nur mit dieser Lok lösbar.
   const redraw = traitAction?.option === 'redrawOffers' ? traitAction : null;
   const { state, start, cancel } = useOrderGeneration();
-  const baseKey = `${base}-${filter}`;
+  const baseKey = base;
   const requestKey = redraw ? `${baseKey}-redraw-${redraw.locoId}` : baseKey;
   const cachedResult = cache.get(requestKey) ?? null;
   const result =
@@ -470,7 +475,7 @@ function Offers({
         ...contextRequest(session, orders, seedFrom(redraw ? `${base}-redraw` : base)),
         kind: 'offers',
         count,
-        difficulties: filter === 'all' ? [] : [filter],
+        difficulties,
         ...(redraw
           ? {
               requireLocoId: redraw.locoId,
@@ -528,19 +533,13 @@ function Offers({
           </Button>
         </Notice>
       )}
-      <div className="filter-bar">
-        <Segmented<Filter>
-          label="Schwierigkeit"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: 'Alle' },
-            { value: 'easy', label: difficultyLabels.easy },
-            { value: 'medium', label: difficultyLabels.medium },
-            { value: 'hard', label: difficultyLabels.hard },
-          ]}
-        />
-      </div>
+      {difficulties.length > 0 && difficulties.length < 3 && (
+        <p className="small muted">
+          Angeboten werden nur{' '}
+          {difficulties.map((entry) => difficultyAdjectives[entry]).join(' und ')} Aufträge
+          (festgelegt beim Aufstellen).
+        </p>
+      )}
 
       {running && (
         <Notice title="Aufträge werden geprüft …">
@@ -575,16 +574,9 @@ function Offers({
             </Notice>
           )}
           {offers.length === 0 ? (
-            <EmptyState
-              title="Keine passenden Aufträge"
-              action={
-                filter !== 'all' ? (
-                  <Button onClick={() => setFilter('all')}>Filter zurücksetzen</Button>
-                ) : undefined
-              }
-            >
-              Für diesen Zustand wurde kein Auftrag mit Lösungsnachweis gefunden. Filter ändern,
-              Zustand korrigieren oder ohne Pflichtaufträge weiterspielen.
+            <EmptyState title="Keine passenden Aufträge">
+              Für diesen Zustand wurde kein Auftrag mit Lösungsnachweis in den gewählten
+              Schwierigkeiten gefunden. Zustand korrigieren oder ohne Pflichtaufträge weiterspielen.
             </EmptyState>
           ) : (
             <div className="order-grid">

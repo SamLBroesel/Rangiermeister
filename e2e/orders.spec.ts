@@ -71,7 +71,9 @@ async function buildSwitchLayout(page: Page) {
   await expect(page.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
 }
 
-test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', async ({ page }) => {
+test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufstellung', async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   page.on('pageerror', (error) => {
     throw error;
@@ -91,6 +93,8 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
   for (let i = 0; i < 4; i++) {
     await page.getByRole('button', { name: 'Zahl der Aufträge bis Spielende verringern' }).click();
   }
+  // Angebotene Schwierigkeiten werden beim Aufstellen festgelegt: keine schweren Aufträge.
+  await page.getByRole('switch', { name: 'Schwere Aufträge' }).uncheck();
   await page.getByRole('slider', { name: /Wagen/ }).fill('3');
   await page.getByRole('button', { name: 'Zufällig ergänzen' }).click();
   await expect(page.getByText('1 Lok, 3 Wagen aufgestellt')).toBeVisible();
@@ -120,19 +124,18 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Filter nach Schwierigkeit', 
       fullPage: true,
     });
 
-  // Filter: nur leichte Aufträge (oder ein ehrlicher Hinweis, dass keine gefunden wurden).
-  await page.getByRole('radio', { name: 'Leicht' }).click();
-  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+  // Kein Schwierigkeitsfilter mehr im Betriebstag; schwere Aufträge sind ausgeschlossen.
+  await expect(page.getByRole('radio', { name: 'Leicht' })).toHaveCount(0);
   const labels = await page.locator('.order-card .difficulty__label').allTextContents();
-  for (const label of labels) expect(label).toBe('Leicht');
-  if (labels.length === 0) await expect(page.getByText('Keine passenden Aufträge')).toBeVisible();
+  for (const label of labels) expect(label).not.toBe('Schwer');
 
-  // Direktaufruf nach Neuladen funktioniert.
+  // Direktaufruf nach Neuladen: dieselben Angebote (fester Seed je Zustand).
+  const texts = await page.locator('.order-card__text').allTextContents();
   await page.reload();
   await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+  expect(await page.locator('.order-card__text').allTextContents()).toEqual(texts);
 
   // Auswahl: übrige Angebote verfallen, Lok (einzige geeignete) ist gesetzt, Musterlösung optional.
-  await page.getByRole('radio', { name: 'Alle' }).click();
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
   await page
     .locator('.order-slot')

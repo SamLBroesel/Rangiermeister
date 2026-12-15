@@ -2,7 +2,7 @@
 // spätere Änderungen an den Stammdaten wirken nicht auf sie (docs/Datenmodell.md).
 import type { EntityMeta } from '../entity';
 import type { CouplingType, ImageRef, VehicleKind } from '../fleet/vehicle';
-import type { OrderOffer } from '../shunting/order';
+import type { Difficulty, OrderOffer } from '../shunting/order';
 import type { LayoutContent } from '../track/layout';
 import type { EventSettings, SessionEvent } from './events';
 import type { EndCondition, GameMode } from './gameState';
@@ -71,6 +71,8 @@ export interface SetupSettings {
   offerCount?: number;
   /** Wahrscheinlichkeit in Prozent, dass eine Lok eine Eigenschaft erhält (fehlt: 100). */
   traitChance?: number;
+  /** Angebotene Schwierigkeiten, fest für den Betriebstag (fehlt oder leer: alle). */
+  offerDifficulties?: Difficulty[];
 }
 
 export const defaultOfferCount = 3;

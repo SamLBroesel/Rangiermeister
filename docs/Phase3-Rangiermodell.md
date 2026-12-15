@@ -91,7 +91,8 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
 
 - `#/betriebstag/auftraege` („Aufträge anzeigen“ im laufenden Betriebstag).
 - Der Generator läuft im Web Worker (`src/workers/orders.worker.ts`) mit Fortschritt und Abbruch.
-- Schwierigkeitsfilter. Die Zahl der Angebote kommt aus der Aufstellung (fest je Betriebstag);
+- Kein Schwierigkeitsfilter im Betriebstag mehr: Zahl der Angebote und angebotene Schwierigkeiten
+  kommen aus der Aufstellung (fest je Betriebstag, Entscheidung 15.12.2026);
   der Seed ist fest je Betriebstag, Zustand und Zahl der Aufträge. Den Knopf „Neue Angebote“ gibt
   es seit 15.12.2026 nicht mehr (nur noch über die Eigenschaft „Gelungene Planung“).
 - Angebote erscheinen als Spielkarten (Vorderseite branding/backgrounds/Kartenfront.png,
