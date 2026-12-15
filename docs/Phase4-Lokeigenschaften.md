@@ -23,7 +23,10 @@ gespeichert.
 - **Standortfunktion** im Editor: Allgemein, Anschlussgleis oder Lokschuppen. Der Lokschuppen ist
   Voraussetzung für „Ölverlust“; „Kurze Reichweite“ braucht seit 15.12.2026 keine Markierung mehr.
 - **Auswahl** (`src/storage/orders.ts`, Dexie v3, Store `orders`):
-  - „Diesen Auftrag übernehmen“ lässt die übrigen Angebote verfallen.
+  - Angebotsseite (seit 15.12.2026): Aufträge und Loks als Karten, beide auswählbar; nicht
+    passende Gegenstücke sind ausgegraut. „Auftrag mit … übernehmen“ ist erst mit beiden aktiv,
+    übernimmt die Lok gleich mit und lässt die übrigen Angebote verfallen. Eine auf der Seite
+    eingesetzte Eigenschaft legt die Lok fest.
   - Je Betriebstag ist höchstens ein Auftrag offen. Angebote aus älteren Zustandsrevisionen werden
     abgelehnt.
   - Lokwahl nur unter den geeigneten Loks; ist nur eine geeignet, ist sie vorgewählt.

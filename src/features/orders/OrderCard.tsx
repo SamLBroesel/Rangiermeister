@@ -86,9 +86,6 @@ export function OrderCard({
         aria-label={`${kind} ${number}: ${orderFamilyLabels[offer.family]}`}
       >
         <header className="order-card__header">
-          <span className="order-card__number">
-            {kind} {String(number).padStart(kind === 'Auftrag' ? 3 : 1, '0')}
-          </span>
           <DifficultyPlate difficulty={offer.difficulty} size="small" />
         </header>
         <h3 className="order-card__family">{orderFamilyLabels[offer.family]}</h3>

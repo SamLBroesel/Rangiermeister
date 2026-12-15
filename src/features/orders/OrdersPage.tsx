@@ -5,7 +5,7 @@ import { navigate } from '../../app/navigation';
 import { newSeed, seedFrom } from '../../domain/random';
 import { orderNumberLabel, type OrderRecord } from '../../domain/session/orderRecord';
 import { defaultOfferCount, traitText, type Session } from '../../domain/session/session';
-import type { Difficulty } from '../../domain/shunting/order';
+import type { Difficulty, OrderOffer } from '../../domain/shunting/order';
 
 const difficultyAdjectives: Record<Difficulty, string> = {
   easy: 'leichte',
@@ -255,59 +255,100 @@ interface OffersTrait {
   option: 'repeatOrder' | 'redrawOffers';
 }
 
-/** Loks mit ihren Eigenschaften; Knopf für Eigenschaften, die auf der Angebotsseite wirken. */
-function LocoStrip({
+/** Kann die Lok ihre Eigenschaft auf der Angebotsseite einsetzen (Plan B, Gelungene Planung)? */
+function offersTraitOf(
+  orders: readonly OrderRecord[],
+  entry: { vehicleId: string; traitId: string },
+): OffersTrait | null {
+  const rule = entry.traitId ? traitRule(entry.traitId) : undefined;
+  const option = rule?.optionPage === 'offers' ? rule.option : undefined;
+  if (option !== 'repeatOrder' && option !== 'redrawOffers') return null;
+  const used = orders.some((order) => order.traitUses.some((use) => use.traitId === entry.traitId));
+  if (used) return null;
+  if (option === 'repeatOrder' && !orders.some((order) => order.status === 'completed')) {
+    return null;
+  }
+  return { locoId: entry.vehicleId, traitId: entry.traitId, option };
+}
+
+/**
+ * Loks als Karten (Rahmen wie die Auftragskarten): Name, Bild, Eigenschaft, Erklärung. Auswählbar
+ * wie die Aufträge; nicht passende sind ausgegraut.
+ */
+function LocoCards({
   session,
   orders,
-  disabled,
+  selected,
+  locked,
+  isDisabled,
+  onSelect,
+  traitDisabled,
   onTrait,
 }: {
   session: Session;
   orders: readonly OrderRecord[];
-  disabled: boolean;
+  selected: string | null;
+  locked: boolean;
+  isDisabled: (locoId: string) => boolean;
+  onSelect: (locoId: string | null) => void;
+  traitDisabled: boolean;
   onTrait: (action: OffersTrait) => void;
 }) {
-  const completed = orders.some((order) => order.status === 'completed');
   return (
-    <ul className="loco-strip" aria-label="Loks des Betriebstags">
+    <div className="loco-grid" role="radiogroup" aria-label="Lok wählen">
       {session.setup.locomotives.map((entry) => {
         const vehicle = session.vehicles.find((v) => v.id === entry.vehicleId);
         const trait = session.traits.find((t) => t.id === entry.traitId);
-        const rule = entry.traitId ? traitRule(entry.traitId) : undefined;
-        const option = rule?.optionPage === 'offers' ? rule.option : undefined;
-        const used = orders.some((order) =>
-          order.traitUses.some((use) => use.traitId === entry.traitId),
-        );
-        const usable =
-          (option === 'repeatOrder' && completed) || (option === 'redrawOffers' && !used);
         const name = vehicleLabel(session, entry.vehicleId);
+        const checked = selected === entry.vehicleId;
+        const disabled = isDisabled(entry.vehicleId) || (locked && !checked);
+        const action = offersTraitOf(orders, entry);
         return (
-          <li key={entry.vehicleId} className="loco-strip__item">
-            <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-strip__image" />
-            <span className="loco-strip__body">
-              <strong>{name}</strong>
-              {trait && <TraitBadge trait={trait} />}
-            </span>
-            {trait &&
-              (option === 'repeatOrder' || option === 'redrawOffers') &&
-              usable &&
-              !used && (
+          <div key={entry.vehicleId} className="loco-slot">
+            <label
+              className={`pick${checked ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
+            >
+              <input
+                type="radio"
+                name="offer-loco"
+                className="visually-hidden"
+                checked={checked}
+                disabled={disabled}
+                onChange={() => onSelect(entry.vehicleId)}
+                onClick={() => {
+                  if (checked && !locked) onSelect(null);
+                }}
+              />
+              <article className="loco-card" aria-label={name}>
+                <h3 className="loco-card__name">{name}</h3>
+                <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-card__image" />
+                {trait ? (
+                  <>
+                    <TraitBadge trait={trait} />
+                    <p className="loco-card__trait">{traitText(trait)}</p>
+                  </>
+                ) : (
+                  <p className="loco-card__trait loco-card__trait--none">Ohne Eigenschaft</p>
+                )}
+              </article>
+            </label>
+            {action && trait && (
+              <div className="order-slot__actions">
                 <Button
                   size="small"
                   icon="undo"
-                  disabled={disabled}
+                  disabled={traitDisabled}
                   ariaLabel={`${trait.name} mit ${name} einsetzen`}
-                  onClick={() =>
-                    onTrait({ locoId: entry.vehicleId, traitId: entry.traitId, option })
-                  }
+                  onClick={() => onTrait(action)}
                 >
                   Einsetzen
                 </Button>
-              )}
-          </li>
+              </div>
+            )}
+          </div>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
@@ -501,19 +542,40 @@ function Offers({
   const offers = result?.status === 'ok' ? result.offers : [];
   const running = state.status === 'running';
   const redrawTrait = redraw ? session.traits.find((t) => t.id === redraw.traitId) : undefined;
+  // Auswahl: Auftrag und Lok; eine eingesetzte Eigenschaft legt die Lok fest.
+  const lockedLoco = traitAction?.locoId ?? null;
+  const [pickedOffer, setPickedOffer] = useState<string | null>(null);
+  const [pickedLoco, setPickedLoco] = useState<string | null>(null);
+  const loco = lockedLoco ?? pickedLoco;
+  const offer = offers.find((entry) => entry.id === pickedOffer) ?? null;
+  const offerFits = (entry: OrderOffer) => !loco || entry.eligibleLocoIds.includes(loco);
+  const chosenOffer = offer && offerFits(offer) ? offer : null;
+
+  const take = () => {
+    if (!chosenOffer || !loco) return;
+    setSelecting(true);
+    orderRepository
+      .selectOrder(
+        session.id,
+        chosenOffer,
+        redraw ? { traitId: redraw.traitId, locoId: redraw.locoId } : undefined,
+        { locoId: loco },
+      )
+      .then((order) => {
+        notify(`${orderNumberLabel(order.number)} übernommen, übrige Angebote verworfen.`);
+        navigate({ name: 'activeOrder' });
+      })
+      .catch((error: unknown) => {
+        notifyError(error);
+        setSelecting(false);
+      });
+  };
 
   return (
     <>
       <PageHeader
         kicker={`Betriebstag · Zustand Revision ${session.stateRevision}${progress ? ` · ${progress}` : ''}`}
         title="Auftragsangebote"
-        description="Jedes Angebot hat eine im digitalen Modell gefundene und unabhängig nachgespielte Lösung. Ungeprüfte Aufgaben werden nie angeboten."
-      />
-      <LocoStrip
-        session={session}
-        orders={orders}
-        disabled={running || selecting || traitAction !== null}
-        onTrait={setTraitAction}
       />
       {traitAction?.option === 'repeatOrder' && (
         <RepeatOrderPanel
@@ -579,88 +641,68 @@ function Offers({
               Schwierigkeiten gefunden. Zustand korrigieren oder ohne Pflichtaufträge weiterspielen.
             </EmptyState>
           ) : (
-            <div className="order-grid">
-              {offers.map((offer, index) => (
-                <OrderCard
-                  key={offer.id}
-                  offer={offer}
-                  number={index + 1}
-                  content={session.layout}
-                  vehicles={session.vehicles}
-                  footer={
-                    <Button
-                      variant="primary"
-                      icon="check"
-                      disabled={selecting}
+            <div className="order-grid" role="radiogroup" aria-label="Auftrag wählen">
+              {offers.map((entry, index) => {
+                const checked = chosenOffer?.id === entry.id;
+                const disabled = !offerFits(entry);
+                return (
+                  <label
+                    key={entry.id}
+                    className={`pick${checked ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="offer-order"
+                      className="visually-hidden"
+                      checked={checked}
+                      disabled={disabled}
+                      onChange={() => setPickedOffer(entry.id)}
                       onClick={() => {
-                        setSelecting(true);
-                        orderRepository
-                          .selectOrder(
-                            session.id,
-                            offer,
-                            redraw ? { traitId: redraw.traitId, locoId: redraw.locoId } : undefined,
-                          )
-                          .then((order) => {
-                            notify(
-                              `${orderNumberLabel(order.number)} übernommen, übrige Angebote verworfen.`,
-                            );
-                            navigate({ name: 'activeOrder' });
-                          })
-                          .catch((error: unknown) => {
-                            notifyError(error);
-                            setSelecting(false);
-                          });
+                        if (checked) setPickedOffer(null);
                       }}
-                    >
-                      Diesen Auftrag übernehmen
-                    </Button>
-                  }
-                />
-              ))}
+                    />
+                    <OrderCard
+                      offer={entry}
+                      number={index + 1}
+                      content={session.layout}
+                      vehicles={session.vehicles}
+                    />
+                  </label>
+                );
+              })}
             </div>
           )}
-          <p className="small muted">
-            {result.stats.examined} Kandidaten untersucht, {result.stats.solved} davon lösbar.
-          </p>
         </>
       )}
 
-      <Notice>
-        Die Eignung der Loks berücksichtigt Länge, Standort und ihre Eigenschaft. Mit der Übernahme
-        eines Auftrags verfallen die übrigen Angebote.
-      </Notice>
-
-      <Panel title="Was das Rangiermodell annimmt">
-        <ul className="model-limits">
-          <li>
-            Fahrzeuge stehen nur auf Gleisen ohne Weichen. Ein Verband muss nach jeder Fahrt
-            vollständig in ein Gleis passen (Länge über Puffer, abzüglich Freihaltebereich).
-            Zwischendurch darf auch auf weichenfreien Gleisen ohne Standort geparkt werden, etwa um
-            mit der Lok einen Wagen zu umfahren.
-          </li>
-          <li>
-            Kuppeln und Entkuppeln ist überall möglich, alle Kupplungen gelten als kompatibel.
-          </li>
-          <li>
-            Eine Lok schiebt alles vor sich mit und zieht beliebig viele Wagen. Andere Loks werden
-            nicht geschleppt.
-          </li>
-          <li>
-            Am Ende eines Auftrags stehen alle Fahrzeuge in Standorten, und keine Lok ist
-            eingesperrt: Zwischen ihr und mindestens einer Zufahrt ihres Gleises stehen keine Wagen
-            (Loks zählen nicht, sie fahren selbst weg). Nicht genannte Wagen dürfen bewegt werden
-            und beliebig in Standorten stehen.
-          </li>
-          <li>
-            „Fahrten“ zählen Bewegungen einer Lok von Gleis zu Gleis. Die Schwierigkeit (bis 4
-            leicht, 5–10 mittel, darüber schwer) ist ein Entwurf.
-          </li>
-          <li>
-            Ein Nachweis gilt für das digitale Modell. Er schützt nicht vor Messfehlern, Entgleisung
-            oder Kupplungsproblemen auf der realen Anlage.
-          </li>
-        </ul>
-      </Panel>
+      <h2 className="section-title">Loks</h2>
+      <LocoCards
+        session={session}
+        orders={orders}
+        selected={loco}
+        locked={lockedLoco !== null}
+        isDisabled={(id) => chosenOffer !== null && !chosenOffer.eligibleLocoIds.includes(id)}
+        onSelect={setPickedLoco}
+        traitDisabled={running || selecting || traitAction !== null}
+        onTrait={(action) => {
+          setTraitAction(action);
+          setPickedLoco(action.locoId);
+          setPickedOffer(null);
+        }}
+      />
+      <div className="offer-take">
+        <Button
+          variant="primary"
+          icon="check"
+          size="large"
+          disabled={selecting || !chosenOffer || !loco}
+          onClick={take}
+        >
+          {chosenOffer && loco
+            ? `Auftrag mit ${vehicleLabel(session, loco)} übernehmen`
+            : 'Auftrag und Lok wählen'}
+        </Button>
+      </div>
     </>
   );
 }

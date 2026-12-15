@@ -351,7 +351,7 @@
 /* ---------- Auftragskarten (Spielkarten) ---------- */
 .order-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 340px));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 340px));
   gap: var(--space-4);
   justify-content: center;
   margin-bottom: var(--space-4);
@@ -361,6 +361,109 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* Alle Karten einer Reihe gleich hoch (längere Texte strecken alle, kürzere lassen Freiraum). */
+.order-slot > .order-card {
+  flex: 1;
+}
+
+/* Auswählbare Karte (Auftrag oder Lok): Radio verborgen, Auswahl als Messingschein. */
+.pick {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.pick > .order-slot,
+.pick > .loco-card {
+  flex: 1;
+}
+
+.pick.is-selected .order-card,
+.pick.is-selected .loco-card {
+  filter: drop-shadow(0 0 4px var(--color-brass)) drop-shadow(0 0 10px var(--color-brass));
+}
+
+.pick:has(input:focus-visible) .order-card,
+.pick:has(input:focus-visible) .loco-card {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pick.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+
+.loco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 220px));
+  gap: var(--space-4);
+  justify-content: center;
+  margin-bottom: var(--space-4);
+}
+
+.loco-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.loco-slot > .pick {
+  flex: 1;
+}
+
+/* Lokkarte im selben Rahmen wie die Auftragskarten: Name, Bild, Eigenschaft, Erklärung. */
+.loco-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  aspect-ratio: 926 / 1423;
+  padding: 11% 12% 24%;
+  background: url('/assets/backgrounds/kartenfront-karte.webp') center / 100% 100% no-repeat;
+  color: #2b2217;
+  text-align: center;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--rm-ink) 30%, transparent));
+}
+
+.loco-card__name {
+  width: 100%;
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid color-mix(in srgb, #8a6424 55%, transparent);
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.loco-card__image {
+  width: 100%;
+  height: 52px;
+}
+
+.loco-card__trait {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, #8a6424 45%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, #fff8e6 60%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.loco-card__trait--none {
+  color: #6b4a1c;
+  font-style: italic;
+}
+
+.offer-take {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .order-slot__actions {
@@ -389,17 +492,8 @@
 .order-card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-2);
-}
-
-.order-card__number {
-  color: #6b4a1c;
-  font-family: var(--font-heading);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .order-card__family {

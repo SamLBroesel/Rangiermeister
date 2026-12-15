@@ -152,6 +152,22 @@ describe('Auftragsauswahl', () => {
     expect(revealed.revealedSteps).toBe(2);
   });
 
+  it('übernimmt Auftrag und Lok zusammen, nur mit geeigneter Lok', async () => {
+    const session = await activeSession();
+    const single = offer('a');
+    const both = offer('a', {
+      eligibleLocoIds: ['lok-1', 'lok-2'],
+      solutions: { 'lok-1': single.solution, 'lok-2': single.solution },
+    });
+    await expect(
+      orders.selectOrder(session.id, offer('a', { eligibleLocoIds: ['lok-1'] }), undefined, {
+        locoId: 'lok-2',
+      }),
+    ).rejects.toBeInstanceOf(SessionError);
+    const order = await orders.selectOrder(session.id, both, undefined, { locoId: 'lok-2' });
+    expect(order.locoId).toBe('lok-2');
+  });
+
   it('übernimmt Varianten nur einmal je Auftrag und nur mit der Lok der Eigenschaft', async () => {
     const session = await activeSession();
     const order = await orders.selectOrder(session.id, offer('a'));

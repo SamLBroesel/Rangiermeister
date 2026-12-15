@@ -51,7 +51,7 @@ export class OrderRepository {
     sessionId: string,
     offer: OrderOffer,
     planB?: { traitId: string; locoId: string },
-    options: { scenarioStep?: number } = {},
+    options: { scenarioStep?: number; locoId?: string } = {},
   ): Promise<OrderRecord> {
     return this.db.transaction(
       'rw',
@@ -129,6 +129,16 @@ export class OrderRepository {
           }
           locoId = planB.locoId;
           traitUses = [{ traitId: planB.traitId, option, locoId, fromOfferId, at: now }];
+        }
+        if (options.locoId) {
+          // Lok direkt bei der Übernahme gewählt (Angebotsseite: Auftrag und Lok zusammen).
+          if (!offer.eligibleLocoIds.includes(options.locoId)) {
+            throw new SessionError('Diese Lok ist für den Auftrag nicht geeignet.');
+          }
+          if (planB && planB.locoId !== options.locoId) {
+            throw new SessionError('Die Lok steht durch die eingesetzte Eigenschaft fest.');
+          }
+          locoId = options.locoId;
         }
         const record: OrderRecord = {
           ...newMeta(orderSchemaVersion, this.clock),

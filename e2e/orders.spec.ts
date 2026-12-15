@@ -71,6 +71,24 @@ async function buildSwitchLayout(page: Page) {
   await expect(page.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
 }
 
+/** Auswahl auf der Angebotsseite: erst Auftrag, dann Lok, erst dann übernehmen. */
+async function takeFirstOffer(page: Page) {
+  const take = page.getByRole('button', { name: 'Auftrag und Lok wählen' });
+  await expect(take).toBeDisabled();
+  await page
+    .getByRole('radiogroup', { name: 'Auftrag wählen' })
+    .getByRole('radio')
+    .first()
+    .check({ force: true });
+  await expect(take).toBeDisabled();
+  await page
+    .getByRole('radiogroup', { name: 'Lok wählen' })
+    .getByRole('radio')
+    .first()
+    .check({ force: true });
+  await page.getByRole('button', { name: /^Auftrag mit .* übernehmen$/ }).click();
+}
+
 test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufstellung', async ({
   page,
 }) => {
@@ -117,7 +135,6 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   // Spielkarte: Standorte mit Bild bzw. Symbol, Nachweis nur intern (nicht auf der Karte).
   await expect(cards.first().locator('.order-card__location').first()).toBeVisible();
   await expect(cards.first()).not.toContainText('nachgewiesen');
-  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible();
   if (process.env.SHOTS)
     await page.screenshot({
       path: `${process.env.SHOTS}/orders-${test.info().project.name}.png`,
@@ -132,16 +149,12 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   // Direktaufruf nach Neuladen: dieselben Angebote (fester Seed je Zustand).
   const texts = await page.locator('.order-card__text').allTextContents();
   await page.reload();
-  await expect(page.getByText(/Kandidaten untersucht/)).toBeVisible({ timeout: 60_000 });
+  await expect(cards.first()).toBeVisible({ timeout: 60_000 });
   expect(await page.locator('.order-card__text').allTextContents()).toEqual(texts);
 
   // Auswahl: übrige Angebote verfallen, Lok (einzige geeignete) ist gesetzt, Musterlösung optional.
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
-  await page
-    .locator('.order-slot')
-    .first()
-    .getByRole('button', { name: 'Diesen Auftrag übernehmen' })
-    .click();
+  await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 001', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet');
   await expect(page.locator('.solution-steps')).toHaveCount(0);
@@ -169,11 +182,7 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
 
   // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung bestätigen.
-  await page
-    .locator('.order-slot')
-    .first()
-    .getByRole('button', { name: 'Diesen Auftrag übernehmen' })
-    .click();
+  await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
   await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
   await page.getByRole('button', { name: 'Zwischenstand speichern' }).click();
