@@ -380,9 +380,38 @@
   flex: 1;
 }
 
+.pick {
+  position: relative;
+}
+
 .pick.is-selected .order-card,
 .pick.is-selected .loco-card {
-  filter: drop-shadow(0 0 4px var(--color-brass)) drop-shadow(0 0 10px var(--color-brass));
+  filter: drop-shadow(0 0 4px var(--color-brass)) drop-shadow(0 0 12px var(--color-brass));
+  outline: 4px solid var(--color-brass);
+  outline-offset: 2px;
+  border-radius: var(--radius-l);
+}
+
+/* Gewählt-Schild: auch ohne Farbwahrnehmung erkennbar. */
+.pick.is-selected::after {
+  content: '✓ Gewählt';
+  position: absolute;
+  top: -0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-brass);
+  color: var(--color-on-brass);
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
+
+/* Sobald etwas gewählt ist, treten die übrigen Karten zurück. */
+.order-grid:has(.pick.is-selected) .pick:not(.is-selected, .is-disabled),
+.loco-grid:has(.pick.is-selected) .pick:not(.is-selected, .is-disabled) {
+  opacity: 0.6;
 }
 
 .pick:has(input:focus-visible) .order-card,
