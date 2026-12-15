@@ -2,7 +2,7 @@
 ## Vorbereitung
 Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Jede Anlage hat genau einen bekannten Zustand; ein neuer Betriebstag beginnt immer damit. Er kann geändert oder ergänzt werden, muss aber nicht.
 
-- Schwierigkeitsgrad = Zahl der Wagen, von 1 bis 80 % der Wagenpositionen auf den gewählten Standorten (Schieberegler, Zufallsknopf). Positionen je Standort: Nutzlänge ÷ längstes verfügbares Fahrzeug. Loks: Standard 3 (eigener Regler).
+- Schwierigkeitsgrad = Zahl der Wagen, von 1 bis 80 % der Wagenpositionen auf den gewählten Standorten (Schieberegler, Zufallsknopf). Positionen je Standort: Nutzlänge ÷ Positionslänge ((längstes + zweitlängstes verfügbares Fahrzeug) ÷ 2). Loks: Standard 3 (eigener Regler).
 - Standorte und verfügbare Fahrzeuge lassen sich für die Aufstellung abwählen (ausgegraut).
 - Von Hand darf jedes Fahrzeug auf jede Position, jedes Fahrzeug steht nur einmal. „Zufällig ergänzen“ füllt bis zum Schwierigkeitsgrad auf, beachtet „Loks erlaubt“/„Wagen erlaubt“ und nimmt nie etwas weg.
 - Eigenschaften werden erst beim Start verlost: Jede aufgestellte Lok erhält mit der eingestellten Wahrscheinlichkeit (Standard 25 %) eine eigene aus den eingeschalteten Gruppen Bonus (positiv) und Malus (negativ); keine Eigenschaft kommt doppelt vor. Sind beide aus, fahren die Loks ohne Eigenschaft. Regeln: docs/Lokeigenschaften.md.
@@ -15,7 +15,7 @@ Gleise nur für Loks: Dort werden nie Wagen abgestellt, weder als Auftragsziel n
 
 Benennung: Fahrzeuge werden in Texten und Karten nur mit ihrem Namen genannt; die Nummer steht in den Fahrzeugdaten.
 
-Standortkarten: Je Standort liegen so viele Karten im Stapel wie er Stellplätze hat (Nutzlänge ÷ längstes Fahrzeug des Betriebstags). Gleise mit mehr Plätzen werden dadurch häufiger gezogen. Die App zieht so, wenn eine Lokeigenschaft eine Standortkarte neu oder zusätzlich ziehen lässt (Nr. 02, 08).
+Standortkarten: Je Standort liegen so viele Karten im Stapel wie er Stellplätze hat (Nutzlänge ÷ Positionslänge des Betriebstags). Gleise mit mehr Plätzen werden dadurch häufiger gezogen. Die App zieht so, wenn eine Lokeigenschaft eine Standortkarte neu oder zusätzlich ziehen lässt (Nr. 02, 08).
 
 Frachttyp ist im Grundspiel irrelevant; nur spezielle Aufträge nutzen ihn.
 

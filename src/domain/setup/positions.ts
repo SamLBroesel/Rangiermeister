@@ -1,8 +1,8 @@
 // Aufstellpositionen (Änderung „Aufstellen“, docs/Aufstellung.md). Reine Funktionen ohne UI und
 // Speicher.
 //
-// - Je Standort gibt es feste Positionen: Nutzlänge ÷ Länge des längsten verfügbaren Fahrzeugs
-//   (abgerundet). Damit passt jedes Fahrzeug auf jede Position.
+// - Je Standort gibt es feste Positionen: Nutzlänge ÷ Positionslänge (abgerundet). Die
+//   Positionslänge ist (längstes + zweitlängstes verfügbares Fahrzeug) ÷ 2.
 // - Position 1 liegt an der Zufahrt. An Prellbockgleisen liegt das Raster am Prellbock an
 //   (wie die bisherige Aufstellung), sonst an der Zufahrt.
 // - Gespeichert wird weiter als Placement (Abstand in mm ab der Zufahrt), damit Solver, Generator
@@ -71,12 +71,19 @@ export const defaultSetupOptions: SetupOptions = {
   disabledVehicleIds: [],
 };
 
+/**
+ * Standardlänge einer Position: (längstes + zweitlängstes Fahrzeug) ÷ 2. Mit nur einem Fahrzeug
+ * gilt dessen Länge, ohne Fahrzeuge 0.
+ */
 export function maxVehicleLength(vehicles: readonly SessionVehicle[]): number {
-  return vehicles.reduce((max, vehicle) => Math.max(max, vehicle.lengthMm), 0);
+  const [longest = 0, second = longest] = vehicles
+    .map((vehicle) => vehicle.lengthMm)
+    .sort((a, b) => b - a);
+  return (longest + second) / 2;
 }
 
 /**
- * Standortkarten je Standort = reguläre Stellplätze (Nutzlänge ÷ längstes Fahrzeug, abgerundet),
+ * Standortkarten je Standort = reguläre Stellplätze (Nutzlänge ÷ Positionslänge, abgerundet),
  * wie am realen Spieltisch: Ein Gleis mit 5 Stellplätzen liegt mit 5 Karten im Stapel.
  */
 export function locationCardCounts(
@@ -95,7 +102,7 @@ function gridBase(location: LocationSlots, slotMm: number): number {
     : 0;
 }
 
-/** Rasterweite: Länge des längsten Fahrzeugs, bei Zusatzpositionen entsprechend kleiner. */
+/** Rasterweite: Positionslänge, bei Zusatzpositionen entsprechend kleiner. */
 export function slotLength(location: LocationSlots, maxLengthMm: number): number {
   if (location.slots.length === 0) return maxLengthMm;
   return Math.min(maxLengthMm, location.usableMm / location.slots.length);

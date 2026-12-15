@@ -33,17 +33,17 @@ describe('Standortkarten je Standort', () => {
   const { content } = shuntingLayout(2, 3);
   const vehicles = [vehicle('L', 'locomotive', 110), vehicle('W1', 'wagon', 100)];
 
-  it('entsprechen den Stellplätzen (Nutzlänge ÷ längstes Fahrzeug)', () => {
-    // Gleise mit 3 Geraden: 642 mm Nutzlänge ÷ 110 mm = 5 Stellplätze.
+  it('entsprechen den Stellplätzen (Nutzlänge ÷ Positionslänge)', () => {
+    // Gleise mit 3 Geraden: Positionslänge (110 + 100) ÷ 2 = 105 mm: 642 ÷ 105 = 6 Stellplätze.
     expect(locationCardCounts(content, system, vehicles)).toEqual(
       new Map([
-        ['G1', 5],
-        ['G2', 5],
+        ['G1', 6],
+        ['G2', 6],
       ]),
     );
     // Längeres Fahrzeug, weniger Stellplätze, weniger Karten.
     const long = [...vehicles, vehicle('W2', 'wagon', 200)];
-    expect(locationCardCounts(content, system, long).get('G1')).toBe(3);
+    expect(locationCardCounts(content, system, long).get('G1')).toBe(4);
   });
 
   it('stehen dem Generator zur Verfügung; abgewählte Standorte sind kein Ziehziel', () => {
@@ -60,7 +60,7 @@ describe('Standortkarten je Standort', () => {
       stateRevision: 1,
     });
     if (created.status !== 'ok') throw new Error(created.message);
-    expect(created.context.locationCards.get('G1')).toBe(5);
+    expect(created.context.locationCards.get('G1')).toBe(6);
     expect(created.context.locationIds).toEqual(['G1']);
   });
 });

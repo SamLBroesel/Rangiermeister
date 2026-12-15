@@ -429,7 +429,8 @@ export function SetupScreen(props: SetupScreenProps) {
             )}
             <p className="small muted">
               Höchstens 80 % der Wagenpositionen auf den gewählten Standorten. Positionen je
-              Standort: Nutzlänge ÷ längstes verfügbares Fahrzeug ({maxLengthMm} mm).
+              Standort: Nutzlänge ÷ Positionslänge ({maxLengthMm} mm; Mittel aus längstem und
+              zweitlängstem verfügbaren Fahrzeug).
             </p>
           </div>
 
