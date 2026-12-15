@@ -9,7 +9,7 @@ Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Je
 - Die Zahl der Auftragsangebote (1–5, Standard 3) und die angebotenen Schwierigkeiten (leicht, mittel, schwer; mindestens eine, Standard alle) werden beim Aufstellen festgelegt und gilt für den ganzen Betriebstag. Neue Angebote gibt es nur nach einem erledigten, abgebrochenen oder verworfenen Auftrag; Neuladen zieht keine neuen.
 - Aufstellung erst nach Bestätigung verbindlich. Jeder bestätigte Zustand des Betriebstags (auch das Spielende) wird zum Zustand der Anlage.
 
-Eingesperrte Lok: Am Ende eines Auftrags steht keine Lok so, dass zwischen ihr und jeder Zufahrt ihres Gleises Wagen stehen (auch nicht am Prellbock). Andere Loks dazwischen zählen nicht. Zwischendurch darf auch auf Gleisen ohne Standort geparkt werden. Zufälliges Aufstellen sperrt keine Lok ein; von Hand eingesperrte Loks nennt die Aufstellung als Hinweis.
+Eingesperrte Lok: Am Ende eines Auftrags steht keine Lok so, dass zwischen ihr und jeder Zufahrt ihres Gleises Wagen stehen (auch nicht am Prellbock). Andere Loks dazwischen zählen nicht. Eine Lok, die von einer anderen Lok eingeparkt ist, darf trotzdem gewählt werden; die andere Lok parkt dafür allein (ohne Wagen) um und steht am Ende wieder in einem Standort. Diese Umparkfahrten gehören zur Musterlösung. Zwischendurch darf auch auf Gleisen ohne Standort geparkt werden. Zufälliges Aufstellen sperrt keine Lok ein; von Hand eingesperrte Loks nennt die Aufstellung als Hinweis.
 
 Gleise nur für Loks: Dort werden nie Wagen abgestellt, weder als Auftragsziel noch zwischendurch in einer Musterlösung.
 

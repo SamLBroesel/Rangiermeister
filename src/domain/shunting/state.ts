@@ -7,7 +7,8 @@
 // Fahrt: Eine Lok verlässt ihren Abschnitt über ein Ende. Alle Fahrzeuge zwischen Lok und diesem
 // Ende schiebt sie mit (sie stehen im Weg), dahinter nimmt sie 0…n gekuppelte Wagen mit. Der
 // gesamte Verband fährt über eine Fahrstraße (durchfahrene Abschnitte müssen frei sein) und steht
-// danach vollständig im Zielabschnitt. Andere Loks werden nicht geschleppt.
+// danach vollständig im Zielabschnitt. Andere Loks werden nicht geschleppt; steht eine im Weg,
+// parkt sie allein um (helperIds, ohne Wagen).
 import type { Placement, SessionVehicle } from '../session/session';
 import { routeKey, type End, type Network, type NetworkRoute } from './network';
 
@@ -150,14 +151,22 @@ export function locoFree(
   );
 }
 
+/**
+ * helperIds: andere Loks, die nur allein umparken dürfen (Entscheidung 15.12.2026): Eine Lok, die
+ * von einer anderen Lok eingeparkt ist, bleibt einsetzbar; die andere Lok fährt dafür solo weg,
+ * ohne Wagen zu schieben oder zu ziehen.
+ */
 export function possibleMoves(
   model: ShuntingModel,
   state: ShuntingState,
   locoIds: readonly string[],
+  helperIds: readonly string[] = [],
 ): MoveOption[] {
   const result: MoveOption[] = [];
   const { network } = model;
-  for (const locoId of locoIds) {
+  const helpers = new Set(helperIds.filter((id) => !locoIds.includes(id)));
+  for (const locoId of [...locoIds, ...helpers]) {
+    const solo = helpers.has(locoId);
     const segmentIndex = state.segments.findIndex((list) => list.includes(locoId));
     const segment = network.segments[segmentIndex];
     const list = state.segments[segmentIndex];
@@ -171,8 +180,10 @@ export function possibleMoves(
       const ahead = exitEnd === 'b' ? list.slice(position + 1).reverse() : list.slice(0, position);
       const behind = exitEnd === 'b' ? list.slice(0, position).reverse() : list.slice(position + 1);
       if (ahead.some((id) => model.vehicles.get(id)?.kind !== 'wagon')) continue;
+      if (solo && ahead.length > 0) continue;
       let maxPulled = 0;
       while (
+        !solo &&
         maxPulled < behind.length &&
         model.vehicles.get(behind[maxPulled] ?? '')?.kind === 'wagon'
       ) {

@@ -13,7 +13,7 @@ import type { Placement, SessionLocomotive, SessionVehicle } from '../domain/ses
 import type { TrackSystem } from '../domain/track/catalog';
 import type { LayoutContent } from '../domain/track/layout';
 import { buildNetwork } from '../domain/shunting/network';
-import { goalSatisfied, goalSignature, type Goal } from '../domain/shunting/goal';
+import { goalSatisfied, goalSignature, trappedLocos, type Goal } from '../domain/shunting/goal';
 import {
   difficultyOf,
   type Difficulty,
@@ -449,6 +449,7 @@ export function evaluateCandidate(
     })),
     completed,
   );
+  const trappedAtStart = trappedLocos(model, state);
   for (const locoId of context.locoIds) {
     const rules = locoRules(
       context.traitOf.get(locoId) ?? null,
@@ -479,6 +480,21 @@ export function evaluateCandidate(
         rules.moveRule,
       );
     }
+    // Eingeparkt von anderen Loks (Entscheidung 15.12.2026): Ist der Auftrag ohne Umparken nicht
+    // lösbar, dürfen die übrigen Loks allein umparken. Nur dann, damit die Suche schlank bleibt.
+    const helperIds = context.locoIds.filter((id) => id !== locoId && !trappedAtStart.includes(id));
+    if (result.status === 'UNSOLVABLE' && helperIds.length > 0) {
+      result = solve(
+        model,
+        state,
+        goal,
+        [locoId],
+        context.perLoco,
+        context.now,
+        rules.moveRule,
+        helperIds,
+      );
+    }
     if (result.status === 'UNKNOWN') {
       anyUnknown = true;
       ineligible.push({ locoId, reason: 'Mit dieser Lok wurde keine Lösung gefunden.' });
@@ -502,6 +518,7 @@ export function evaluateCandidate(
       result.moves,
       goal,
       rules.moveRule,
+      locoId,
     );
     if (!checked.ok) {
       ineligible.push({ locoId, reason: 'Lösung hat die unabhängige Prüfung nicht bestanden.' });

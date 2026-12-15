@@ -370,4 +370,58 @@ describe('Replay', () => {
     // Eine Lok zwischen Lok und Zufahrt sperrt nicht ein (sie fährt selbst weg).
     expect(trappedLocos(two, { segments: [[], ['L', 'L2'], []] })).toEqual([]);
   });
+
+  it('eingeparkte Lok bleibt einsetzbar: die andere Lok parkt allein um (15.12.2026)', () => {
+    const two = createModel(model.network, [...vehicles, vehicle('L2', 'locomotive', 110)]);
+    // L steht in Gleis 1 hinter L2 (L2 zur Zufahrt hin), W1 in Gleis 2.
+    const start = stateFromPlacements(
+      two,
+      place([
+        ['L2', 'G1', 0],
+        ['L', 'G1', 110],
+        ['W1', 'G2', 0],
+      ]),
+    );
+    const goal: Goal = { conditions: [{ kind: 'contains', locationId: 'G1', wagonIds: ['W1'] }] };
+    expect(possibleMoves(two, start, ['L'])).toEqual([]);
+    expect(solve(two, start, goal, ['L']).status).toBe('UNSOLVABLE');
+    const solved = solve(two, start, goal, ['L'], undefined, undefined, undefined, ['L2']);
+    if (solved.status !== 'SOLVED') throw new Error(solved.status);
+    const helperMoves = solved.moves.filter((move) => move.locoId === 'L2');
+    expect(helperMoves.length).toBeGreaterThan(0);
+    expect(helperMoves.every((move) => move.pulled === 0)).toBe(true);
+    const checked = replay(fixture.content, system, two, start, solved.moves, goal, undefined, 'L');
+    if (!checked.ok) throw new Error(checked.reason);
+    // Hilfsloks schieben und ziehen nie; das Replay weist eine solche Fahrt zurück.
+    const states: ShuntingState[] = [
+      { segments: [[], ['L'], ['W1', 'L2']] },
+      { segments: [[], ['L'], ['L2', 'W1']] },
+    ];
+    for (const state of states) {
+      const helperOptions = possibleMoves(two, state, ['L'], ['L2']).filter(
+        (option) => option.move.locoId === 'L2',
+      );
+      expect(helperOptions.every((option) => option.wagons.length === 0)).toBe(true);
+    }
+    const withWagons = states.flatMap((state) =>
+      possibleMoves(two, state, ['L2'])
+        .filter((option) => option.wagons.length > 0)
+        .map((option) => ({ state, option })),
+    );
+    expect(withWagons.length).toBeGreaterThan(0);
+    for (const { state, option } of withWagons) {
+      expect(
+        replay(
+          fixture.content,
+          system,
+          two,
+          state,
+          [option.move],
+          { conditions: [] },
+          undefined,
+          'L',
+        ),
+      ).toMatchObject({ ok: false, reason: 'Eine andere Lok darf nur allein umparken.' });
+    }
+  });
 });

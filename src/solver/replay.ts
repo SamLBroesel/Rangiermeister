@@ -25,6 +25,8 @@ export function replay(
   moves: readonly Move[],
   goal: Goal,
   rule: MoveRule = noRule,
+  /** Gewählte Lok: Fahrten anderer Loks sind nur als Solofahrt (Umparken) erlaubt. */
+  primaryLocoId?: string,
 ): ReplayResult {
   const partner = new Map<string, PortRef>();
   for (const { a, b } of content.connections) {
@@ -108,7 +110,13 @@ export function replay(
     ) {
       pullable += 1;
     }
-    const nextTag = rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds], pullable });
+    const helper = primaryLocoId !== undefined && move.locoId !== primaryLocoId;
+    if (helper && pushedIds.length + pulledIds.length > 0) {
+      return fail('Eine andere Lok darf nur allein umparken.');
+    }
+    const nextTag = helper
+      ? tag
+      : rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds], pullable });
     if (nextTag === null) return fail('Die Fahrt verstößt gegen eine Lokeigenschaft.');
     tag = nextTag;
 

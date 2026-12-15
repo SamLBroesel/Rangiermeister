@@ -20,7 +20,12 @@ Grundsatz: keine unbewiesenen Aufträge.
 - **Fahrt:** Eine Lok verlässt ihren Abschnitt über ein Ende.
   - Alles zwischen Lok und diesem Ende schiebt sie mit, dahinter zieht sie 0…n Wagen.
   - Der Verband muss danach vollständig in den Zielabschnitt passen.
-  - Andere Loks werden weder geschoben noch geschleppt.
+  - Andere Loks werden weder geschoben noch geschleppt. Steht eine andere Lok im Weg (etwa vor der
+    gewählten Lok im selben Gleis), darf sie allein umparken: Solofahrt ohne Wagen, die
+    Fahrregeln der Lokeigenschaften gelten dafür nicht (Entscheidung 15.12.2026, `solver-2`). Der
+    Generator versucht das nur, wenn der Auftrag ohne Umparken nicht lösbar ist; das Replay prüft,
+    dass andere Loks wirklich nur allein fahren. Am Ende stehen auch umgeparkte Loks in Standorten
+    und frei.
   - Weichenstellungen sind kein Zustand, weil auf Weichen nie Fahrzeuge stehen bleiben.
 - **Ziele** (`goal.ts`): Wagenfolgen je Standort, gezählt ab der Zufahrt (vorderster = der Zufahrt
   nächster Wagen).

@@ -606,6 +606,40 @@ describe('Fahrtbeschränkte Loks', () => {
   });
 });
 
+describe('Eingeparkte Lok (15.12.2026)', () => {
+  it('bleibt geeignet; die andere Lok parkt in der Musterlösung allein um', () => {
+    const created = createContext({
+      content: shuntingLayout().content,
+      system,
+      vehicles: [...vehicles, vehicle('L2', 'locomotive', 110)],
+      locomotives: [
+        { vehicleId: 'L', traitId: '' },
+        { vehicleId: 'L2', traitId: '' },
+      ],
+      placements: [
+        { vehicleId: 'L2', locationId: 'G1', slotId: 'G1-0', offsetMm: 0 },
+        { vehicleId: 'L', locationId: 'G1', slotId: 'G1-110', offsetMm: 110 },
+        { vehicleId: 'W1', locationId: 'G2', slotId: 'G2-0', offsetMm: 0 },
+      ],
+      stateRevision: 1,
+    });
+    if (created.status !== 'ok') throw new Error(created.status);
+    const candidate = candidateFromParams(created.context, {
+      family: 'clear',
+      location: 'G2',
+      wagons: ['W1'],
+    });
+    const evaluation = evaluateCandidate(created.context, candidate, { id: 'x', seed: 1 });
+    if (evaluation.status !== 'solved') throw new Error(evaluation.status);
+    expect(evaluation.offer.eligibleLocoIds).toContain('L');
+    const moves = evaluation.offer.solutions.L?.moves ?? [];
+    expect(moves.some((move) => move.locoId === 'L2')).toBe(true);
+    expect(moves.filter((move) => move.locoId === 'L2').every((move) => move.pulled === 0)).toBe(
+      true,
+    );
+  });
+});
+
 describe('Musterlösung in Worten', () => {
   it('beschreibt jede Fahrt mit Lok, geschobenen und gezogenen Wagen', async () => {
     const { describeSolution } = await import('../src/domain/shunting/describe');
