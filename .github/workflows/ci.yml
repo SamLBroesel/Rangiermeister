@@ -1,0 +1,26 @@
+# Typprüfung, Lint, Format, Tests und Build für jeden Pull Request nach main – ein Stand ist grün, bevor er gemergt wird.
+# Der Job „check“ ist in der Branch-Regel für main als Pflichtprüfung eingetragen; erst dann wartet Auto-Merge darauf.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build

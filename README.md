@@ -53,3 +53,10 @@ eingecheckt. Ohne Key läuft die App ohne Dropbox.
 
 Jeder Push auf `main` prüft und baut die App und veröffentlicht sie auf GitHub Pages
 (`.github/workflows/deploy-pages.yml`).
+
+Änderungswünsche lassen sich als GitHub-Issue mit Label `claude` (oder `@claude` im Text) stellen.
+Claude setzt sie auf einem eigenen Branch um, legt den Pull Request an und schaltet Auto-Merge ein
+(`.github/workflows/claude.yml`). Jeder Pull Request nach `main` durchläuft die CI
+(`.github/workflows/ci.yml`: Typprüfung, Lint, Format, Tests, Build). Erst wenn sie grün ist, mergt
+GitHub automatisch, und der Merge veröffentlicht. Dafür nötig: „Allow auto-merge“ in den
+Repository-Einstellungen und eine Branch-Regel für `main`, die die Prüfung `check` verlangt.
