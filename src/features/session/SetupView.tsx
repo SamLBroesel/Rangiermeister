@@ -1,7 +1,6 @@
 // Darstellung einer Aufstellung: Loks mit zugeloster Eigenschaft und der Gleisplan mit allen
 // Positionen (wie beim Aufstellen), darunter aufklappbar als Liste.
 import {
-  traitText,
   type Placement,
   type SessionLocomotive,
   type SessionTrait,
@@ -10,7 +9,7 @@ import {
 import type { TrackSystem } from '../../domain/track/catalog';
 import type { LayoutContent } from '../../domain/track/layout';
 import { Badge } from '../../ui/components';
-import { VehicleImage } from '../../ui/VehicleImage';
+import { LocoCard } from '../orders/OrderCard';
 import { PlacementPlan } from './setup/PlacementPlan';
 
 export function TraitBadge({ trait }: { trait: SessionTrait }) {
@@ -22,23 +21,36 @@ export function TraitBadge({ trait }: { trait: SessionTrait }) {
   );
 }
 
-export function LocomotiveWithTrait({
-  locomotive,
-  trait,
+export function LocoSection({
+  vehicles,
+  traits,
+  locomotives,
 }: {
-  locomotive: SessionVehicle;
-  trait: SessionTrait | undefined;
+  vehicles: readonly SessionVehicle[];
+  traits: readonly SessionTrait[];
+  locomotives: readonly SessionLocomotive[];
 }) {
+  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   return (
-    <div className="loco-trait">
-      <VehicleImage image={locomotive.image} alt={locomotive.name} className="loco-trait__image" />
-      <span className="loco-trait__body">
-        <span className="loco-trait__name">{locomotive.name}</span>
-        {trait && <TraitBadge trait={trait} />}
-        {trait && <span className="small">{traitText(trait)}</span>}
-        <span className="loco-trait__meta small muted">{locomotive.lengthMm} mm</span>
-      </span>
-    </div>
+    <section aria-labelledby="setup-locos">
+      <h2 id="setup-locos" className="section-title">
+        Loks und Eigenschaften
+      </h2>
+      <div className="loco-grid">
+        {locomotives.map((entry) => {
+          const locomotive = byId.get(entry.vehicleId);
+          return locomotive ? (
+            <div key={entry.vehicleId} className="loco-slot">
+              <LocoCard
+                vehicle={locomotive}
+                trait={traits.find((trait) => trait.id === entry.traitId)}
+                name={locomotive.name}
+              />
+            </div>
+          ) : null;
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -61,26 +73,9 @@ export function SetupView({
   locomotives,
   compactedLocationIds = [],
 }: SetupViewProps) {
-  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   return (
     <div className="stack">
-      <section aria-labelledby="setup-locos">
-        <h2 id="setup-locos" className="section-title">
-          Loks und Eigenschaften
-        </h2>
-        <div className="loco-row">
-          {locomotives.map((entry) => {
-            const locomotive = byId.get(entry.vehicleId);
-            return locomotive ? (
-              <LocomotiveWithTrait
-                key={entry.vehicleId}
-                locomotive={locomotive}
-                trait={traits.find((trait) => trait.id === entry.traitId)}
-              />
-            ) : null;
-          })}
-        </div>
-      </section>
+      <LocoSection vehicles={vehicles} traits={traits} locomotives={locomotives} />
       <section aria-labelledby="setup-tracks">
         <h2 id="setup-tracks" className="section-title">
           Aufstellung

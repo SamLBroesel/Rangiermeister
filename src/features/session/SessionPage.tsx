@@ -21,7 +21,7 @@ import { EventsPanel, useEventProposal } from './EventsPanel';
 import { StateEditor } from './StateEditor';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
-import { SetupView } from './SetupView';
+import { LocoSection, SetupView } from './SetupView';
 import { TraitRulesPanel } from './TraitRulesPanel';
 
 function formatTime(iso: string | null): string {
@@ -72,7 +72,6 @@ function OpenSession({ session }: { session: Session }) {
     () => orderRepository.listOrders(session.id),
     `orders-${session.id}-${session.revision}`,
   );
-  const [correcting, setCorrecting] = useState(false);
   const now = useNow();
   const orderList = orders.status === 'ready' ? orders.value : [];
   const openOrder = orderList.find((order) => order.status === 'selected');
@@ -159,9 +158,6 @@ function OpenSession({ session }: { session: Session }) {
               <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
                 Betriebstag beenden
               </Button>
-              <Button disabled={busy || correcting} onClick={() => setCorrecting(true)}>
-                {free ? 'Zustand erfassen' : 'Zustand korrigieren'}
-              </Button>
               {openOrder ? (
                 <Button
                   variant="primary"
@@ -190,14 +186,7 @@ function OpenSession({ session }: { session: Session }) {
           nächsten. Erst nach deiner Bestätigung gilt dieser Zustand als verbindlich. Die
           Aufstellung bleibt auch nach einem Neuladen erhalten.
         </Notice>
-      ) : (
-        <Notice>
-          Bestätigter Anlagenzustand (Revision {session.stateRevision}).{' '}
-          {free
-            ? 'Freier Betrieb: Rangiere ohne Pflichtaufträge und erfasse den Zustand bei Bedarf.'
-            : 'Aus diesem Zustand erzeugt die App Auftragsangebote mit nachgewiesener Lösung.'}
-        </Notice>
-      )}
+      ) : null}
       {!draft && end.reached && (
         <Notice tone="success" title="Spielende erreicht">
           {end.progress}.{' '}
@@ -209,41 +198,51 @@ function OpenSession({ session }: { session: Session }) {
 
       {!draft && <EventsPanel session={session} orders={orderList} />}
 
-      {correcting && system && (
-        <StateEditor
-          session={session}
-          system={system}
-          initial={session.placements}
-          title={
-            openOrder ? 'Zwischenstand erfassen' : free ? 'Zustand erfassen' : 'Zustand korrigieren'
-          }
-          intro={
-            openOrder
-              ? 'Ein Auftrag ist offen: Der erfasste Zustand gilt als Zwischenstand, die Musterlösung wird neu berechnet.'
-              : 'Erfasse, wie die Fahrzeuge real stehen. Bisherige Angebote und Lösungen werden damit ungültig.'
-          }
-          confirmLabel="Zustand speichern"
-          busy={busy}
-          onCancel={() => setCorrecting(false)}
-          onConfirm={(placements) =>
-            void run(async () => {
-              await gameRepository.recordState(session.id, session.revision, placements, system);
-              setCorrecting(false);
-            }, 'Zustand gespeichert.')
-          }
-        />
-      )}
-
       {system ? (
-        <SetupView
-          content={session.layout}
-          system={system}
-          vehicles={session.vehicles}
-          traits={session.traits}
-          placements={session.placements}
-          locomotives={session.setup.locomotives}
-          compactedLocationIds={draft ? session.setup.compactedLocationIds : []}
-        />
+        draft ? (
+          <SetupView
+            content={session.layout}
+            system={system}
+            vehicles={session.vehicles}
+            traits={session.traits}
+            placements={session.placements}
+            locomotives={session.setup.locomotives}
+            compactedLocationIds={session.setup.compactedLocationIds}
+          />
+        ) : (
+          <div className="stack">
+            <LocoSection
+              vehicles={session.vehicles}
+              traits={session.traits}
+              locomotives={session.setup.locomotives}
+            />
+            <StateEditor
+              key={session.revision}
+              inline
+              session={session}
+              system={system}
+              initial={session.placements}
+              title={openOrder ? 'Zwischenstand' : free ? 'Zustand' : 'Aufstellung'}
+              intro={
+                openOrder
+                  ? 'Ein Auftrag ist offen: Ein geänderter Zustand gilt als Zwischenstand, die Musterlösung wird neu berechnet.'
+                  : 'Passt die Aufstellung nicht zur realen Anlage, setze die Fahrzeuge um. Bisherige Angebote und Lösungen werden dann ungültig.'
+              }
+              confirmLabel="Zustand speichern"
+              busy={busy}
+              onConfirm={(placements) =>
+                void run(async () => {
+                  await gameRepository.recordState(
+                    session.id,
+                    session.revision,
+                    placements,
+                    system,
+                  );
+                }, 'Zustand gespeichert.')
+              }
+            />
+          </div>
+        )
       ) : (
         <Notice tone="warning">Gleissystem „{session.trackSystemId}“ ist nicht verfügbar.</Notice>
       )}
