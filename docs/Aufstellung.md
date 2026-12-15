@@ -33,7 +33,9 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
    3. **Aufstellplan:** grafischer Plan mit allen Positionen (graue Rechtecke). Grünes Plus =
       Fahrzeug von Hand wählen (Dialog, nur noch nicht aufgestellte, nicht ausgegraute Fahrzeuge);
       belegte Position zeigt das Fahrzeugbild, rotes Kreuz rechts oben entfernt es. Darüber „Alle
-      Positionen leeren“ und „Zufällig ergänzen“. Fahrzeuge lassen sich per Ziehen und Ablegen auf
+      Positionen leeren“ und „Zufällig ergänzen“. Zufälliges Ergänzen sperrt keine Lok ein: Loks
+      kommen im gewählten Standort auf den freien Platz nächst der Zufahrt, Wagen nie zwischen eine
+      Lok und die Zufahrt (Stumpfgleis). Von Hand eingesperrte Loks werden als Hinweis genannt. Fahrzeuge lassen sich per Ziehen und Ablegen auf
       eine andere Position setzen (belegtes Ziel = Tausch); alternativ antippen bzw. mit Enter
       wählen, dann das Ziel. Dieselben Positionen gibt es aufklappbar als Liste.
    Derselbe Plan zeigt jede Aufstellung (seit 14.12.2026): Übersicht auf der Betriebstagsseite (nur

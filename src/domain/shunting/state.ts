@@ -121,6 +121,33 @@ export interface MoveOption {
 }
 
 /** Alle in diesem Zustand möglichen Fahrten der angegebenen Loks, in fester Reihenfolge. */
+/**
+ * Ist die Lok frei (Regel des Anwenders, 15.12.2026)? Sie muss zu mindestens einer Zufahrt ihres
+ * Abschnitts (Ende ohne Prellbock, mit Fahrweg) frei sein: Dazwischen stehen nur andere Loks (die
+ * fahren selbst weg) oder Wagen, die sie gerade bewegt (moved). Auch am Prellbock ist sie
+ * eingesperrt, wenn Wagen zwischen ihr und der Zufahrt stehen. Während einer Fahrt ist das immer
+ * erfüllt (sie fährt über eine Zufahrt ein); entscheidend ist der Endzustand eines Auftrags.
+ */
+export function locoFree(
+  model: ShuntingModel,
+  segments: readonly (readonly string[])[],
+  locoId: string,
+  moved: ReadonlySet<string>,
+): boolean {
+  const index = segments.findIndex((list) => list.includes(locoId));
+  const segment = model.network.segments[index];
+  const list = segments[index];
+  if (!segment || !list) return false;
+  const position = list.indexOf(locoId);
+  const passable = (id: string) => moved.has(id) || model.vehicles.get(id)?.kind !== 'wagon';
+  return (['a', 'b'] as const).some(
+    (end) =>
+      !segment.deadEnd[end] &&
+      (model.network.routes.get(routeKey(segment.id, end)) ?? []).length > 0 &&
+      (end === 'a' ? list.slice(0, position) : list.slice(position + 1)).every(passable),
+  );
+}
+
 export function possibleMoves(
   model: ShuntingModel,
   state: ShuntingState,

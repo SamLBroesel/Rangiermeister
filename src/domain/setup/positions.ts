@@ -294,6 +294,36 @@ export interface FillResult {
  * stehen. Nur ausgewählte Standorte und Fahrzeuge; Loks nur auf Standorte mit „Loks erlaubt“,
  * Wagen nur auf Standorte mit „Wagen erlaubt“.
  */
+/**
+ * Loks, die in diesem Standort eingesperrt wären (Regel vom 15.12.2026): Wagen stehen zwischen ihr
+ * und der Zufahrt, und zum anderen Ende kommt sie auch nicht weg (Prellbock bzw. offenes Ende oder
+ * Wagen dazwischen). Loks dazwischen zählen nicht, sie fahren selbst weg.
+ */
+export function trappedLocosIn(
+  location: LocationSlots,
+  kindOf: (vehicleId: string) => SessionVehicle['kind'] | undefined,
+): string[] {
+  const isWagon = (id: string | null) => !!id && kindOf(id) === 'wagon';
+  return location.slots.flatMap((id, index) => {
+    if (!id || kindOf(id) !== 'locomotive') return [];
+    const towardAccess = location.slots.slice(0, index).some(isWagon);
+    const towardFar =
+      location.farEnd !== 'continues' || location.slots.slice(index + 1).some(isWagon);
+    return towardAccess && towardFar ? [id] : [];
+  });
+}
+
+/** Hinweise auf eingesperrte Loks in einem Raster (für die Aufstellung von Hand). */
+export function trappedLocoHints(grid: SetupGrid, vehicles: readonly SessionVehicle[]): string[] {
+  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+  return grid.flatMap((location) =>
+    trappedLocosIn(location, (id) => byId.get(id)?.kind).map(
+      (id) =>
+        `${byId.get(id)?.name ?? id} ist auf „${location.name}“ eingesperrt: Zwischen ihr und der Zufahrt stehen Wagen.`,
+    ),
+  );
+}
+
 export function fillGrid(
   rng: Rng,
   grid: SetupGrid,
@@ -332,8 +362,24 @@ export function fillGrid(
             ),
       );
       const vehicle = candidates[n];
-      if (!vehicle || free.length === 0) break;
-      const [spot] = sample(rng, free, 1);
+      // Keine Lok einsperren: Plätze auslassen, auf denen das Fahrzeug eine Lok einsperren würde.
+      const kindOf = (id: string) => (id === vehicle?.id ? vehicle.kind : byId.get(id)?.kind);
+      const harmless = free.filter(({ location, index }) => {
+        const before = trappedLocosIn(location, kindOf).length;
+        const trial = {
+          ...location,
+          slots: location.slots.map((id, i) => (i === index ? (vehicle?.id ?? null) : id)),
+        };
+        return trappedLocosIn(trial, kindOf).length <= before;
+      });
+      if (!vehicle || harmless.length === 0) break;
+      const [sampled] = sample(rng, harmless, 1);
+      // Loks im gewählten Standort möglichst nah an die Zufahrt: dahinter bleibt Platz für Wagen,
+      // ohne die Lok einzusperren.
+      const spot =
+        kind === 'locomotive' && sampled
+          ? harmless.find((entry) => entry.location === sampled.location)
+          : sampled;
       if (!spot) break;
       spot.location.slots[spot.index] = vehicle.id;
       placed.add(vehicle.id);

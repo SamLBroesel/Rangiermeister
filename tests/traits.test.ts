@@ -202,13 +202,15 @@ describe('Regelwerk', () => {
 
 describe('Generator mit Eigenschaften', () => {
   const two: SessionVehicle[] = [...vehicles, vehicle('L2', 'locomotive', 110)];
-  // Beide Loks stehen hinter ihren Wagen (zufahrtfern) und blockieren einander nicht.
+  // Beide Loks stehen an der Zufahrt vor ihren Wagen, also richtig herum für Stumpfgleise (sonst
+  // könnten sie Wagen nur lokvoran einziehen und endeten eingesperrt). L2 hat zwei Wagen, damit es
+  // Mehrwagenaufträge für sie gibt.
   const withSecond: Placement[] = [
-    { vehicleId: 'W1', locationId: 'G1', slotId: 'G1-0', offsetMm: 0 },
-    { vehicleId: 'W2', locationId: 'G1', slotId: 'G1-110', offsetMm: 110 },
-    { vehicleId: 'L', locationId: 'G1', slotId: 'G1-loco', offsetMm: 220 },
-    { vehicleId: 'W3', locationId: 'G2', slotId: 'G2-0', offsetMm: 0 },
-    { vehicleId: 'L2', locationId: 'G2', slotId: 'G2-loco', offsetMm: 110 },
+    { vehicleId: 'L', locationId: 'G1', slotId: '', offsetMm: 0 },
+    { vehicleId: 'W1', locationId: 'G1', slotId: '', offsetMm: 110 },
+    { vehicleId: 'L2', locationId: 'G2', slotId: '', offsetMm: 0 },
+    { vehicleId: 'W2', locationId: 'G2', slotId: '', offsetMm: 110 },
+    { vehicleId: 'W3', locationId: 'G2', slotId: '', offsetMm: 210 },
   ];
   const input = (locomotives: SessionLocomotive[], extra: Partial<OrderContextInput> = {}) => ({
     content: shuntingLayout(2, 3).content,

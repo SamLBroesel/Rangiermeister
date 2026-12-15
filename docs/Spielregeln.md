@@ -8,6 +8,8 @@ Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Je
 - Eigenschaften werden erst beim Start verlost: jede aufgestellte Lok eine eigene aus den eingeschalteten Gruppen Bonus (positiv) und Malus (negativ). Sind beide aus, fahren die Loks ohne Eigenschaft.
 - Aufstellung erst nach Bestätigung verbindlich. Jeder bestätigte Zustand des Betriebstags (auch das Spielende) wird zum Zustand der Anlage.
 
+Eingesperrte Lok: Am Ende eines Auftrags steht keine Lok so, dass zwischen ihr und jeder Zufahrt ihres Gleises Wagen stehen (auch nicht am Prellbock). Andere Loks dazwischen zählen nicht. Zwischendurch darf auch auf Gleisen ohne Standort geparkt werden. Zufälliges Aufstellen sperrt keine Lok ein; von Hand eingesperrte Loks nennt die Aufstellung als Hinweis.
+
 Gleise nur für Loks: Dort werden nie Wagen abgestellt, weder als Auftragsziel noch zwischendurch in einer Musterlösung.
 
 Benennung: Fahrzeuge werden in Texten und Karten nur mit ihrem Namen genannt; die Nummer steht in den Fahrzeugdaten.

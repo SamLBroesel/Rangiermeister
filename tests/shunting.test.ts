@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildNetwork, type Network } from '../src/domain/shunting/network';
-import { goalSatisfied, type Goal } from '../src/domain/shunting/goal';
+import { goalSatisfied, trappedLocos, type Goal } from '../src/domain/shunting/goal';
 import {
   createModel,
   locationSequence,
@@ -307,11 +307,18 @@ describe('Replay', () => {
   });
 
   it('weist eine Fahrt in einen zu kurzen Abschnitt zurück', () => {
-    // Lok mit einem Wagen im Ausziehgleis fährt nach Gleis 2, in dem bereits W3 steht.
-    const parked: ShuntingState = { segments: [['L', 'W1'], [], ['W3']] };
-    const move = possibleMoves(model, parked, ['L']).find(
-      (entry) => entry.move.pulled === 1 && entry.move.toSegment === model.network.segments[2]!.id,
-    )!.move;
+    // Lok schiebt einen Wagen aus dem Ausziehgleis nach Gleis 2, in dem bereits W3 steht.
+    const target = model.network.segments[2]!.id;
+    const pushing = (state: ShuntingState) =>
+      possibleMoves(model, state, ['L']).find(
+        (entry) =>
+          entry.move.toSegment === target && entry.wagons.length === 1 && entry.move.pulled === 0,
+      );
+    const parked = [
+      { segments: [['L', 'W1'], [], ['W3']] },
+      { segments: [['W1', 'L'], [], ['W3']] },
+    ].find((state) => pushing(state)) as ShuntingState;
+    const move = pushing(parked)!.move;
     expect(replay(fixture.content, system, model, parked, [move], { conditions: [] }).ok).toBe(
       true,
     );
@@ -322,5 +329,45 @@ describe('Replay', () => {
     ]);
     const result = replay(fixture.content, system, longWagon, parked, [move], { conditions: [] });
     expect(result).toEqual({ ok: false, step: 1, reason: 'Zielabschnitt zu kurz.' });
+  });
+
+  it('Lok endet nie eingesperrt: lokvoran ins Stumpfgleis ziehen gilt nicht, schieben schon', () => {
+    // Lok mit W1 im Ausziehgleis, Gleis 2 leer. Zieht sie W1 lokvoran nach Gleis 2, steht sie am
+    // Prellbock und W1 zwischen ihr und der Zufahrt: eingesperrt.
+    const g2 = model.network.segments[2]!.id;
+    const states: ShuntingState[] = [
+      { segments: [['L', 'W1'], [], []] },
+      { segments: [['W1', 'L'], [], []] },
+    ];
+    const trapping = states
+      .flatMap((state) => possibleMoves(model, state, ['L']).map((option) => ({ state, option })))
+      .find(({ option }) => option.move.toSegment === g2 && option.move.pulled === 1);
+    expect(trapping).toBeDefined();
+    expect(trappedLocos(model, trapping!.option.next)).toEqual(['L']);
+    const goal: Goal = { conditions: [{ kind: 'contains', locationId: 'G2', wagonIds: ['W1'] }] };
+    expect(
+      replay(fixture.content, system, model, trapping!.state, [trapping!.option.move], goal),
+    ).toMatchObject({ ok: false, reason: expect.stringMatching(/eingesperrt/) });
+
+    // Ohne Umfahrgleis kommt die Lok nie auf die andere Seite ihres Wagens: keine Lösung.
+    expect(solve(model, trapping!.state, goal, ['L']).status).toBe('UNSOLVABLE');
+    // Steht sie richtig herum (W1 zur Weiche hin), schiebt sie W1 hinein und endet frei.
+    const pushing = states.find((state) => state !== trapping!.state)!;
+    const solved = solve(model, pushing, goal, ['L']);
+    if (solved.status !== 'SOLVED') throw new Error(solved.status);
+    const result = replay(fixture.content, system, model, pushing, solved.moves, goal);
+    if (!result.ok) throw new Error(result.reason);
+    expect(trappedLocos(model, result.final)).toEqual([]);
+  });
+
+  it('sperrt auch keine stehende Lok ein; andere Loks sperren nicht ein', () => {
+    const two = createModel(model.network, [...vehicles, vehicle('L2', 'locomotive', 110)]);
+    const goal: Goal = { conditions: [{ kind: 'contains', locationId: 'G1', wagonIds: ['W1'] }] };
+    // L2 allein in Gleis 1 (Stumpfgleis): Jeder Wagen dort stünde zwischen L2 und der Zufahrt.
+    const start: ShuntingState = { segments: [['L', 'W1'], ['L2'], []] };
+    expect(trappedLocos(two, start)).toEqual([]);
+    expect(solve(two, start, goal, ['L']).status).toBe('UNSOLVABLE');
+    // Eine Lok zwischen Lok und Zufahrt sperrt nicht ein (sie fährt selbst weg).
+    expect(trappedLocos(two, { segments: [[], ['L', 'L2'], []] })).toEqual([]);
   });
 });

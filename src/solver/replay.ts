@@ -10,7 +10,7 @@
 import type { TrackSystem } from '../domain/track/catalog';
 import { portKey, type LayoutContent, type PortRef } from '../domain/track/layout';
 import { catalogItemOf } from '../domain/track/placement';
-import { goalSatisfied, type Goal } from '../domain/shunting/goal';
+import { goalSatisfied, newlyTrappedLoco, type Goal } from '../domain/shunting/goal';
 import { noRule, type MoveRule } from '../domain/shunting/rules';
 import type { Move, ShuntingModel, ShuntingState } from '../domain/shunting/state';
 
@@ -192,6 +192,17 @@ export function replay(
   }
 
   const final = { segments: lists };
+  // Keine Lok darf am Ende eingesperrt sein (fremde Wagen zwischen ihr und jeder Zufahrt).
+  const trapped = newlyTrappedLoco(model, start, final, [
+    ...new Set(moves.map((move) => move.locoId)),
+  ]);
+  if (trapped) {
+    return {
+      ok: false,
+      step: moves.length,
+      reason: `Lok ${trapped} wäre am Ende eingesperrt: Wagen stehen zwischen ihr und der Zufahrt.`,
+    };
+  }
   if (!goalSatisfied(model, final, goal)) {
     return {
       ok: false,

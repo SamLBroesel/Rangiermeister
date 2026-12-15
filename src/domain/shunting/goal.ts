@@ -1,7 +1,13 @@
 // Zielprädikate eines Auftrags (docs/Phase3-Rangiermodell.md). Folgen zählen ab der Zufahrt und
 // betrachten nur Wagen; Loks dürfen überall in Standorten stehen. Zusätzlich gilt immer: Am Ende
 // steht jedes Fahrzeug in einem Standort (sonst ist der Zustand in der App nicht abbildbar).
-import { locationSequence, wagonSequence, type ShuntingModel, type ShuntingState } from './state';
+import {
+  locoFree,
+  locationSequence,
+  wagonSequence,
+  type ShuntingModel,
+  type ShuntingState,
+} from './state';
 
 export type GoalCondition =
   /** Die ersten Wagen ab der Zufahrt sind genau diese, in dieser Reihenfolge. */
@@ -85,4 +91,31 @@ export function goalSignature(goal: Goal): string {
     )
     .sort()
     .join(';');
+}
+
+/** Loks, zwischen denen und jeder Zufahrt ihres Abschnitts Wagen stehen. */
+export function trappedLocos(model: ShuntingModel, state: ShuntingState): string[] {
+  return [...model.vehicles.values()]
+    .filter((vehicle) => vehicle.kind === 'locomotive')
+    .map((vehicle) => vehicle.id)
+    .filter(
+      (id) =>
+        state.segments.some((list) => list.includes(id)) &&
+        !locoFree(model, state.segments, id, new Set()),
+    );
+}
+
+/**
+ * Am Ende eines Auftrags ist keine Lok eingesperrt. Ausgenommen sind nur Loks, die nicht gefahren
+ * sind und schon zu Beginn eingesperrt waren (die Aufgabe hat sie nicht eingesperrt).
+ * Ergebnis: die erste neu eingesperrte Lok oder null.
+ */
+export function newlyTrappedLoco(
+  model: ShuntingModel,
+  start: ShuntingState,
+  final: ShuntingState,
+  movingLocoIds: readonly string[],
+): string | null {
+  const before = new Set(trappedLocos(model, start).filter((id) => !movingLocoIds.includes(id)));
+  return trappedLocos(model, final).find((id) => !before.has(id)) ?? null;
 }

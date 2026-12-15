@@ -25,6 +25,7 @@ import {
   placementsFromGrid,
   setSlot,
   targetRange,
+  trappedLocoHints,
   traitPool,
   type SetupGrid,
   type SetupOptions,
@@ -162,7 +163,10 @@ export function SetupScreen(props: SetupScreenProps) {
   const placedLocos = locomotives.filter((vehicle) => placed.has(vehicle.id));
   const placedWagons = wagons.filter((vehicle) => placed.has(vehicle.id));
   const placements = placementsFromGrid(grid, vehicles, maxLengthMm);
-  const hints = placementHints(layout, vehicles, placements);
+  const hints = [
+    ...placementHints(layout, vehicles, placements),
+    ...trappedLocoHints(grid, vehicles),
+  ];
   const setOption = (patch: Partial<SetupOptions>) => setOptions({ ...options, ...patch });
   const pool = traitPool(traits, options);
   // Verfügbar, aber ohne gemessene Länge: kann nicht aufgestellt werden.

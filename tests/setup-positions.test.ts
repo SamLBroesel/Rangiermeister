@@ -13,6 +13,8 @@ import {
   placementsFromGrid,
   setSlot,
   targetRange,
+  trappedLocoHints,
+  trappedLocosIn,
   type SetupOptions,
 } from '../src/domain/setup/positions';
 import { locationPath, slotCenters } from '../src/domain/setup/planGeometry';
@@ -134,6 +136,26 @@ describe('Aufstellpositionen', () => {
       ),
     ).toBe(next);
     expect(placedIds(moved)).toEqual(placedIds(next));
+  });
+
+  it('zufälliges Ergänzen sperrt nie eine Lok ein (Wagen zwischen Lok und Zufahrt)', () => {
+    const { grid } = gridFromPlacements(content, system, [], maxLen);
+    const kindOf = (id: string) => all.find((entry) => entry.id === id)?.kind;
+    for (let seed = 1; seed <= 60; seed++) {
+      const result = fillGrid(createRng(seed), grid, all, options(), { locomotives: 2, wagons: 4 });
+      expect(result.missingLocomotives + result.missingWagons).toBe(0);
+      for (const location of result.grid) expect(trappedLocosIn(location, kindOf)).toEqual([]);
+    }
+    // Von Hand eingesperrt: Hinweis statt stiller Annahme.
+    const stub = grid.find(
+      (location) => location.farEnd !== 'continues' && location.slots.length >= 2,
+    );
+    if (!stub) throw new Error('Testanlage');
+    let manual = setSlot(grid, stub.locationId, 0, 'w-0');
+    manual = setSlot(manual, stub.locationId, 1, 'lok-1');
+    expect(trappedLocoHints(manual, all)).toEqual([
+      `${all.find((entry) => entry.id === 'lok-1')!.name} ist auf „${stub.name}“ eingesperrt: Zwischen ihr und der Zufahrt stehen Wagen.`,
+    ]);
   });
 
   it('Schwierigkeitsgrad: 1 bis 80 % der Wagenpositionen der gewählten Standorte', () => {

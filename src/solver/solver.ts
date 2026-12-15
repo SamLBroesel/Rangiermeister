@@ -5,7 +5,7 @@
 // 2. Danach gerichtete Bestensuche (Fahrten + 2 × Schätzwert), Lösung ohne Kürzeste-Aussage.
 // Erschöpft eine der Suchen alle erreichbaren Zustände, ist das Ziel im Modell UNSOLVABLE.
 // Endet das Budget vorher: UNKNOWN. UNKNOWN wird nie als lösbar angeboten.
-import { goalDistance, goalSatisfied, type Goal } from '../domain/shunting/goal';
+import { goalDistance, goalSatisfied, trappedLocos, type Goal } from '../domain/shunting/goal';
 import { noRule, type MoveRule } from '../domain/shunting/rules';
 import {
   possibleMoves,
@@ -144,6 +144,13 @@ export function solve(
     return { status: 'SOLVED', moves: [], optimal: true, stats: { expanded: 0, phase: 'breadth' } };
   }
 
+  // Erreicht erst, wenn zusätzlich keine Lok eingesperrt ist (außer unbeteiligten Loks, die es schon
+  // zu Beginn waren; vgl. newlyTrappedLoco, hier für alle Loks der Suche).
+  const trappedBefore = new Set(trappedLocos(model, start).filter((id) => !locoIds.includes(id)));
+  const reached = (state: ShuntingState) =>
+    goalSatisfied(model, state, goal) &&
+    trappedLocos(model, state).every((id) => trappedBefore.has(id));
+
   // Phase 1: Breitensuche. Der Suchzustand umfasst die Marke der Fahrregeln.
   const keyOf = (state: ShuntingState, tag: string) => `${stateKey(state)}#${tag}`;
   const startKey = keyOf(start, rule.initial);
@@ -170,7 +177,7 @@ export function solve(
       const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;
       visits.set(nextKey, { parent: key, move });
-      if (goalSatisfied(model, next, goal)) {
+      if (reached(next)) {
         return {
           status: 'SOLVED',
           moves: reconstruct(visits, nextKey),
@@ -225,7 +232,7 @@ export function solve(
       if (visits.has(nextKey)) continue;
       visits.set(nextKey, { parent: key, move });
       depth.set(nextKey, g);
-      if (goalSatisfied(model, next, goal)) {
+      if (reached(next)) {
         return {
           status: 'SOLVED',
           moves: reconstruct(visits, nextKey),

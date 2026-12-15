@@ -27,6 +27,19 @@ Grundsatz: keine unbewiesenen Aufträge.
   - Arten: vorne (`front`), hinten (`back`), genau (`exact`, leer = freiräumen), enthält
     (`contains`).
   - Immer gilt zusätzlich: Am Ende stehen alle Fahrzeuge in Standorten.
+  - Zwischenparken: Jeder weichenfreie Abschnitt ist ein Abstellplatz, auch ohne Standort (z. B.
+    beim Timesaver die Abschnitte zwischen den Weichen zum Umfahren eines Wagens). Nur am Ende
+    müssen alle Fahrzeuge in Standorten stehen.
+  - Keine eingesperrte Lok (Regel des Anwenders, 15.12.2026): Eine Lok ist eingesperrt, wenn
+    zwischen ihr und jeder Zufahrt ihres Abschnitts (Ende ohne Prellbock) Wagen stehen, die sie
+    gerade nicht bewegt; Loks dazwischen zählen nicht. Auch am Prellbock ist sie dann eingesperrt.
+    Während einer Fahrt kann das nicht passieren (sie fährt über eine Zufahrt ein, davor stehen
+    nur ihre eigenen Wagen). Geprüft wird deshalb der Endzustand jedes Auftrags, für alle Loks:
+    Weder die fahrende Lok noch eine stehende Lok darf dann eingesperrt sein; ausgenommen sind nur
+    unbeteiligte Loks, die es schon zu Beginn waren. Solver (`trappedLocos`) und Replay
+    (`newlyTrappedLoco`) prüfen das unabhängig. Folge: Ohne Umfahrung kann eine Lok, die auf der
+    Weichenseite ihrer Wagen steht, Wagen nicht in ein Stumpfgleis bringen, da sie lokvoran
+    einziehen müsste.
   - Nicht genannte Wagen dürfen bewegt werden und beliebig in Standorten stehen (Spielregeln
     „Betrieb“).
 

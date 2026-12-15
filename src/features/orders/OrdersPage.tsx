@@ -569,6 +569,8 @@ function Offers({
           <li>
             Fahrzeuge stehen nur auf Gleisen ohne Weichen. Ein Verband muss nach jeder Fahrt
             vollständig in ein Gleis passen (Länge über Puffer, abzüglich Freihaltebereich).
+            Zwischendurch darf auch auf weichenfreien Gleisen ohne Standort geparkt werden, etwa um
+            mit der Lok einen Wagen zu umfahren.
           </li>
           <li>
             Kuppeln und Entkuppeln ist überall möglich, alle Kupplungen gelten als kompatibel.
@@ -578,8 +580,10 @@ function Offers({
             nicht geschleppt.
           </li>
           <li>
-            Am Ende eines Auftrags stehen alle Fahrzeuge in Standorten. Nicht genannte Wagen dürfen
-            bewegt werden und beliebig in Standorten stehen.
+            Am Ende eines Auftrags stehen alle Fahrzeuge in Standorten, und keine Lok ist
+            eingesperrt: Zwischen ihr und mindestens einer Zufahrt ihres Gleises stehen keine Wagen
+            (Loks zählen nicht, sie fahren selbst weg). Nicht genannte Wagen dürfen bewegt werden
+            und beliebig in Standorten stehen.
           </li>
           <li>
             „Fahrten“ zählen Bewegungen einer Lok von Gleis zu Gleis. Die Schwierigkeit (bis 4

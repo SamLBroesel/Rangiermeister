@@ -318,24 +318,14 @@ describe('DKW 24624 – Anlage, Netz und Solver', () => {
     ['A', 'B'],
     ['C', 'D'],
   ] as const) {
-    it(`Solver: Gleis ${from} → ${to} (gleiche Seite) nur mit Umsetzen über die Gegenseite`, () => {
+    it(`Solver: Gleis ${from} → ${to} (gleiche Seite) ohne Umfahrung nicht ohne Einsperren lösbar`, () => {
+      // Früher: über die Gegenseite schieben, dann lokvoran nach ${to} ziehen. Dann stünde die Lok
+      // am Prellbock hinter dem Wagen (eingesperrt, Regel vom 15.12.2026). Eine Umfahrung fehlt.
       const start = stateFromPlacements(model, placementsIn(`L${from}`));
       const goal: Goal = {
         conditions: [{ kind: 'contains', locationId: `L${to}`, wagonIds: ['W1'] }],
       };
-      const result = solve(model, start, goal, ['L']);
-      expect(result.status).toBe('SOLVED');
-      if (result.status !== 'SOLVED') return;
-      expect(result.optimal).toBe(true);
-      expect(result.moves).toHaveLength(2);
-      for (const move of result.moves) {
-        for (const step of move.steps.filter((entry) => entry.pieceId === dkwId)) {
-          expect(allRoutes.map(([a, b]) => pairKey(a, b))).toContain(
-            pairKey(step.fromPort, step.toPort),
-          );
-        }
-      }
-      expect(replay(content, system, model, start, result.moves, goal).ok).toBe(true);
+      expect(solve(model, start, goal, ['L']).status).toBe('UNSOLVABLE');
     });
   }
 
