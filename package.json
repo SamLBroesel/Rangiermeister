@@ -1,7 +1,7 @@
 {
   "name": "rangiermeister",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.8.0",
   "description": "Rangiermeister – digitaler Spielbegleiter für eine reale Modellbahn (PWA)",
   "license": "UNLICENSED",
   "type": "module",

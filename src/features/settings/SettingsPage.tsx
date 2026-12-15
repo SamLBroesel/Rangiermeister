@@ -41,79 +41,68 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader kicker="System" title="Einstellungen" />
-      <div className="two-col">
-        <div className="stack">
-          <Panel title="Darstellung">
-            <div className="theme-choice">
-              <button
-                type="button"
-                className={`theme-preview theme-preview--light${theme === 'light' ? ' is-selected' : ''}`}
-                aria-pressed={theme === 'light'}
-                onClick={() => setTheme('light')}
-              >
-                <span className="theme-preview__swatch" aria-hidden="true" />
-                <span>
-                  <Icon name="light" size={18} /> Pergament (hell)
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`theme-preview theme-preview--dark${theme === 'dark' ? ' is-selected' : ''}`}
-                aria-pressed={theme === 'dark'}
-                onClick={() => setTheme('dark')}
-              >
-                <span className="theme-preview__swatch" aria-hidden="true" />
-                <span>
-                  <Icon name="moon" size={18} /> Nacht (dunkel)
-                </span>
-              </button>
-            </div>
-          </Panel>
-
-          <Panel title="Lokaler Speicher">
-            <dl className="props props--inline">
-              <dt>Belegt</dt>
-              <dd>
-                {formatMb(storage.usage)} von {formatMb(storage.quota)}
-              </dd>
-              <dt>Dauerhaft</dt>
-              <dd>
-                {storage.persisted === null ? 'unbekannt' : storage.persisted ? 'ja' : 'nein'}
-              </dd>
-            </dl>
-            {storage.persisted === false && (
-              <Button
-                size="small"
-                onClick={() => {
-                  void requestPersistentStorage().then(refreshStorage);
-                }}
-              >
-                Dauerhaften Speicher anfordern
-              </Button>
-            )}
-            <Notice>
-              Alle Daten liegen auf diesem Gerät. Ohne dauerhaften Speicher kann der Browser sie bei
-              Speichermangel löschen – exportiere regelmäßig eine Sicherung.
-            </Notice>
-          </Panel>
-          <BackupPanel />
-        </div>
-
-        <div className="stack">
-          <DropboxPanel />
-          <SyncPanel />
-          <Panel title="Über Rangiermeister">
-            <dl className="props props--inline">
-              <dt>Version</dt>
-              <dd>
-                {__APP_VERSION__} ({__BUILD_COMMIT__})
-              </dd>
-              <dt>Stand</dt>
-              <dd>Phase 1 – Grundlagen, Fuhrpark und Gleisplaneditor</dd>
-            </dl>
-            <p className="small muted">Keine Hardwaresteuerung, keine KI-Pflicht, keine Punkte.</p>
-          </Panel>
-        </div>
+      <div className="stack settings-stack">
+        <Panel title="Darstellung">
+          <div className="theme-choice">
+            <button
+              type="button"
+              className={`theme-preview theme-preview--light${theme === 'light' ? ' is-selected' : ''}`}
+              aria-pressed={theme === 'light'}
+              onClick={() => setTheme('light')}
+            >
+              <span className="theme-preview__swatch" aria-hidden="true" />
+              <span>
+                <Icon name="light" size={18} /> Pergament (hell)
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`theme-preview theme-preview--dark${theme === 'dark' ? ' is-selected' : ''}`}
+              aria-pressed={theme === 'dark'}
+              onClick={() => setTheme('dark')}
+            >
+              <span className="theme-preview__swatch" aria-hidden="true" />
+              <span>
+                <Icon name="moon" size={18} /> Nacht (dunkel)
+              </span>
+            </button>
+          </div>
+        </Panel>
+        <Panel title="Lokaler Speicher">
+          <dl className="props props--inline">
+            <dt>Belegt</dt>
+            <dd>
+              {formatMb(storage.usage)} von {formatMb(storage.quota)}
+            </dd>
+            <dt>Dauerhaft</dt>
+            <dd>{storage.persisted === null ? 'unbekannt' : storage.persisted ? 'ja' : 'nein'}</dd>
+          </dl>
+          {storage.persisted === false && (
+            <Button
+              size="small"
+              onClick={() => {
+                void requestPersistentStorage().then(refreshStorage);
+              }}
+            >
+              Dauerhaften Speicher anfordern
+            </Button>
+          )}
+          <Notice plain>
+            Alle Daten liegen auf diesem Gerät. Ohne dauerhaften Speicher kann der Browser sie bei
+            Speichermangel löschen. Daher regelmäßig eine Sicherung exportieren.
+          </Notice>
+        </Panel>
+        <BackupPanel />
+        <DropboxPanel />
+        <SyncPanel />
+        <Panel title="Über Rangiermeister">
+          <dl className="props props--inline">
+            <dt>Version</dt>
+            <dd>
+              {__APP_VERSION__} ({__BUILD_COMMIT__})
+            </dd>
+          </dl>
+        </Panel>
       </div>
     </>
   );

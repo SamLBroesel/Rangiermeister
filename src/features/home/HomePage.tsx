@@ -2,7 +2,7 @@ import { navigate } from '../../app/navigation';
 import { hrefFor, type Route } from '../../app/router';
 import { repository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { assetUrl } from '../../ui/assets';
-import { Button, Notice } from '../../ui/components';
+import { Button } from '../../ui/components';
 
 const tiles: { route: Route; title: string; image: string }[] = [
   { route: { name: 'layouts' }, title: 'Anlagen', image: 'icons/standort.webp' },
@@ -88,12 +88,6 @@ export function HomePage() {
           </a>
         ))}
       </div>
-
-      <Notice title="Ausbaustand">
-        Anlagen, Fuhrpark und Betriebstage werden lokal auf diesem Gerät gespeichert. Aufstellung
-        und Wiederaufnahme sind verfügbar; Aufträge mit Lösungsnachweis folgen in der nächsten
-        Ausbaustufe.
-      </Notice>
     </div>
   );
 }

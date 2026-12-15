@@ -131,17 +131,22 @@ export function Notice({
   tone = 'info',
   title,
   children,
+  plain = false,
 }: {
   tone?: 'info' | 'warning' | 'success';
   title?: string;
   children: ReactNode;
+  /** Ohne Symbol (das Fragezeichen wirkt bei reinen Hinweisen wie eine offene Frage). */
+  plain?: boolean;
 }) {
   return (
     <div className={`notice notice--${tone}`} role={tone === 'warning' ? 'note' : undefined}>
-      <Icon
-        name={tone === 'success' ? 'check' : tone === 'warning' ? 'negative' : 'help'}
-        size={20}
-      />
+      {!plain && (
+        <Icon
+          name={tone === 'success' ? 'check' : tone === 'warning' ? 'negative' : 'help'}
+          size={20}
+        />
+      )}
       <div>
         {title && <strong className="notice__title">{title}</strong>}
         <div>{children}</div>

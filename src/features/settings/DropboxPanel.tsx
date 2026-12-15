@@ -10,7 +10,7 @@ import {
   useLastDropboxEvent,
   type ConnectionTestResult,
 } from '../../sync/dropbox/instance';
-import { Badge, Button, Tag, Icon, Notice, Panel } from '../../ui/components';
+import { Badge, Button, Icon, Notice, Panel } from '../../ui/components';
 
 const authErrorTexts: Record<string, string> = {
   access_denied: 'Die Anmeldung wurde in Dropbox abgebrochen.',
@@ -44,13 +44,13 @@ export function DropboxPanel() {
   };
 
   return (
-    <Panel title="Dropbox" actions={<Tag>Abgleich ab Phase 7</Tag>}>
+    <Panel title="Dropbox">
       <div className="sync-row">
         <Icon name="cloud" size={28} />
         <div>
           <p className="small muted">
             Optional. Ohne Anmeldung ist alles lokal spielbar. Anmeldung per OAuth mit PKCE, Zugriff
-            nur auf den eigenen App-Ordner. Spieldaten werden noch nicht abgeglichen.
+            nur auf den eigenen App-Ordner.
           </p>
           {!dropboxSession ? (
             <Badge kind="neutral">Nicht eingerichtet</Badge>
