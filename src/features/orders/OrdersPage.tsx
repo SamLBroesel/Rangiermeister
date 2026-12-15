@@ -322,6 +322,22 @@ function LocoCards({
               <article className="loco-card" aria-label={name}>
                 <h3 className="loco-card__name">{name}</h3>
                 <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-card__image" />
+                {vehicle && (
+                  <ul className="loco-card__features" aria-label="Ausstattung">
+                    {(
+                      [
+                        ['Sound', vehicle.sound],
+                        ['Licht', vehicle.light],
+                        ['Rauch', vehicle.smoke],
+                        ['Digitalkupplung', vehicle.coupling === 'digital'],
+                      ] as const
+                    ).map(([label, yes]) => (
+                      <li key={label} className={yes ? '' : 'loco-card__feature--no'}>
+                        {label}: {yes ? 'ja' : 'nein'}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {trait ? (
                   <>
                     <TraitBadge trait={trait} />
@@ -675,7 +691,7 @@ function Offers({
         </>
       )}
 
-      <h2 className="section-title">Loks</h2>
+      <div className="loco-spacer" aria-hidden="true" />
       <LocoCards
         session={session}
         orders={orders}
