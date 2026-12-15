@@ -6,8 +6,9 @@
 // - Kapazität des Zielabschnitts aus den Katalog-Fahrweglängen neu berechnet,
 // - geschobene Fahrzeuge sind Wagen, gezogene Wagen hängen direkt hinter der Lok; stehen nur
 //   Loks vor der Lok, machen sie Platz und bleiben im Gleis (Regel vom 15.12.2026),
-// - Wendehalt nur auf leerem Gleis ohne Standort bzw. (mit Wagen) nur für Loks; danach fährt
-//   derselbe Verband vollständig weiter, enden darf die Lösung dort nicht,
+// - abgestellt wird nur in Standorten (Wagen nicht auf Gleisen nur für Loks) und auf
+//   Rangierpositionen (ohne Standort, der kürzeste Wagen passt hinein); anderswo ist nur ein
+//   Wendehalt möglich, danach fährt genau derselbe Verband weiter, enden darf die Lösung so nicht,
 // - Fahrregeln aus Lokeigenschaften sind eingehalten,
 // - am Ende ist das Zielprädikat erfüllt.
 import type { TrackSystem } from '../domain/track/catalog';
@@ -71,19 +72,18 @@ export function replay(
   }
 
   const isWagon = (id: string) => model.vehicles.get(id)?.kind === 'wagon';
-  // Unabhängig von turnSegment: Abschnitt, auf dem ein Verband zum Wenden hält.
-  const turningIndex = () =>
-    model.network.segments.findIndex(
-      (segment, index) =>
-        (lists[index] ?? []).length > 0 &&
-        (segment.locationId === null ||
-          (!segment.wagonsAllowed && (lists[index] ?? []).some(isWagon))),
-    );
+  // Unabhängig vom Solver: kürzester Wagen und Wendehalt (Abschnitt und Verband).
+  let shortestWagon = Number.POSITIVE_INFINITY;
+  for (const info of model.vehicles.values()) {
+    if (info.kind === 'wagon') shortestWagon = Math.min(shortestWagon, info.lengthMm);
+  }
+  let turning: { index: number; ids: string[] } | null = start.turn
+    ? { index: start.turn.segment, ids: [...start.turn.ids] }
+    : null;
 
   for (const [stepIndex0, move] of moves.entries()) {
     const step = stepIndex0 + 1;
     const fail = (reason: string): ReplayResult => ({ ok: false, step, reason });
-    const turning = turningIndex();
     const source = segmentById.get(move.fromSegment);
     const target = segmentById.get(move.toSegment);
     if (!source || !target || source.index === target.index) return fail('Unbekannter Abschnitt.');
@@ -117,8 +117,14 @@ export function replay(
     if ([...pushedIds, ...pulledIds].some((id) => !isWagon(id))) {
       return fail('Eine andere Lok stünde im Verband.');
     }
-    if (turning >= 0 && (turning !== source.index || stays.length > 0)) {
-      return fail('Nach dem Wendehalt muss der Verband vollständig weiterfahren.');
+    const consistIds = [...pushedIds, move.locoId, ...pulledIds];
+    if (
+      turning &&
+      (turning.index !== source.index ||
+        consistIds.length !== turning.ids.length ||
+        consistIds.some((id) => !turning?.ids.includes(id)))
+    ) {
+      return fail('Nach dem Wendehalt muss genau derselbe Verband weiterfahren.');
     }
     // Ziehbare Gruppe: zusammenhängende Wagen hinter der Lok bis zur nächsten Lok oder zum Ende.
     const behind =
@@ -194,14 +200,6 @@ export function replay(
       stepIndex += 1;
     }
 
-    // Gleis ohne Standort oder (mit Wagen) nur für Loks: nur Wendehalt auf einem leeren Gleis.
-    const turnTarget =
-      target.segment.locationId === null ||
-      (!target.segment.wagonsAllowed && pushedIds.length + pulledIds.length > 0);
-    if (turnTarget && (lists[target.index] ?? []).length > 0) {
-      return fail('Wendehalt nur auf einem leeren Gleis.');
-    }
-
     // Kapazität im Ziel.
     const targetCapacity = capacity(target.segment.id);
     const targetList = lists[target.index] ?? [];
@@ -225,9 +223,16 @@ export function replay(
     nextLists[target.index] =
       move.entryEnd === 'a' ? [...placed, ...targetList] : [...targetList, ...placed];
     lists = nextLists;
+    // Darf der Verband dort stehen bleiben? Sonst ist es ein Wendehalt.
+    const hasWagons = pushedIds.length + pulledIds.length > 0;
+    const parks =
+      target.segment.locationId !== null
+        ? target.segment.wagonsAllowed || !hasWagons
+        : targetCapacity >= shortestWagon;
+    turning = parks ? null : { index: target.index, ids: consistIds };
   }
 
-  if (turningIndex() >= 0) {
+  if (turning) {
     return {
       ok: false,
       step: moves.length,

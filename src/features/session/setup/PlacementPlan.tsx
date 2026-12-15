@@ -9,22 +9,37 @@ import {
 import type { TrackSystem } from '../../../domain/track/catalog';
 import type { LayoutContent } from '../../../domain/track/layout';
 import { openLocations } from '../../../domain/track/locations';
+import { buildNetwork } from '../../../domain/shunting/network';
+import { shuntingLocations } from '../../../domain/shunting/shuntingPositions';
+import { createModel } from '../../../domain/shunting/state';
 import { SetupPlan, SetupSlotList } from './SetupPlan';
 
-/** Raster der offenen Standorte (abgewählte sind für den Betriebstag nicht vorhanden). */
+/**
+ * Raster der offenen Standorte (abgewählte sind für den Betriebstag nicht vorhanden). Belegte
+ * Rangierpositionen erscheinen immer, freie nur mit allShunting (Zwischenstand erfassen).
+ */
 export function sessionGrid(
   content: LayoutContent,
   system: TrackSystem,
   vehicles: readonly SessionVehicle[],
   placements: readonly Placement[],
-): { grid: SetupGrid; dropped: Placement[]; maxLengthMm: number } {
+  allShunting = false,
+): { grid: SetupGrid; dropped: Placement[]; maxLengthMm: number; content: LayoutContent } {
   const maxLengthMm = maxVehicleLength(vehicles);
-  const open = new Set(openLocations(content).map((location) => location.id));
-  const { grid, dropped } = gridFromPlacements(content, system, placements, maxLengthMm);
+  const model = createModel(buildNetwork(content, system), vehicles);
+  const shunting = shuntingLocations(model).filter(
+    (location) =>
+      allShunting || placements.some((placement) => placement.locationId === location.id),
+  );
+  const withShunting = { ...content, locations: [...content.locations, ...shunting] };
+  const open = new Set(openLocations(withShunting).map((location) => location.id));
+  const { grid, dropped } = gridFromPlacements(withShunting, system, placements, maxLengthMm);
   return {
     grid: grid.filter((location) => open.has(location.locationId)),
     dropped,
     maxLengthMm,
+    // Anlage samt angezeigten Rangierpositionen (für den Gleisplan).
+    content: withShunting,
   };
 }
 
@@ -42,7 +57,11 @@ export function PlacementPlan({
   placements: readonly Placement[];
   label?: string;
 }) {
-  const { grid, maxLengthMm } = useMemo(
+  const {
+    grid,
+    maxLengthMm,
+    content: planContent,
+  } = useMemo(
     () => sessionGrid(content, system, vehicles, placements),
     [content, system, vehicles, placements],
   );
@@ -50,7 +69,7 @@ export function PlacementPlan({
   return (
     <>
       <SetupPlan
-        content={content}
+        content={planContent}
         system={system}
         grid={grid}
         maxLengthMm={maxLengthMm}

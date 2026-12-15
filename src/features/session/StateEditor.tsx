@@ -24,6 +24,8 @@ export interface StateEditorProps {
   confirmLabel: string;
   /** Muss erfüllt sein, damit bestätigt werden kann (Auftragsabschluss). */
   goal?: Goal;
+  /** Rangierpositionen anbieten (nur Zwischenstand eines offenen Auftrags). */
+  allowShunting?: boolean;
   busy?: boolean;
   onConfirm: (placements: Placement[]) => void;
   onCancel: () => void;
@@ -37,6 +39,7 @@ export function StateEditor({
   intro,
   confirmLabel,
   goal,
+  allowShunting = false,
   busy = false,
   onConfirm,
   onCancel,
@@ -48,14 +51,14 @@ export function StateEditor({
     [layout, system, vehicles],
   );
   const start = useMemo(
-    () => sessionGrid(layout, system, vehicles, initial),
-    [layout, system, vehicles, initial],
+    () => sessionGrid(layout, system, vehicles, initial, allowShunting),
+    [layout, system, vehicles, initial, allowShunting],
   );
   const [grid, setGrid] = useState(start.grid);
   const byId = useMemo(() => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])), [vehicles]);
   const label = (id: string) => vehicleLabel(session, id);
   const placements = placementsFromGrid(grid, vehicles, start.maxLengthMm);
-  const problems = checkCapturedState(layout, model, placements, label);
+  const problems = checkCapturedState(layout, model, placements, label, allowShunting);
   const unmet =
     goal && problems.length === 0
       ? unmetGoal(layout, model, stateFromPlacements(model, placements), goal, label)
@@ -68,7 +71,7 @@ export function StateEditor({
     <Panel title={title}>
       <p>{intro}</p>
       <SetupPlan
-        content={layout}
+        content={start.content}
         system={system}
         grid={grid}
         maxLengthMm={start.maxLengthMm}

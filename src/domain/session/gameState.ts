@@ -5,6 +5,8 @@ import { conditionMismatch, goalSatisfied } from '../shunting/goal';
 import { applyMove } from '../shunting/describe';
 import {
   locationSequence,
+  positionOf,
+  shuntingPositionOf,
   type Move,
   type ShuntingModel,
   type ShuntingState,
@@ -91,7 +93,10 @@ export function endStatus(
  */
 export function placementsFromState(model: ShuntingModel, state: ShuntingState): Placement[] {
   const placements: Placement[] = [];
-  for (const [locationId] of model.network.locations) {
+  for (const locationId of [
+    ...model.network.locations.keys(),
+    ...model.network.shuntingPositions.keys(),
+  ]) {
     let offset = 0;
     for (const vehicleId of locationSequence(model, state, locationId)) {
       placements.push({ vehicleId, locationId, slotId: '', offsetMm: offset });
@@ -138,12 +143,20 @@ export function checkCapturedState(
   model: ShuntingModel,
   placements: readonly Placement[],
   name: (vehicleId: string) => string,
+  /** Rangierpositionen erlaubt (nur beim Zwischenstand eines offenen Auftrags). */
+  allowShunting = false,
 ): string[] {
   const problems: string[] = [];
   const counts = new Map<string, number>();
   for (const placement of placements) {
     counts.set(placement.vehicleId, (counts.get(placement.vehicleId) ?? 0) + 1);
-    if (!model.network.locations.has(placement.locationId)) {
+    if (shuntingPositionOf(model, placement.locationId)) {
+      if (!allowShunting) {
+        problems.push(
+          `${name(placement.vehicleId)} steht auf einer Rangierposition. Rangierpositionen gibt es nur im Zwischenstand; sonst stehen alle Fahrzeuge in Standorten.`,
+        );
+      }
+    } else if (!model.network.locations.has(placement.locationId)) {
       const closed = content.locations.find(
         (location) => location.id === placement.locationId && location.closed,
       );
@@ -162,14 +175,19 @@ export function checkCapturedState(
   for (const vehicleId of counts.keys()) {
     if (!model.vehicles.has(vehicleId)) problems.push(`Unbekanntes Fahrzeug ${vehicleId}.`);
   }
-  for (const location of content.locations) {
-    const info = model.network.locations.get(location.id);
+  for (const locationId of new Set(placements.map((placement) => placement.locationId))) {
+    const info = positionOf(model, locationId);
     const segment = info
       ? model.network.segments[model.network.segmentIndex.get(info.segmentId) ?? -1]
       : undefined;
     if (!segment) continue;
+    const location = {
+      name:
+        content.locations.find((entry) => entry.id === locationId)?.name ??
+        (shuntingPositionOf(model, locationId) ? 'Rangierposition' : locationId),
+    };
     const used = placements
-      .filter((placement) => placement.locationId === location.id)
+      .filter((placement) => placement.locationId === locationId)
       .reduce(
         (sum, placement) => sum + (model.vehicles.get(placement.vehicleId)?.lengthMm ?? 0),
         0,

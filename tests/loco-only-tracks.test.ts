@@ -1,10 +1,11 @@
 // Auf Standorten nur für Loks („Wagen erlaubt“ aus) dürfen keine Wagen abgestellt werden:
 // weder als Auftragsziel noch zwischendurch in einer Musterlösung. Mit Wagen hineinfahren, um zu
-// wenden, ist erlaubt (Regel vom 15.12.2026), wenn das Gleis leer ist und danach alles weiterfährt.
+// wenden, ist erlaubt (Regel vom 15.12.2026), soweit der Verband zusätzlich hineinpasst; danach
+// fährt genau derselbe Verband wieder heraus.
 import { describe, expect, it } from 'vitest';
 import type { Placement, SessionVehicle } from '../src/domain/session/session';
 import { buildNetwork } from '../src/domain/shunting/network';
-import { createModel, possibleMoves, turnSegment } from '../src/domain/shunting/state';
+import { createModel, possibleMoves } from '../src/domain/shunting/state';
 import { updateLocation } from '../src/domain/track/locations';
 import { generateOrders } from '../src/generator/orders';
 import { replay } from '../src/solver/replay';
@@ -44,21 +45,13 @@ describe('Gleise nur für Loks', () => {
       );
       expect(intoG2.length).toBeGreaterThan(0);
       for (const option of intoG2) {
-        // Vom Wendehalt im Ausziehgleis fährt der ganze Verband weiter.
-        expect(option.wagons.length).toBe(list.length - 1);
-        expect(turnSegment(model, option.next)).toBe(list.length > 1 ? g2Index : -1);
+        if (option.wagons.length === 0) expect(option.next.turn).toBeUndefined();
+        else expect(option.next.turn?.segment).toBe(g2Index);
       }
     }
-    // Vom Wendehalt in Gleis 2 geht es nur vollständig weiter (nichts bleibt dort stehen).
-    const halted = {
-      segments: network.segments.map((_, index) => (index === g2Index ? ['W1', 'L'] : [])),
-    };
-    const onward = possibleMoves(model, halted, ['L']);
-    expect(onward.length).toBeGreaterThan(0);
-    for (const option of onward) expect(option.next.segments[g2Index]).toEqual([]);
   });
 
-  it('Wendehalt mit Wagen nur auf leerem Gleis (dort parkt schon eine Lok: nicht)', () => {
+  it('Wendehalt auch auf einem belegten Gleis, soweit der Verband hineinpasst; danach genau derselbe Verband weiter', () => {
     const withL2 = createModel(network, [...vehicles, vehicle('L2', 'locomotive', 110)]);
     const g2Index = network.segments.findIndex((s) => s.id === g2);
     const state = {
@@ -66,8 +59,26 @@ describe('Gleise nur für Loks', () => {
         index === headIndex ? ['W1', 'L'] : index === g2Index ? ['L2'] : [],
       ),
     };
-    const intoG2 = possibleMoves(withL2, state, ['L']).filter((m) => m.move.toSegment === g2);
-    expect(intoG2).toEqual([]);
+    const intoG2 = possibleMoves(withL2, state, ['L']).filter(
+      (m) => m.move.toSegment === g2 && m.wagons.length > 0,
+    );
+    expect(intoG2.length).toBeGreaterThan(0);
+    for (const option of intoG2) {
+      expect(option.next.turn).toEqual({ segment: g2Index, ids: ['L', 'W1'] });
+      const onward = possibleMoves(withL2, option.next, ['L']);
+      expect(onward.length).toBeGreaterThan(0);
+      for (const next of onward) {
+        expect(next.next.segments[g2Index]).toEqual(['L2']);
+        expect(next.next.turn).toBeUndefined();
+      }
+    }
+    // Passt der Verband nicht mehr dazu, gibt es keinen Wendehalt.
+    const crowded = createModel(network, [...vehicles, vehicle('L2', 'locomotive', 300)]);
+    expect(
+      possibleMoves(crowded, state, ['L']).filter(
+        (m) => m.move.toSegment === g2 && m.wagons.length > 0,
+      ),
+    ).toEqual([]);
   });
 
   it('Aufträge stellen dort nie Wagen ab, auch nicht zwischendurch', () => {

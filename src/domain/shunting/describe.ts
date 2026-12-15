@@ -1,13 +1,7 @@
 // Musterlösung in Worten: jede Fahrt als Schritt mit Lok, geschobenen und gezogenen Wagen.
 import type { LayoutContent } from '../track/layout';
 import type { Network } from './network';
-import {
-  possibleMoves,
-  turnSegment,
-  type Move,
-  type ShuntingModel,
-  type ShuntingState,
-} from './state';
+import { possibleMoves, type Move, type ShuntingModel, type ShuntingState } from './state';
 
 export interface SolutionStep {
   number: number;
@@ -81,7 +75,7 @@ export function describeSolution(
     if (pulled.length > 0) parts.push(`zieht ${list(pulled.map(vehicleName))}`);
     if (pushed.length === 0 && pulled.length === 0) parts[0] += ' (allein)';
     const next = applyMove(model, state, move);
-    const turn = next !== null && turnSegment(model, next) >= 0;
+    const turn = next?.turn !== undefined;
     steps.push({
       number: index + 1,
       text: `${parts.join(' und ')}${turn ? ', hält dort nur zum Wenden' : ''}.`,

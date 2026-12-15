@@ -185,6 +185,14 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
   await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
+  // Rangierpositionen (weichenfreie Gleise ohne Standort) stehen beim Zwischenstand zur Wahl.
+  await page.locator('.setup-slots__details summary').click();
+  await expect(page.getByText(/Rangierposition 1/).first()).toBeVisible();
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/record-${test.info().project.name}.png`,
+      fullPage: true,
+    });
   await page.getByRole('button', { name: 'Zwischenstand speichern' }).click();
   const recomputing = page.getByText(
     'Die Musterlösung wird aus dem erfassten Zustand neu berechnet',

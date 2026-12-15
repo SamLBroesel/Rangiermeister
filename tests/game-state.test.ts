@@ -15,6 +15,7 @@ import { solve } from '../src/solver/solver';
 import { reevaluateOffer } from '../src/generator/reevaluate';
 import { generateOrders } from '../src/generator/orders';
 import { vehicle } from './fixtures/setupLayout';
+import { sessionGrid } from '../src/features/session/setup/PlacementPlan';
 import { shuntingLayout, system } from './fixtures/shuntingLayout';
 
 const vehicles: SessionVehicle[] = [
@@ -53,6 +54,44 @@ describe('Spielende', () => {
 });
 
 describe('Erfasster Zustand', () => {
+  it('Rangierpositionen: nur im Zwischenstand erlaubt, im Gleisplan und in der Stellplatzliste', () => {
+    const [position] = [...model.network.shuntingPositions.keys()];
+    if (!position) throw new Error('Testanlage ohne Rangierposition');
+    const onShunting = placements.map((entry) =>
+      entry.vehicleId === 'W2' ? { ...entry, locationId: position, offsetMm: 0 } : entry,
+    );
+    expect(checkCapturedState(content, model, onShunting, name).join()).toMatch(/Rangierposition/);
+    expect(checkCapturedState(content, model, onShunting, name, true)).toEqual([]);
+    const state = stateFromPlacements(model, onShunting);
+    const head = model.network.segments.findIndex((segment) => segment.locationId === null);
+    expect(state.segments[head]).toEqual(['W2']);
+    expect(stateFromPlacements(model, placementsFromState(model, state))).toEqual(state);
+    // Gleisplan: freie Rangierpositionen nur beim Erfassen, belegte immer.
+    expect(
+      sessionGrid(content, system, vehicles, placements).grid.map((entry) => entry.locationId),
+    ).not.toContain(position);
+    const capture = sessionGrid(content, system, vehicles, placements, true).grid;
+    const entry = capture.find((location) => location.locationId === position);
+    expect(entry?.slots.length).toBeGreaterThan(0);
+    expect(entry?.name).toBe('Rangierposition 1');
+    expect(
+      sessionGrid(content, system, vehicles, onShunting).grid.some(
+        (location) => location.locationId === position && location.slots.includes('W2'),
+      ),
+    ).toBe(true);
+    // Zu kurz für den kürzesten Wagen: keine Rangierposition.
+    const long = createModel(buildNetwork(content, system), [vehicle('W9', 'wagon', 500)]);
+    expect(
+      checkCapturedState(
+        content,
+        long,
+        [{ vehicleId: 'W9', locationId: position, slotId: '', offsetMm: 0 }],
+        name,
+        true,
+      ).join(),
+    ).toMatch(/unbekannten Standort/);
+  });
+
   it('Folgen und Stellplatzliste sind ineinander überführbar', () => {
     const back = placementsFromState(model, start);
     expect(stateFromPlacements(model, back)).toEqual(start);

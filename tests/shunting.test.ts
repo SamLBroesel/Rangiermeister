@@ -113,6 +113,7 @@ describe('Rangierzustand', () => {
       segmentIndex: new Map([['S1', 0]]),
       routes: new Map(),
       locations: new Map([['X', { segmentId: 'S1', accessEnd: 'b' }]]),
+      shuntingPositions: new Map(),
     };
     const model = createModel(network, vehicles);
     const state = stateFromPlacements(
@@ -423,13 +424,39 @@ describe('Replay', () => {
     expect(locationSequence(two, checked.final, 'G1')).toEqual(['L2']);
   });
 
-  it('Wendehalt auf Gleisen ohne Standort: nur leer, danach vollständig weiter, nie als Ende', () => {
+  it('Rangierposition: zwischendurch belegbar, nie am Ende; zu kurz nur für einen Wendehalt', () => {
     const head = model.network.segments.findIndex((segment) => segment.locationId === null);
-    const halted: ShuntingState = {
-      segments: model.network.segments.map((_, index) => (index === head ? ['L', 'W1'] : [])),
-    };
-    const onward = possibleMoves(model, halted, ['L']);
+    const headId = model.network.segments[head]!.id;
+    const start = stateFromPlacements(
+      model,
+      place([
+        ['L', 'G1', 0],
+        ['W1', 'G1', 110],
+      ]),
+    );
+    // Das Ausziehgleis (454 mm) nimmt den kürzesten Wagen auf: Abstellen zwischendurch erlaubt.
+    const parked = possibleMoves(model, start, ['L']).filter(
+      (option) => option.move.toSegment === headId && option.wagons.length > 0,
+    );
+    expect(parked.length).toBeGreaterThan(0);
+    for (const option of parked) expect(option.next.turn).toBeUndefined();
+    const goal: Goal = { conditions: [{ kind: 'contains', locationId: 'G1', wagonIds: ['W1'] }] };
+    expect(goalSatisfied(model, parked[0]!.next, goal)).toBe(false);
+    // Wagen länger als das Ausziehgleis: keine Rangierposition, die Lok hält dort nur zum Wenden.
+    const long = createModel(model.network, [
+      vehicle('L', 'locomotive', 110),
+      vehicle('W1', 'wagon', 500),
+    ]);
+    const solo = stateFromPlacements(long, place([['L', 'G1', 0]]));
+    const intoHead = possibleMoves(long, solo, ['L']).find(
+      (option) => option.move.toSegment === headId,
+    )!;
+    expect(intoHead.next.turn).toEqual({ segment: head, ids: ['L'] });
+    const onward = possibleMoves(long, intoHead.next, ['L']);
     expect(onward.length).toBeGreaterThan(0);
-    for (const option of onward) expect(option.next.segments[head]).toEqual([]);
+    for (const option of onward) {
+      expect(option.next.segments[head]).toEqual([]);
+      expect(option.next.turn).toBeUndefined();
+    }
   });
 });

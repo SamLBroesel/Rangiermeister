@@ -13,16 +13,21 @@
 // - Stehen zwischen der Lok und dem Ausfahrende nur andere Loks, gilt sie als frei: Die anderen
 //   Loks machen Platz und stehen danach wieder im Gleis. Dieses Umparken gehört nicht zum Auftrag
 //   und wird nicht als Fahrt gezählt. Steht auch nur ein Wagen dazwischen, geht das nicht.
-// - Wendehalt: Eine Fahrt darf auf einem Gleis ohne Standort oder (mit Wagen) auf einem Gleis nur
-//   für Loks anhalten, um die Richtung zu wechseln, wenn der ganze Verband dort hinter die Weiche
-//   passt und das Gleis leer ist. Danach muss derselbe Verband vollständig weiterfahren; enden
-//   oder etwas abstellen darf er dort nicht.
+// - Abstellen: in Standorten (Wagen nicht auf Gleisen nur für Loks) und zwischendurch auf
+//   Rangierpositionen, also weichenfreien Abschnitten ohne Standort, in die mindestens der
+//   kürzeste Wagen passt. Am Ende eines Auftrags stehen alle Fahrzeuge in Standorten.
+// - Wendehalt: Zum Richtungswechsel darf ein Verband in jeden Abschnitt fahren, in den er
+//   zusätzlich zu dem, was dort steht, ganz hineinpasst (Schalter „nur Loks“ und „Wagen erlaubt“
+//   spielen dafür keine Rolle). Wäre Abstellen dort nicht erlaubt, fährt danach genau derselbe
+//   Verband wieder heraus (turn im Zustand).
 import type { Placement, SessionVehicle } from '../session/session';
 import { routeKey, type End, type Network, type NetworkRoute } from './network';
 
 export interface ShuntingState {
   /** Je Abschnitt (Index wie network.segments) die Fahrzeug-IDs von Ende a nach Ende b. */
   segments: string[][];
+  /** Wendehalt: dieser Verband (Lok und Wagen) muss als Nächstes genau so weiterfahren. */
+  turn?: { segment: number; ids: string[] };
 }
 
 export interface Move {
@@ -46,11 +51,17 @@ export interface VehicleInfo {
 export interface ShuntingModel {
   network: Network;
   vehicles: Map<string, VehicleInfo>;
+  /** Länge des kürzesten Wagens (Rangierpositionen müssen ihn aufnehmen können). */
+  shortestWagonMm: number;
 }
 
 export function createModel(network: Network, vehicles: readonly SessionVehicle[]): ShuntingModel {
+  const wagonLengths = vehicles
+    .filter((vehicle) => vehicle.kind === 'wagon')
+    .map((vehicle) => vehicle.lengthMm);
   return {
     network,
+    shortestWagonMm: wagonLengths.length > 0 ? Math.min(...wagonLengths) : Number.POSITIVE_INFINITY,
     vehicles: new Map(
       vehicles.map((vehicle) => [
         vehicle.id,
@@ -61,6 +72,26 @@ export function createModel(network: Network, vehicles: readonly SessionVehicle[
 }
 
 export class ShuntingStateError extends Error {}
+
+/** Rangierposition, wenn es sie gibt und der kürzeste Wagen hineinpasst (sonst undefined). */
+export function shuntingPositionOf(
+  model: ShuntingModel,
+  id: string,
+): { segmentId: string; accessEnd: 'a' | 'b' } | undefined {
+  const info = model.network.shuntingPositions.get(id);
+  const segment = info
+    ? model.network.segments[model.network.segmentIndex.get(info.segmentId) ?? -1]
+    : undefined;
+  return segment && segment.capacityMm >= model.shortestWagonMm ? info : undefined;
+}
+
+/** Standort oder Rangierposition einer Stellplatzangabe. */
+export function positionOf(
+  model: ShuntingModel,
+  id: string,
+): { segmentId: string; accessEnd: 'a' | 'b' } | undefined {
+  return model.network.locations.get(id) ?? shuntingPositionOf(model, id);
+}
 
 /** Zustand aus bestätigten Stellplätzen: je Standort nach Abstand von der Zufahrt geordnet. */
 export function stateFromPlacements(
@@ -76,7 +107,7 @@ export function stateFromPlacements(
     ]);
   }
   for (const [locationId, entries] of byLocation) {
-    const location = model.network.locations.get(locationId);
+    const location = positionOf(model, locationId);
     const index = location ? model.network.segmentIndex.get(location.segmentId) : undefined;
     if (!location || index === undefined) {
       throw new ShuntingStateError(`Standort ${locationId} ist im Rangiermodell nicht abbildbar.`);
@@ -90,21 +121,22 @@ export function stateFromPlacements(
 }
 
 /**
- * Abschnitt, auf dem gerade ein Verband zum Wenden hält (oder -1): ein Gleis ohne Standort mit
- * Fahrzeugen oder ein Gleis nur für Loks mit Wagen. Abstellen ist dort nie erlaubt, daher ist das
- * am Zustand allein erkennbar.
+ * Darf dieser Verband (consist inkl. Lok) im Abschnitt stehen bleiben? Standort: ja, Wagen aber
+ * nicht auf Gleisen nur für Loks. Ohne Standort: nur auf einer Rangierposition (der kürzeste Wagen
+ * passt hinein). Sonst ist dort nur ein Wendehalt möglich.
  */
-export function turnSegment(model: ShuntingModel, state: ShuntingState): number {
-  return model.network.segments.findIndex((segment, index) => {
-    const list = state.segments[index] ?? [];
-    if (list.length === 0) return false;
-    if (segment.locationId === null) return true;
-    return !segment.wagonsAllowed && list.some((id) => model.vehicles.get(id)?.kind === 'wagon');
-  });
+export function mayPark(
+  model: ShuntingModel,
+  segment: Network['segments'][number],
+  consistHasWagons: boolean,
+): boolean {
+  if (segment.locationId !== null) return segment.wagonsAllowed || !consistHasWagons;
+  return segment.capacityMm >= model.shortestWagonMm;
 }
 
 export function stateKey(state: ShuntingState): string {
-  return state.segments.map((list) => list.join(',')).join('|');
+  const key = state.segments.map((list) => list.join(',')).join('|');
+  return state.turn ? `${key}~${state.turn.segment}:${state.turn.ids.join(',')}` : key;
 }
 
 /** Fahrzeugfolge eines Standorts ab der Zufahrt. */
@@ -113,7 +145,7 @@ export function locationSequence(
   state: ShuntingState,
   locationId: string,
 ): string[] {
-  const location = model.network.locations.get(locationId);
+  const location = positionOf(model, locationId);
   const index = location ? model.network.segmentIndex.get(location.segmentId) : undefined;
   if (!location || index === undefined) return [];
   const list = state.segments[index] ?? [];
@@ -180,12 +212,12 @@ export function possibleMoves(
 ): MoveOption[] {
   const result: MoveOption[] = [];
   const { network } = model;
-  const turning = turnSegment(model, state);
+  const turning = state.turn;
   const isWagon = (id: string) => model.vehicles.get(id)?.kind === 'wagon';
   for (const locoId of locoIds) {
     const segmentIndex = state.segments.findIndex((list) => list.includes(locoId));
-    // Nach einem Wendehalt fährt nur der haltende Verband weiter, und zwar vollständig.
-    if (turning >= 0 && segmentIndex !== turning) continue;
+    // Nach einem Wendehalt fährt nur der haltende Verband weiter, und zwar genau so.
+    if (turning && (segmentIndex !== turning.segment || !turning.ids.includes(locoId))) continue;
     const segment = network.segments[segmentIndex];
     const list = state.segments[segmentIndex];
     if (!segment || !list) continue;
@@ -206,10 +238,15 @@ export function possibleMoves(
         maxPulled += 1;
       }
       for (let pulled = 0; pulled <= maxPulled; pulled += 1) {
-        // Vom Wendehalt geht es nur mit allem weiter, was dort steht.
-        if (turning >= 0 && pulled !== behind.length) continue;
         // Verband in Fahrtrichtung: vorderstes Fahrzeug zuerst.
         const consist = [...pushed, locoId, ...behind.slice(0, pulled)];
+        // Vom Wendehalt geht es nur mit genau dem Verband weiter, der dort angehalten hat.
+        if (
+          turning &&
+          (consist.length !== turning.ids.length || consist.some((id) => !turning.ids.includes(id)))
+        ) {
+          continue;
+        }
         const consistLength = lengthOf(model, consist);
         const moving = new Set(consist);
         const remaining = list.filter((id) => !moving.has(id));
@@ -226,9 +263,8 @@ export function possibleMoves(
             continue;
           }
           if (lengthOf(model, targetList) + consistLength > target.capacityMm) continue;
-          // Gleis ohne Standort oder Gleis nur für Loks mit Wagen: nur Wendehalt auf leerem Gleis.
-          const turn = target.locationId === null || (!target.wagonsAllowed && consist.length > 1);
-          if (turn && targetList.length > 0) continue;
+          // Darf der Verband dort nicht stehen bleiben, ist es ein Wendehalt.
+          const turn = !mayPark(model, target, consist.length > 1);
           const segments = state.segments.slice();
           segments[segmentIndex] = remaining;
           // Einfahrt über Ende a: das vorderste Fahrzeug steht am tiefsten (Richtung b).
@@ -247,7 +283,9 @@ export function possibleMoves(
               via: route.via,
               steps: route.steps,
             },
-            next: { segments },
+            next: turn
+              ? { segments, turn: { segment: targetIndex, ids: [...consist].sort() } }
+              : { segments },
             wagons: consist.filter((id) => id !== locoId),
             pullable: maxPulled,
           });

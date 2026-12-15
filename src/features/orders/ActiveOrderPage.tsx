@@ -204,7 +204,7 @@ function OrderView({
             capture === 'complete'
               ? 'Vorbelegt ist der Endzustand der Musterlösung. Passe ihn an, falls du anders rangiert hast; bestätige nur, was real auf der Anlage steht.'
               : capture === 'record'
-                ? 'Erfasse, wie die Fahrzeuge jetzt real stehen. Die Musterlösung wird anschließend aus diesem Zustand neu berechnet.'
+                ? 'Erfasse, wie die Fahrzeuge jetzt real stehen. Zwischendurch dürfen sie auch auf Rangierpositionen stehen (weichenfreie Gleise ohne Standort). Die Musterlösung wird anschließend aus diesem Zustand neu berechnet.'
                 : 'Erfasse den Istzustand. Er wird verbindlich; die reale Anlage wird nicht zurückgesetzt.'
           }
           confirmLabel={
@@ -215,6 +215,7 @@ function OrderView({
                 : 'Abbrechen und Istzustand übernehmen'
           }
           {...(capture === 'complete' ? { goal: chosen?.goal ?? offer.goal } : {})}
+          allowShunting={capture === 'record'}
           busy={busy}
           onCancel={() => setCapture(null)}
           onConfirm={(placements) => {

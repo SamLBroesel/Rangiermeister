@@ -11,6 +11,7 @@ import {
   type TraitUse,
 } from '../domain/session/orderRecord';
 import type { HistoryAction, Session } from '../domain/session/session';
+import { isShuntingPositionId } from '../domain/shunting/network';
 import type { OrderOffer } from '../domain/shunting/order';
 import { traitRule, type TraitOption } from '../domain/traits/traitRules';
 import type { RangiermeisterDatabase } from './db';
@@ -261,7 +262,15 @@ export class OrderRepository {
     return this.change(
       orderId,
       expectedRevision,
-      async (order, _session, now) => ({ ...order, status: 'discarded', closedAt: now }),
+      async (order, session, now) => {
+        // Zwischen Aufträgen stehen alle Fahrzeuge in Standorten (Rangierpositionen nur zwischendurch).
+        if (session.placements.some((placement) => isShuntingPositionId(placement.locationId))) {
+          throw new SessionError(
+            'Fahrzeuge stehen auf Rangierpositionen. Den Auftrag abbrechen und den Istzustand in Standorten erfassen.',
+          );
+        }
+        return { ...order, status: 'discarded', closedAt: now };
+      },
       (order) => ({
         action: 'orderDiscarded',
         summary: `${orderNumberLabel(order.number)} verworfen.`,

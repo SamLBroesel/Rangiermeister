@@ -58,6 +58,11 @@ export interface LayoutLocation {
    * keine Fahrzeuge. In der Anlage selbst nie gesetzt.
    */
   closed?: boolean;
+  /**
+   * Abgeleitete Rangierposition (weichenfreier Abschnitt ohne Standort) nur für die Anzeige beim
+   * Erfassen eines Zwischenstands; nie in einer Anlage gespeichert, nie Auftragsziel.
+   */
+  shuntingPosition?: boolean;
 }
 
 export type LocationPurpose = 'siding' | 'engineShed';

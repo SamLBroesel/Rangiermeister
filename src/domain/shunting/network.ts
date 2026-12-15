@@ -49,6 +49,21 @@ export interface Network {
   routes: Map<string, NetworkRoute[]>;
   /** Standort → Abschnitt und dessen Zufahrtsende. */
   locations: Map<string, { segmentId: string; accessEnd: End }>;
+  /**
+   * Rangierpositionen: je weichenfreiem Abschnitt ohne Standort (Kennung siehe
+   * shuntingPositionId). Nur zwischendurch belegbar; ob der kürzeste Wagen hineinpasst, prüft das
+   * Rangiermodell (shuntingPositionOf).
+   */
+  shuntingPositions: Map<string, { segmentId: string; accessEnd: End }>;
+}
+
+export function isShuntingPositionId(id: string): boolean {
+  return id.startsWith('rangier-');
+}
+
+/** Kennung einer Rangierposition, abgeleitet vom ersten Gleisstück des Abschnitts. */
+export function shuntingPositionId(firstPieceId: string): string {
+  return `rangier-${firstPieceId}`;
 }
 
 export function routeKey(segmentId: string, end: End): string {
@@ -69,8 +84,10 @@ interface StoragePiece {
 
 export function buildNetwork(content: LayoutContent, system: TrackSystem): Network {
   const locationOf = new Map<string, string>();
-  for (const location of content.locations)
+  for (const location of content.locations) {
+    if (location.shuntingPosition) continue;
     for (const id of location.pieceIds) locationOf.set(id, location.id);
+  }
   // In der Aufstellung abgewählte Standorte sind im Spiel quasi nicht vorhanden: kein Fahrweg
   // führt hinein, hindurch oder heraus, und sie sind kein Standort des Netzes.
   const wagonsForbidden = new Set(
@@ -267,7 +284,7 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
 
   const locations = new Map<string, { segmentId: string; accessEnd: End }>();
   for (const location of content.locations) {
-    if (location.closed) continue;
+    if (location.closed || location.shuntingPosition) continue;
     const access = location.accessPort;
     const segmentId = location.pieceIds[0] ? segmentOfPiece.get(location.pieceIds[0]) : undefined;
     const segment = segmentId ? segments[segmentIndex.get(segmentId) ?? -1] : undefined;
@@ -279,5 +296,12 @@ export function buildNetwork(content: LayoutContent, system: TrackSystem): Netwo
         : null;
     if (accessEnd) locations.set(location.id, { segmentId: segment.id, accessEnd });
   }
-  return { segments, segmentIndex, routes, locations };
+  const shuntingPositions = new Map<string, { segmentId: string; accessEnd: End }>();
+  for (const segment of segments) {
+    const first = segment.pieceIds[0];
+    if (segment.locationId === null && first) {
+      shuntingPositions.set(shuntingPositionId(first), { segmentId: segment.id, accessEnd: 'a' });
+    }
+  }
+  return { segments, segmentIndex, routes, locations, shuntingPositions };
 }

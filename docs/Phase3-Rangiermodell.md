@@ -25,19 +25,25 @@ Grundsatz: keine unbewiesenen Aufträge.
     stehen danach wieder im Gleis. Dieses Umparken gehört nicht zum Auftrag und ist keine Fahrt der
     Musterlösung. Steht auch nur ein Wagen dazwischen, ist die Lok nicht frei (Entscheidung
     15.12.2026, `solver-2`).
-  - Wendehalt: Eine Fahrt darf auf einem Gleis ohne Standort und mit Wagen auch auf einem Gleis
-    nur für Loks anhalten, um die Richtung zu wechseln. Das Gleis muss leer sein und der ganze
-    Verband hinter die Weiche passen. Danach fährt derselbe Verband vollständig weiter; enden oder
-    etwas abstellen darf er dort nicht. Der Halt ist eine eigene Fahrt der Musterlösung
-    („… hält dort nur zum Wenden“).
+  - Wendehalt: Zum Richtungswechsel darf ein Verband in jeden Abschnitt fahren, in den er
+    zusätzlich zu dem, was dort schon steht, ganz hineinpasst (also hinter die Weiche). Die
+    Schalter „nur Loks“ und „Wagen erlaubt“ spielen dafür keine Rolle. Darf er dort nicht stehen
+    bleiben, fährt danach genau derselbe Verband wieder heraus (Zustand `turn`); eine Lösung endet
+    nie so. In der Musterlösung steht dann „… hält dort nur zum Wenden“.
   - Weichenstellungen sind kein Zustand, weil auf Weichen nie Fahrzeuge stehen bleiben.
 - **Ziele** (`goal.ts`): Wagenfolgen je Standort, gezählt ab der Zufahrt (vorderster = der Zufahrt
   nächster Wagen).
   - Arten: vorne (`front`), hinten (`back`), genau (`exact`, leer = freiräumen), enthält
     (`contains`).
   - Immer gilt zusätzlich: Am Ende stehen alle Fahrzeuge in Standorten.
-  - Abgestellt wird nur in Standorten, auch zwischendurch. Gleise ohne Standort dienen nur dem
-    Wendehalt (seit 15.12.2026; vorher durfte dort zwischendurch geparkt werden).
+  - Abstellen: in Standorten (Wagen nicht auf Gleisen nur für Loks) und zwischendurch auf
+    Rangierpositionen. Rangierpositionen sind automatisch alle weichenfreien Abschnitte ohne
+    Standort, in die mindestens der kürzeste Wagen passt (Kennung `rangier-<erstes Gleisstück>`).
+    Sie gehören nicht zur Aufstellung, sind nie Auftragsziel und am Ende eines Auftrags leer.
+  - Zwischenstand erfassen: Dort erscheinen die Rangierpositionen im Gleisplan und dürfen belegt
+    werden. Beim Abbrechen, beim Erledigen und bei einer Korrektur ohne offenen Auftrag stehen alle
+    Fahrzeuge in Standorten; Verwerfen ist gesperrt, solange Fahrzeuge auf Rangierpositionen
+    stehen.
   - Keine eingesperrte Lok (Regel des Anwenders, 15.12.2026): Eine Lok ist eingesperrt, wenn
     zwischen ihr und jeder Zufahrt ihres Abschnitts (Ende ohne Prellbock) Wagen stehen, die sie
     gerade nicht bewegt; Loks dazwischen zählen nicht. Auch am Prellbock ist sie dann eingesperrt.
@@ -111,6 +117,8 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
 - Auf Standorten nur für Loks („Wagen erlaubt“ aus) werden keine Wagen abgestellt: Sie sind kein
   Auftragsziel für Wagen. Mit Wagen darf ein Verband dort nur zum Wenden halten (siehe oben), und
   das Replay lehnt Abweichungen ab.
+- Rangierpositionen können später auch im Anlageneditor festgelegt werden; bisher werden sie
+  automatisch abgeleitet.
 
 ## Bewusst offen
 

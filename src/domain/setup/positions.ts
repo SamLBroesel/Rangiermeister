@@ -123,7 +123,8 @@ export function gridFromPlacements(
     const here = placements
       .filter((placement) => placement.locationId === location.id)
       .sort((a, b) => a.offsetMm - b.offsetMm);
-    const count = Math.max(regularCount, here.length);
+    // Rangierpositionen nehmen mindestens ein Fahrzeug auf (der kürzeste Wagen passt hinein).
+    const count = Math.max(regularCount, here.length, location.shuntingPosition ? 1 : 0);
     const entry: LocationSlots = {
       locationId: location.id,
       name: location.name,

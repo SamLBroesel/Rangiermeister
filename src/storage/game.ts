@@ -106,10 +106,11 @@ export class GameRepository {
       [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
-        this.validate(session, placements, system);
         const open = (await this.db.orders.where('sessionId').equals(sessionId).toArray()).find(
           (order) => !order.deleted && order.status === 'selected',
         );
+        // Rangierpositionen nur im Zwischenstand eines offenen Auftrags.
+        this.validate(session, placements, system, open !== undefined);
         return open
           ? this.saveState(
               session,
@@ -331,11 +332,16 @@ export class GameRepository {
     });
   }
 
-  private validate(session: Session, placements: readonly Placement[], system: TrackSystem) {
+  private validate(
+    session: Session,
+    placements: readonly Placement[],
+    system: TrackSystem,
+    allowShunting = false,
+  ) {
     const network = buildNetwork(session.layout, system);
     const model = createModel(network, session.vehicles);
     const name = (id: string) => session.vehicles.find((v) => v.id === id)?.name ?? id;
-    const problems = checkCapturedState(session.layout, model, placements, name);
+    const problems = checkCapturedState(session.layout, model, placements, name, allowShunting);
     if (problems.length > 0) throw new SessionError(problems.join(' '));
     return { model };
   }

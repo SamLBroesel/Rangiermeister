@@ -3,6 +3,8 @@ import { currentSolutions } from '../src/domain/session/orderRecord';
 import type { Placement, Session } from '../src/domain/session/session';
 import type { OrderOffer } from '../src/domain/shunting/order';
 import { generateSetup } from '../src/generator/setup';
+import { buildNetwork } from '../src/domain/shunting/network';
+import { createModel, shuntingPositionOf } from '../src/domain/shunting/state';
 import { openDatabase, type RangiermeisterDatabase } from '../src/storage/db';
 import type { SessionEvent } from '../src/domain/session/events';
 import { GameRepository } from '../src/storage/game';
@@ -379,6 +381,51 @@ describe('Spielablauf', () => {
     const saved = await game.recordState(session.id, session.revision, full, system);
     expect(saved.stateRevision).toBe(2);
     expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('stateCorrected');
+  });
+
+  it('Rangierpositionen nur im Zwischenstand eines offenen Auftrags; Verwerfen dann gesperrt', async () => {
+    // Lokgleis ohne Standort: sein Abschnitt wird zur Rangierposition.
+    const active = await activeSession();
+    const session: Session = {
+      ...active,
+      layout: {
+        ...active.layout,
+        locations: active.layout.locations.filter((location) => location.id !== 'LL'),
+      },
+    };
+    await db.sessions.put(session);
+    const network = buildNetwork(session.layout, system);
+    const model = createModel(network, session.vehicles);
+    const position = [...network.shuntingPositions.keys()].find((id) =>
+      shuntingPositionOf(model, id),
+    );
+    if (!position) throw new Error('Testanlage ohne Rangierposition');
+    const [first, ...rest] = wagonsOf(session);
+    if (!first) throw new Error();
+    const onShunting = [
+      ...captured(session, rest),
+      { vehicleId: first, locationId: position, slotId: '', offsetMm: 0 },
+    ];
+    // Ohne offenen Auftrag (Korrektur): nur Standorte.
+    await expect(
+      game.recordState(session.id, session.revision, onShunting, system),
+    ).rejects.toThrow(/Rangierposition/);
+    const order = await orders.selectOrder(session.id, goalOffer('a', first));
+    const recorded = await game.recordState(session.id, session.revision, onShunting, system);
+    expect(recorded.placements.some((entry) => entry.locationId === position)).toBe(true);
+    const current = await orders.getOrder(order.id);
+    await expect(orders.discardOrder(order.id, current!.revision)).rejects.toThrow(
+      /Rangierpositionen/,
+    );
+    // Abbrechen verlangt ebenfalls alle Fahrzeuge in Standorten.
+    await expect(
+      game.abortOrder(
+        order.id,
+        { sessionRevision: recorded.revision, orderRevision: current!.revision },
+        onShunting,
+        system,
+      ),
+    ).rejects.toThrow(/Rangierposition/);
   });
 
   it('Zwischenstand macht Lösungen ungültig, neu berechnete gelten für die Lokwahl', async () => {

@@ -148,6 +148,7 @@ export function solve(
   // zu Beginn waren; vgl. newlyTrappedLoco, hier für alle Loks der Suche).
   const trappedBefore = new Set(trappedLocos(model, start).filter((id) => !locoIds.includes(id)));
   const reached = (state: ShuntingState) =>
+    !state.turn &&
     goalSatisfied(model, state, goal) &&
     trappedLocos(model, state).every((id) => trappedBefore.has(id));
 
