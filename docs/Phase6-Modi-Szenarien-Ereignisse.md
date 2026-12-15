@@ -49,8 +49,11 @@ Startlage des Szenarios, und der Grund wird angezeigt.
 
 Optional und standardmäßig aus; sie werden im Assistenten eingeschaltet.
 
-**Auslösung:** zu Beginn, nach je N erledigten Aufträgen (Entwurf: 2) oder manuell („Ereignis
-ziehen“).
+**Auslösung** (geändert am 15.12.2026): zufällig mit einstellbarer Wahrscheinlichkeit (Standard
+25 %), wahlweise zu Beginn und nach jedem erledigten Auftrag; „Ereignis ziehen“ im Betriebstag
+jederzeit. Alte Betriebstage werden umgerechnet: zu Beginn = 100 % nur zu Beginn, nach je N =
+100/N % nach jedem Auftrag, manuell = 0 %. Eingestellt wird in der Aufstellung unter
+„1. Optionen“ (Gruppen „Spielmodus und Spielende“ und „Ereignisse“).
 
 **Ablauf:**
 - Nie während eines offenen Auftrags. Solange ein Vorschlag offen ist, wird kein Auftrag gewählt;

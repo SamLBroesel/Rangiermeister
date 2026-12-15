@@ -42,7 +42,6 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
    Anzeige) und Zustand erfassen/korrigieren/bestätigen (Verschieben per Ziehen und Ablegen,
    kein Hinzufügen oder Entfernen, weil jedes Fahrzeug des Betriebstags genau einmal stehen muss).
    Abgewählte Standorte erscheinen dort nicht.
-   4. **Spielregeln:** Modus, Spielende, Betriebsbedingungen.
 3. **Betriebstag starten:** Erst jetzt werden die Eigenschaften verlost. Danach wie bisher real
    aufstellen und bestätigen.
 
@@ -94,7 +93,8 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
 6. Eigenschaften erst beim Start; neutrale zählen mit, solange eine Gruppe an ist.
 7. Bilder der Standorte = die vorhandenen Standortbilder (Standorteditor), sonst Symbol.
 8. Abgleichkonflikt am Anlagenzustand: Entscheidung wie bei anderen Konflikten.
-9. Spielregeln als vierter aufklappbarer Bereich.
+9. Spielmodus, Spielende und Ereignisse stehen als Gruppen in „1. Optionen“ (seit 15.12.2026;
+   vorher eigener Bereich „4. Spielregeln“).
 10. In der Aufstellung abgewählte Standorte sind in Aufträgen und Szenarien quasi nicht vorhanden.
 
 ## Tests

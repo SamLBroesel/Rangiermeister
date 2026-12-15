@@ -5,6 +5,8 @@ import {
   defaultEventSettings,
   drawEvent,
   eventDue,
+  eventRoll,
+  normalizeEventSettings,
   type EventKind,
   type SessionEvent,
 } from '../src/domain/session/events';
@@ -84,17 +86,45 @@ describe('Auslösung', () => {
     proposedAt: '',
     ...patch,
   });
-  it('aus, zu Beginn, nach N, manuell; nie bei offenem Vorschlag', () => {
-    expect(eventDue(undefined, [], 0)).toBe(false);
-    const on = { ...defaultEventSettings, enabled: true };
-    expect(eventDue({ ...on, trigger: { kind: 'start' } }, [], 0)).toBe(true);
-    expect(eventDue({ ...on, trigger: { kind: 'start' } }, [event({})], 0)).toBe(false);
-    const every2 = { ...on, trigger: { kind: 'afterOrders' as const, count: 2 } };
-    expect(eventDue(every2, [], 1)).toBe(false);
-    expect(eventDue(every2, [], 2)).toBe(true);
-    expect(eventDue(every2, [event({ atCompleted: 2 })], 2)).toBe(false);
-    expect(eventDue(every2, [event({ status: 'proposed', atCompleted: 0 })], 4)).toBe(false);
-    expect(eventDue({ ...on, trigger: { kind: 'manual' } }, [], 2)).toBe(false);
+  it('aus; zu Beginn und nach jedem Auftrag mit Wahrscheinlichkeit; nie bei offenem Vorschlag', () => {
+    expect(eventDue(undefined, [], 0, 's')).toBe(false);
+    const always = { ...defaultEventSettings, enabled: true, chance: 100 };
+    expect(eventDue(always, [], 0, 's')).toBe(true);
+    expect(eventDue({ ...always, atStart: false }, [], 0, 's')).toBe(false);
+    expect(eventDue(always, [event({})], 0, 's')).toBe(false);
+    expect(eventDue(always, [], 1, 's')).toBe(true);
+    expect(eventDue({ ...always, afterOrders: false }, [], 1, 's')).toBe(false);
+    expect(eventDue(always, [event({ atCompleted: 2 })], 2, 's')).toBe(false);
+    expect(eventDue(always, [event({ status: 'proposed', atCompleted: 0 })], 4, 's')).toBe(false);
+    expect(eventDue({ ...always, chance: 0 }, [], 3, 's')).toBe(false);
+    expect(eventDue({ ...always, enabled: false }, [], 3, 's')).toBe(false);
+  });
+
+  it('der Wurf ist je Betriebstag und Stand fest und trifft die Wahrscheinlichkeit', () => {
+    const quarter = { ...defaultEventSettings, enabled: true, chance: 25 };
+    expect(eventDue(quarter, [], 5, 'abc')).toBe(eventDue(quarter, [], 5, 'abc'));
+    expect(eventRoll('abc', 5)).toBe(eventRoll('abc', 5));
+    let hits = 0;
+    for (let i = 0; i < 2000; i++) if (eventDue(quarter, [], 1 + i, `s-${i % 7}`)) hits += 1;
+    expect(hits / 2000).toBeGreaterThan(0.2);
+    expect(hits / 2000).toBeLessThan(0.3);
+  });
+
+  it('alte Einstellungen werden umgerechnet', () => {
+    const base = { enabled: true, kinds: ['sound' as const], durationOrders: 3 };
+    expect(normalizeEventSettings({ ...base, trigger: { kind: 'start' } })).toMatchObject({
+      chance: 100,
+      atStart: true,
+      afterOrders: false,
+    });
+    expect(
+      normalizeEventSettings({ ...base, trigger: { kind: 'afterOrders', count: 2 } }),
+    ).toMatchObject({ chance: 50, atStart: false, afterOrders: true, durationOrders: 3 });
+    expect(normalizeEventSettings({ ...base, trigger: { kind: 'manual' } })).toMatchObject({
+      chance: 0,
+      atStart: false,
+      afterOrders: false,
+    });
   });
 
   it('atmosphärische Bedingungen gelten bis zur vereinbarten Auftragszahl', () => {

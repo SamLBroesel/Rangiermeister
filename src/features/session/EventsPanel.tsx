@@ -20,7 +20,7 @@ import { findTrackSystem } from '../../library/trackSystems';
 import { sessionTraits } from '../../library/traits';
 import { gameRepository, repository } from '../../storage/instance';
 import { ConcurrentEditError } from '../../storage/repository';
-import { Button, Notice, Panel, Tag } from '../../ui/components';
+import { Button, Notice, Panel } from '../../ui/components';
 
 function completedOf(orders: readonly OrderRecord[]): number {
   return orders.filter((order) => order.status === 'completed').length;
@@ -58,7 +58,7 @@ export function useEventProposal(session: Session, orders: readonly OrderRecord[
     session.status === 'active' &&
     orders !== null &&
     !open &&
-    eventDue(session.settings.events, session.events ?? [], completed);
+    eventDue(session.settings.events, session.events ?? [], completed, session.id);
   useEffect(() => {
     if (!due) return;
     propose(session, completed).catch((error: unknown) => {
@@ -129,8 +129,8 @@ export function EventsPanel({
   return (
     <Panel title="Betriebsbedingungen">
       <p className="small muted">
-        <Tag>Entwurf</Tag> Ereignisse wirken erst nach deiner Bestätigung. Während eines offenen
-        Auftrags gibt es keine Ereignisse.
+        Ereignisse wirken erst nach Bestätigung. Während eines offenen Auftrags gibt es keine
+        Ereignisse.
       </p>
       {proposed && (
         <div className="event-card">
@@ -196,7 +196,7 @@ export function EventsPanel({
       {!proposed && active.length === 0 && (
         <p className="small">Derzeit gilt keine besondere Betriebsbedingung.</p>
       )}
-      {settings.trigger.kind === 'manual' && !proposed && (
+      {!proposed && (
         <Button
           disabled={busy || open}
           onClick={() =>

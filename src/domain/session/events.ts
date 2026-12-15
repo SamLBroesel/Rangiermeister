@@ -1,10 +1,13 @@
 // Betriebsbedingungen und Ereignisse (docs/Betriebsbedingungen.md). Optional, standardmäßig aus.
+// Auslösung (15.12.2026): zufällig mit einstellbarer Wahrscheinlichkeit, wahlweise zu Beginn und
+// nach jedem erledigten Auftrag. Der Wurf ist je Betriebstag und Stand fest (Neuladen würfelt
+// nicht neu).
 // Ein Ereignis wird vorgeschlagen und wirkt erst nach Bestätigung durch den Spieler (reale
 // Umsetzung). Kein Ereignis während eines offenen Auftrags. Nicht anwendbare Ereignisse werden
 // übersprungen. Ereignisse, die Fahrzeuge ändern, erhöhen die Zustandsrevision und machen damit
 // alte Lösungen ungültig. Atmosphärische Bedingungen gelten für eine Zahl erledigter Aufträge.
 // Häufigkeit und Dauer sind Entwurfswerte.
-import { randomInt, shuffle, type Rng } from '../random';
+import { createRng, randomInt, seedFrom, shuffle, type Rng } from '../random';
 import type { ShuntingModel } from '../shunting/state';
 import { locationSequence, stateFromPlacements } from '../shunting/state';
 import { openLocations } from '../track/locations';
@@ -53,12 +56,18 @@ export function isAtmospheric(kind: EventKind): boolean {
   return atmospheric.has(kind);
 }
 
-export type EventTrigger =
+/** Frühere Auslösung (bis 15.12.2026), nur noch zum Lesen alter Betriebstage. */
+export type LegacyEventTrigger =
   { kind: 'start' } | { kind: 'afterOrders'; count: number } | { kind: 'manual' };
 
 export interface EventSettings {
   enabled: boolean;
-  trigger: EventTrigger;
+  /** Wahrscheinlichkeit in Prozent, dass zu einem Auslösezeitpunkt ein Ereignis eintritt. */
+  chance: number;
+  /** Auslösung zu Beginn des Betriebstags. */
+  atStart: boolean;
+  /** Auslösung nach jedem erledigten Auftrag. */
+  afterOrders: boolean;
   kinds: EventKind[];
   /** Dauer atmosphärischer Bedingungen in erledigten Aufträgen (Entwurf: 2). */
   durationOrders: number;
@@ -66,10 +75,44 @@ export interface EventSettings {
 
 export const defaultEventSettings: EventSettings = {
   enabled: false,
-  trigger: { kind: 'afterOrders', count: 2 },
+  chance: 25,
+  atStart: true,
+  afterOrders: true,
   kinds: [...eventKinds],
   durationOrders: 2,
 };
+
+/** Einstellungen alter Betriebstage (mit trigger) in die heutige Form überführen. */
+export function normalizeEventSettings(
+  raw: (Partial<EventSettings> & { trigger?: LegacyEventTrigger }) | undefined,
+): EventSettings | undefined {
+  if (!raw) return undefined;
+  const base = {
+    enabled: raw.enabled ?? false,
+    kinds: raw.kinds ?? [...eventKinds],
+    durationOrders: raw.durationOrders ?? defaultEventSettings.durationOrders,
+  };
+  if (typeof raw.chance === 'number') {
+    return {
+      ...base,
+      chance: raw.chance,
+      atStart: raw.atStart ?? false,
+      afterOrders: raw.afterOrders ?? false,
+    };
+  }
+  const trigger = raw.trigger;
+  if (trigger?.kind === 'start') return { ...base, chance: 100, atStart: true, afterOrders: false };
+  if (trigger?.kind === 'afterOrders') {
+    return {
+      ...base,
+      chance: Math.round(100 / Math.max(1, trigger.count)),
+      atStart: false,
+      afterOrders: true,
+    };
+  }
+  if (trigger?.kind === 'manual') return { ...base, chance: 0, atStart: false, afterOrders: false };
+  return { ...defaultEventSettings, ...base };
+}
 
 export interface EventChange {
   /** Ersetztes oder abgeholtes Fahrzeug. */
@@ -93,21 +136,28 @@ export interface SessionEvent {
   proposedAt: string;
 }
 
+/**
+ * Tritt bei diesem Stand ein Ereignis ein? Zu Beginn (0 erledigte Aufträge) bzw. nach jedem
+ * erledigten Auftrag wird einmal mit der eingestellten Wahrscheinlichkeit gewürfelt; der Wurf
+ * hängt nur von Betriebstag und Stand ab.
+ */
 export function eventDue(
-  settings: EventSettings | undefined,
+  rawSettings: EventSettings | undefined,
   events: readonly SessionEvent[],
   completed: number,
+  sessionId: string,
 ): boolean {
+  const settings = normalizeEventSettings(rawSettings);
   if (!settings?.enabled) return false;
   if (events.some((event) => event.status === 'proposed')) return false;
-  const trigger = settings.trigger;
-  if (trigger.kind === 'manual') return false;
-  if (trigger.kind === 'start') return events.length === 0;
-  return (
-    completed > 0 &&
-    completed % trigger.count === 0 &&
-    !events.some((event) => event.atCompleted === completed)
-  );
+  if (events.some((event) => event.atCompleted === completed)) return false;
+  if (completed === 0 ? !settings.atStart : !settings.afterOrders) return false;
+  return eventRoll(sessionId, completed) < settings.chance;
+}
+
+/** Fester Wurf 0…<100 je Betriebstag und Stand. */
+export function eventRoll(sessionId: string, completed: number): number {
+  return createRng(seedFrom(`${sessionId}-event-${completed}`))() * 100;
 }
 
 /** Aktive atmosphärische Bedingungen beim aktuellen Stand. */

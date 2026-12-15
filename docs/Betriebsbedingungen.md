@@ -1,5 +1,5 @@
 # Betriebsbedingungen und Ereignisse
-Optionales Modul, standardmäßig aus. Auslösung konfigurierbar: zu Beginn, nach N abgeschlossenen Aufträgen oder manuell; kein Ereignis während eines unbestätigten Auftrags. Häufigkeit noch nicht festgelegt. Ereignisse mit Dauer, Voraussetzungen, Effekt und Rücknahme modellieren.
+Optionales Modul, standardmäßig aus. Auslösung (seit 15.12.2026): zufällig mit einstellbarer Wahrscheinlichkeit in Prozent (Standard 25 %), wahlweise zu Beginn des Betriebstags und nach jedem erledigten Auftrag; zusätzlich lässt sich im Betriebstag jederzeit ein Ereignis von Hand ziehen. Der Wurf ist je Betriebstag und Stand fest (Neuladen würfelt nicht neu). Kein Ereignis während eines unbestätigten Auftrags. Gewichtung der Arten noch offen. Ereignisse mit Dauer, Voraussetzungen, Effekt und Rücknahme modellieren.
 
 | Ereignis | Wirkung / Prüfung |
 |---|---|

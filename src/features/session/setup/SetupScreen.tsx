@@ -1,7 +1,7 @@
 // Aufstellungsbildschirm (Änderung „Aufstellen“, docs/Aufstellung.md). Lädt immer den bekannten
 // Zustand der Anlage; ändern und neu erzeugen ist möglich, aber nicht nötig. Der Bildschirm sieht
-// beim Laden und beim Ändern gleich aus. Bereiche (aufklappbar): 1. Optionen, 2. Verfügbare
-// Fahrzeuge, 3. Aufstellplan, 4. Spielregeln.
+// beim Laden und beim Ändern gleich aus. Bereiche (aufklappbar): 1. Optionen (inklusive
+// Spielmodus, Spielende und Ereignisse), 2. Verfügbare Fahrzeuge, 3. Aufstellplan.
 import { useState, type ReactNode } from 'react';
 import { navigate } from '../../../app/navigation';
 import { notify, notifyError } from '../../../app/toasts';
@@ -45,7 +45,12 @@ import { layoutStateRepository, sessionRepository } from '../../../storage/insta
 import { locationImageUrl } from '../../../ui/assets';
 import { Button, Dialog, Icon, Notice, Stepper, Toggle } from '../../../ui/components';
 import { VehicleImage } from '../../../ui/VehicleImage';
-import { defaultPlayMode, PlayModePanel, playerNames, type PlayModeValue } from '../PlayModePanel';
+import {
+  defaultPlayMode,
+  PlayModeOptions,
+  playerNames,
+  type PlayModeValue,
+} from '../PlayModePanel';
 import { SetupPlan, SetupSlotList, type SlotRef } from './SetupPlan';
 
 function Section({
@@ -458,6 +463,7 @@ export function SetupScreen(props: SetupScreenProps) {
               ))}
             </div>
           </div>
+          <PlayModeOptions value={playMode} onChange={setPlayMode} />
         </div>
       </Section>
 
@@ -553,10 +559,6 @@ export function SetupScreen(props: SetupScreenProps) {
             onRemove={(slot) => setGrid(setSlot(grid, slot.locationId, slot.index, null))}
           />
         </details>
-      </Section>
-
-      <Section number={4} title="Spielregeln">
-        <PlayModePanel value={playMode} onChange={setPlayMode} />
       </Section>
 
       <div className="button-row">
