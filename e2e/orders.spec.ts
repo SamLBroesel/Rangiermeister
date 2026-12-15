@@ -184,7 +184,6 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung bestätigen.
   await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Zwischenstand erfassen' }).click();
   // Rangierpositionen (weichenfreie Gleise ohne Standort) stehen beim Zwischenstand zur Wahl.
   await page.locator('.setup-slots__details summary').click();
   await expect(page.getByText(/Rangierposition 1/).first()).toBeVisible();

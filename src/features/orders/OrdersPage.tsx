@@ -22,11 +22,9 @@ import {
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, EmptyState, Notice, Panel } from '../../ui/components';
-import { VehicleImage } from '../../ui/VehicleImage';
-import { TraitBadge } from '../session/SetupView';
 import { traitRule } from '../../domain/traits/traitRules';
 import { goalSignature } from '../../domain/shunting/goal';
-import { OrderCard } from './OrderCard';
+import { LocoCard, OrderCard } from './OrderCard';
 import { contextRequest, vehicleLabel } from './orderRequest';
 import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
@@ -319,34 +317,7 @@ function LocoCards({
                   if (checked && !locked) onSelect(null);
                 }}
               />
-              <article className="loco-card" aria-label={name}>
-                <h3 className="loco-card__name">{name}</h3>
-                <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-card__image" />
-                {vehicle && (
-                  <ul className="loco-card__features" aria-label="Ausstattung">
-                    {(
-                      [
-                        ['Sound', vehicle.sound],
-                        ['Licht', vehicle.light],
-                        ['Rauch', vehicle.smoke],
-                        ['Digitalkupplung', vehicle.coupling === 'digital'],
-                      ] as const
-                    ).map(([label, yes]) => (
-                      <li key={label} className={yes ? '' : 'loco-card__feature--no'}>
-                        {label}: {yes ? 'ja' : 'nein'}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {trait ? (
-                  <>
-                    <TraitBadge trait={trait} />
-                    <p className="loco-card__trait">{traitText(trait)}</p>
-                  </>
-                ) : (
-                  <p className="loco-card__trait loco-card__trait--none">Ohne Eigenschaft</p>
-                )}
-              </article>
+              <LocoCard vehicle={vehicle} trait={trait} name={name} />
             </label>
             {action && trait && (
               <div className="order-slot__actions">
