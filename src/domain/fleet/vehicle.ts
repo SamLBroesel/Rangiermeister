@@ -212,6 +212,26 @@ export function displayName(vehicle: Pick<VehicleData, 'name'>): string {
   return vehicle.name;
 }
 
+export type VehicleSort = 'default' | 'length-asc' | 'length-desc' | 'axles-asc' | 'axles-desc';
+
+/** Sortiert nach Länge oder Achsen; Fahrzeuge ohne Wert stehen immer am Ende, Gleichstand nach Name. */
+export function sortVehicles<T extends Pick<VehicleData, 'name' | 'axles' | 'measuredLengthMm'>>(
+  vehicles: readonly T[],
+  sort: VehicleSort,
+): T[] {
+  if (sort === 'default') return [...vehicles];
+  const field = sort.startsWith('length') ? 'measuredLengthMm' : 'axles';
+  const factor = sort.endsWith('desc') ? -1 : 1;
+  return [...vehicles].sort((a, b) => {
+    const x = a[field];
+    const y = b[field];
+    if (x === null && y === null) return a.name.localeCompare(b.name, 'de');
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return (x - y) * factor || a.name.localeCompare(b.name, 'de');
+  });
+}
+
 /** Reine Fahrzeugdaten ohne Verwaltungsfelder (für Änderungen). */
 export function vehicleDataOf(vehicle: Vehicle): VehicleData {
   return {
