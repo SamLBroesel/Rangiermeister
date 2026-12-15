@@ -1,7 +1,13 @@
 // Musterlösung in Worten: jede Fahrt als Schritt mit Lok, geschobenen und gezogenen Wagen.
 import type { LayoutContent } from '../track/layout';
 import type { Network } from './network';
-import { possibleMoves, type Move, type ShuntingModel, type ShuntingState } from './state';
+import {
+  possibleMoves,
+  turnSegment,
+  type Move,
+  type ShuntingModel,
+  type ShuntingState,
+} from './state';
 
 export interface SolutionStep {
   number: number;
@@ -60,8 +66,10 @@ export function describeSolution(
     const segmentIndex = model.network.segmentIndex.get(move.fromSegment) ?? -1;
     const current = state.segments[segmentIndex] ?? [];
     const position = current.indexOf(move.locoId);
-    const pushed =
+    const ahead =
       move.exitEnd === 'b' ? current.slice(position + 1).reverse() : current.slice(0, position);
+    // Nur Loks davor: Sie machen Platz (gehört nicht zum Auftrag) und werden nicht geschoben.
+    const pushed = ahead.some((id) => model.vehicles.get(id)?.kind === 'wagon') ? ahead : [];
     const pulled =
       move.exitEnd === 'b'
         ? current.slice(position - move.pulled, position).reverse()
@@ -72,8 +80,12 @@ export function describeSolution(
     if (pushed.length > 0) parts.push(`schiebt ${list(pushed.map(vehicleName))}`);
     if (pulled.length > 0) parts.push(`zieht ${list(pulled.map(vehicleName))}`);
     if (pushed.length === 0 && pulled.length === 0) parts[0] += ' (allein)';
-    steps.push({ number: index + 1, text: `${parts.join(' und ')}.` });
     const next = applyMove(model, state, move);
+    const turn = next !== null && turnSegment(model, next) >= 0;
+    steps.push({
+      number: index + 1,
+      text: `${parts.join(' und ')}${turn ? ', hält dort nur zum Wenden' : ''}.`,
+    });
     if (!next) break;
     state = next;
   }

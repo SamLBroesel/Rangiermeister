@@ -7,8 +7,16 @@
 // Fahrt: Eine Lok verlässt ihren Abschnitt über ein Ende. Alle Fahrzeuge zwischen Lok und diesem
 // Ende schiebt sie mit (sie stehen im Weg), dahinter nimmt sie 0…n gekuppelte Wagen mit. Der
 // gesamte Verband fährt über eine Fahrstraße (durchfahrene Abschnitte müssen frei sein) und steht
-// danach vollständig im Zielabschnitt. Andere Loks werden nicht geschleppt; steht eine im Weg,
-// parkt sie allein um (helperIds, ohne Wagen).
+// danach vollständig im Zielabschnitt. Andere Loks werden nicht geschleppt.
+//
+// Regeln vom 15.12.2026:
+// - Stehen zwischen der Lok und dem Ausfahrende nur andere Loks, gilt sie als frei: Die anderen
+//   Loks machen Platz und stehen danach wieder im Gleis. Dieses Umparken gehört nicht zum Auftrag
+//   und wird nicht als Fahrt gezählt. Steht auch nur ein Wagen dazwischen, geht das nicht.
+// - Wendehalt: Eine Fahrt darf auf einem Gleis ohne Standort oder (mit Wagen) auf einem Gleis nur
+//   für Loks anhalten, um die Richtung zu wechseln, wenn der ganze Verband dort hinter die Weiche
+//   passt und das Gleis leer ist. Danach muss derselbe Verband vollständig weiterfahren; enden
+//   oder etwas abstellen darf er dort nicht.
 import type { Placement, SessionVehicle } from '../session/session';
 import { routeKey, type End, type Network, type NetworkRoute } from './network';
 
@@ -81,6 +89,20 @@ export function stateFromPlacements(
   return { segments };
 }
 
+/**
+ * Abschnitt, auf dem gerade ein Verband zum Wenden hält (oder -1): ein Gleis ohne Standort mit
+ * Fahrzeugen oder ein Gleis nur für Loks mit Wagen. Abstellen ist dort nie erlaubt, daher ist das
+ * am Zustand allein erkennbar.
+ */
+export function turnSegment(model: ShuntingModel, state: ShuntingState): number {
+  return model.network.segments.findIndex((segment, index) => {
+    const list = state.segments[index] ?? [];
+    if (list.length === 0) return false;
+    if (segment.locationId === null) return true;
+    return !segment.wagonsAllowed && list.some((id) => model.vehicles.get(id)?.kind === 'wagon');
+  });
+}
+
 export function stateKey(state: ShuntingState): string {
   return state.segments.map((list) => list.join(',')).join('|');
 }
@@ -151,23 +173,19 @@ export function locoFree(
   );
 }
 
-/**
- * helperIds: andere Loks, die nur allein umparken dürfen (Entscheidung 15.12.2026): Eine Lok, die
- * von einer anderen Lok eingeparkt ist, bleibt einsetzbar; die andere Lok fährt dafür solo weg,
- * ohne Wagen zu schieben oder zu ziehen.
- */
 export function possibleMoves(
   model: ShuntingModel,
   state: ShuntingState,
   locoIds: readonly string[],
-  helperIds: readonly string[] = [],
 ): MoveOption[] {
   const result: MoveOption[] = [];
   const { network } = model;
-  const helpers = new Set(helperIds.filter((id) => !locoIds.includes(id)));
-  for (const locoId of [...locoIds, ...helpers]) {
-    const solo = helpers.has(locoId);
+  const turning = turnSegment(model, state);
+  const isWagon = (id: string) => model.vehicles.get(id)?.kind === 'wagon';
+  for (const locoId of locoIds) {
     const segmentIndex = state.segments.findIndex((list) => list.includes(locoId));
+    // Nach einem Wendehalt fährt nur der haltende Verband weiter, und zwar vollständig.
+    if (turning >= 0 && segmentIndex !== turning) continue;
     const segment = network.segments[segmentIndex];
     const list = state.segments[segmentIndex];
     if (!segment || !list) continue;
@@ -179,22 +197,22 @@ export function possibleMoves(
       // Vor der Lok (Richtung Ausfahrt), vorderstes Fahrzeug zuerst; dahinter, nächstes zuerst.
       const ahead = exitEnd === 'b' ? list.slice(position + 1).reverse() : list.slice(0, position);
       const behind = exitEnd === 'b' ? list.slice(0, position).reverse() : list.slice(position + 1);
-      if (ahead.some((id) => model.vehicles.get(id)?.kind !== 'wagon')) continue;
-      if (solo && ahead.length > 0) continue;
+      // Nur Loks davor: sie machen Platz und bleiben im Gleis. Wagen und Loks gemischt: gesperrt.
+      const bypass = ahead.length > 0 && ahead.every((id) => !isWagon(id));
+      if (!bypass && ahead.some((id) => !isWagon(id))) continue;
+      const pushed = bypass ? [] : ahead;
       let maxPulled = 0;
-      while (
-        !solo &&
-        maxPulled < behind.length &&
-        model.vehicles.get(behind[maxPulled] ?? '')?.kind === 'wagon'
-      ) {
+      while (maxPulled < behind.length && isWagon(behind[maxPulled] ?? '')) {
         maxPulled += 1;
       }
       for (let pulled = 0; pulled <= maxPulled; pulled += 1) {
+        // Vom Wendehalt geht es nur mit allem weiter, was dort steht.
+        if (turning >= 0 && pulled !== behind.length) continue;
         // Verband in Fahrtrichtung: vorderstes Fahrzeug zuerst.
-        const consist = [...ahead, locoId, ...behind.slice(0, pulled)];
+        const consist = [...pushed, locoId, ...behind.slice(0, pulled)];
         const consistLength = lengthOf(model, consist);
-        const remaining =
-          exitEnd === 'b' ? list.slice(0, position - pulled) : list.slice(position + 1 + pulled);
+        const moving = new Set(consist);
+        const remaining = list.filter((id) => !moving.has(id));
         for (const route of routes) {
           const targetIndex = network.segmentIndex.get(route.toSegment);
           const target = targetIndex === undefined ? undefined : network.segments[targetIndex];
@@ -208,8 +226,9 @@ export function possibleMoves(
             continue;
           }
           if (lengthOf(model, targetList) + consistLength > target.capacityMm) continue;
-          // Auf Gleisen nur für Loks dürfen keine Wagen abgestellt werden.
-          if (!target.wagonsAllowed && consist.length > 1) continue;
+          // Gleis ohne Standort oder Gleis nur für Loks mit Wagen: nur Wendehalt auf leerem Gleis.
+          const turn = target.locationId === null || (!target.wagonsAllowed && consist.length > 1);
+          if (turn && targetList.length > 0) continue;
           const segments = state.segments.slice();
           segments[segmentIndex] = remaining;
           // Einfahrt über Ende a: das vorderste Fahrzeug steht am tiefsten (Richtung b).

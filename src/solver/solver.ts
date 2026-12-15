@@ -129,12 +129,7 @@ export function solve(
   budget: SolveBudget = defaultBudget,
   now: () => number = () => performance.now(),
   rule: MoveRule = noRule,
-  /** Andere Loks, die nur allein umparken dürfen; für sie gelten die Fahrregeln nicht. */
-  helperIds: readonly string[] = [],
 ): SolveResult {
-  const helpers = helperIds.filter((id) => !locoIds.includes(id));
-  const ruled = (tag: string, option: { move: Move; wagons: string[]; pullable: number }) =>
-    locoIds.includes(option.move.locoId) ? rule.next(tag, option) : tag;
   const deadline = now() + budget.timeMs;
   const breadthNodes = Math.floor(budget.maxNodes * (budget.breadthShare ?? 0.3));
 
@@ -151,9 +146,7 @@ export function solve(
 
   // Erreicht erst, wenn zusätzlich keine Lok eingesperrt ist (außer unbeteiligten Loks, die es schon
   // zu Beginn waren; vgl. newlyTrappedLoco, hier für alle Loks der Suche).
-  const trappedBefore = new Set(
-    trappedLocos(model, start).filter((id) => !locoIds.includes(id) && !helpers.includes(id)),
-  );
+  const trappedBefore = new Set(trappedLocos(model, start).filter((id) => !locoIds.includes(id)));
   const reached = (state: ShuntingState) =>
     goalSatisfied(model, state, goal) &&
     trappedLocos(model, state).every((id) => trappedBefore.has(id));
@@ -178,8 +171,8 @@ export function solve(
     if (!entry) break;
     const { key, state, tag } = entry;
     expanded += 1;
-    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds, helpers)) {
-      const nextTag = ruled(tag, { move, wagons, pullable });
+    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons, pullable });
       if (nextTag === null) continue;
       const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;
@@ -232,8 +225,8 @@ export function solve(
     const { key, state, tag } = entry;
     expanded += 1;
     const g = (depth.get(key) ?? 0) + 1;
-    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds, helpers)) {
-      const nextTag = ruled(tag, { move, wagons, pullable });
+    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
+      const nextTag = rule.next(tag, { move, wagons, pullable });
       if (nextTag === null) continue;
       const nextKey = keyOf(next, nextTag);
       if (visits.has(nextKey)) continue;

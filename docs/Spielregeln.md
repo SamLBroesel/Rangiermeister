@@ -9,9 +9,9 @@ Erst die Anlage wählen, dann die Aufstellung (Details: docs/Aufstellung.md). Je
 - Die Zahl der Auftragsangebote (1–5, Standard 3) und die angebotenen Schwierigkeiten (leicht, mittel, schwer; mindestens eine, Standard alle) werden beim Aufstellen festgelegt und gilt für den ganzen Betriebstag. Neue Angebote gibt es nur nach einem erledigten, abgebrochenen oder verworfenen Auftrag; Neuladen zieht keine neuen.
 - Aufstellung erst nach Bestätigung verbindlich. Jeder bestätigte Zustand des Betriebstags (auch das Spielende) wird zum Zustand der Anlage.
 
-Eingesperrte Lok: Am Ende eines Auftrags steht keine Lok so, dass zwischen ihr und jeder Zufahrt ihres Gleises Wagen stehen (auch nicht am Prellbock). Andere Loks dazwischen zählen nicht. Eine Lok, die von einer anderen Lok eingeparkt ist, darf trotzdem gewählt werden; die andere Lok parkt dafür allein (ohne Wagen) um und steht am Ende wieder in einem Standort. Diese Umparkfahrten gehören zur Musterlösung. Zwischendurch darf auch auf Gleisen ohne Standort geparkt werden. Zufälliges Aufstellen sperrt keine Lok ein; von Hand eingesperrte Loks nennt die Aufstellung als Hinweis.
+Eingesperrte Lok: Am Ende eines Auftrags steht keine Lok so, dass zwischen ihr und jeder Zufahrt ihres Gleises Wagen stehen (auch nicht am Prellbock). Andere Loks dazwischen zählen nicht. Eine Lok, vor der im Gleis nur andere Loks stehen, gilt als frei und kann jeden Auftrag übernehmen; die anderen Loks machen dafür Platz, das gehört nicht zum Auftrag. Steht ein Wagen dazwischen, ist sie nicht frei. Auf Gleisen ohne Standort darf eine Rangierfahrt nur zum Wenden halten, wenn der ganze Verband hinter die Weiche passt; danach fährt sie vollständig weiter, abgestellt wird dort nichts. Zufälliges Aufstellen sperrt keine Lok ein; von Hand eingesperrte Loks nennt die Aufstellung als Hinweis.
 
-Gleise nur für Loks: Dort werden nie Wagen abgestellt, weder als Auftragsziel noch zwischendurch in einer Musterlösung.
+Gleise nur für Loks: Dort werden nie Wagen abgestellt, weder als Auftragsziel noch zwischendurch in einer Musterlösung. Mit Wagen hineinfahren, um zu wenden, ist erlaubt, wenn das Gleis leer ist und danach alles wieder hinausfährt.
 
 Benennung: Fahrzeuge werden in Texten und Karten nur mit ihrem Namen genannt; die Nummer steht in den Fahrzeugdaten.
 

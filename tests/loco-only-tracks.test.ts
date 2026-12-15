@@ -1,9 +1,10 @@
 // Auf Standorten nur für Loks („Wagen erlaubt“ aus) dürfen keine Wagen abgestellt werden:
-// weder als Auftragsziel noch zwischendurch in einer Musterlösung.
+// weder als Auftragsziel noch zwischendurch in einer Musterlösung. Mit Wagen hineinfahren, um zu
+// wenden, ist erlaubt (Regel vom 15.12.2026), wenn das Gleis leer ist und danach alles weiterfährt.
 import { describe, expect, it } from 'vitest';
 import type { Placement, SessionVehicle } from '../src/domain/session/session';
 import { buildNetwork } from '../src/domain/shunting/network';
-import { createModel, possibleMoves } from '../src/domain/shunting/state';
+import { createModel, possibleMoves, turnSegment } from '../src/domain/shunting/state';
 import { updateLocation } from '../src/domain/track/locations';
 import { generateOrders } from '../src/generator/orders';
 import { replay } from '../src/solver/replay';
@@ -34,15 +35,39 @@ describe('Gleise nur für Loks', () => {
     segments: network.segments.map((_, index) => (index === headIndex ? list : [])),
   });
 
-  it('die Lok darf allein hinein, mit Wagen nicht', () => {
+  it('die Lok darf allein hinein, mit Wagen nur zum Wenden', () => {
     expect(network.segments.find((s) => s.id === g2)?.wagonsAllowed).toBe(false);
+    const g2Index = network.segments.findIndex((s) => s.id === g2);
     for (const list of [['W1', 'L'], ['L', 'W1'], ['L']]) {
       const intoG2 = possibleMoves(model, inHeadshunt(list), ['L']).filter(
         (m) => m.move.toSegment === g2,
       );
-      for (const option of intoG2) expect(option.wagons).toEqual([]);
-      if (list.length === 1) expect(intoG2.length).toBeGreaterThan(0);
+      expect(intoG2.length).toBeGreaterThan(0);
+      for (const option of intoG2) {
+        // Vom Wendehalt im Ausziehgleis fährt der ganze Verband weiter.
+        expect(option.wagons.length).toBe(list.length - 1);
+        expect(turnSegment(model, option.next)).toBe(list.length > 1 ? g2Index : -1);
+      }
     }
+    // Vom Wendehalt in Gleis 2 geht es nur vollständig weiter (nichts bleibt dort stehen).
+    const halted = {
+      segments: network.segments.map((_, index) => (index === g2Index ? ['W1', 'L'] : [])),
+    };
+    const onward = possibleMoves(model, halted, ['L']);
+    expect(onward.length).toBeGreaterThan(0);
+    for (const option of onward) expect(option.next.segments[g2Index]).toEqual([]);
+  });
+
+  it('Wendehalt mit Wagen nur auf leerem Gleis (dort parkt schon eine Lok: nicht)', () => {
+    const withL2 = createModel(network, [...vehicles, vehicle('L2', 'locomotive', 110)]);
+    const g2Index = network.segments.findIndex((s) => s.id === g2);
+    const state = {
+      segments: network.segments.map((_, index) =>
+        index === headIndex ? ['W1', 'L'] : index === g2Index ? ['L2'] : [],
+      ),
+    };
+    const intoG2 = possibleMoves(withL2, state, ['L']).filter((m) => m.move.toSegment === g2);
+    expect(intoG2).toEqual([]);
   });
 
   it('Aufträge stellen dort nie Wagen ab, auch nicht zwischendurch', () => {
@@ -73,15 +98,14 @@ describe('Gleise nur für Loks', () => {
   });
 
   it('Replay lehnt das Abstellen von Wagen dort ab', () => {
-    // Dieselbe Fahrt ist auf der Anlage ohne Einschränkung möglich (Lok schiebt W1 nach Gleis 2).
-    const free = createModel(buildNetwork(base, system), vehicles);
+    // Lok schiebt W1 nach Gleis 2 und endet dort: nur ein Wendehalt, kein Abstellen.
     const state = inHeadshunt(['W1', 'L', 'W2']);
-    const forged = possibleMoves(free, state, ['L']).find(
+    const into = possibleMoves(model, state, ['L']).find(
       (m) => m.move.toSegment === g2 && m.wagons.length > 0,
     );
-    expect(forged).toBeDefined();
-    const checked = replay(content, system, model, state, [forged!.move], { conditions: [] });
+    expect(into).toBeDefined();
+    const checked = replay(content, system, model, state, [into!.move], { conditions: [] });
     expect(checked.ok).toBe(false);
-    if (!checked.ok) expect(checked.reason).toMatch(/nur für Loks/);
+    if (!checked.ok) expect(checked.reason).toMatch(/Wendehalt/);
   });
 });

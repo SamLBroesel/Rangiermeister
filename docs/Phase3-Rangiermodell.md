@@ -20,21 +20,24 @@ Grundsatz: keine unbewiesenen Aufträge.
 - **Fahrt:** Eine Lok verlässt ihren Abschnitt über ein Ende.
   - Alles zwischen Lok und diesem Ende schiebt sie mit, dahinter zieht sie 0…n Wagen.
   - Der Verband muss danach vollständig in den Zielabschnitt passen.
-  - Andere Loks werden weder geschoben noch geschleppt. Steht eine andere Lok im Weg (etwa vor der
-    gewählten Lok im selben Gleis), darf sie allein umparken: Solofahrt ohne Wagen, die
-    Fahrregeln der Lokeigenschaften gelten dafür nicht (Entscheidung 15.12.2026, `solver-2`). Der
-    Generator versucht das nur, wenn der Auftrag ohne Umparken nicht lösbar ist; das Replay prüft,
-    dass andere Loks wirklich nur allein fahren. Am Ende stehen auch umgeparkte Loks in Standorten
-    und frei.
+  - Andere Loks werden weder geschoben noch geschleppt. Stehen zwischen der Lok und dem
+    Ausfahrende nur andere Loks, gilt sie trotzdem als frei: Die anderen Loks machen Platz und
+    stehen danach wieder im Gleis. Dieses Umparken gehört nicht zum Auftrag und ist keine Fahrt der
+    Musterlösung. Steht auch nur ein Wagen dazwischen, ist die Lok nicht frei (Entscheidung
+    15.12.2026, `solver-2`).
+  - Wendehalt: Eine Fahrt darf auf einem Gleis ohne Standort und mit Wagen auch auf einem Gleis
+    nur für Loks anhalten, um die Richtung zu wechseln. Das Gleis muss leer sein und der ganze
+    Verband hinter die Weiche passen. Danach fährt derselbe Verband vollständig weiter; enden oder
+    etwas abstellen darf er dort nicht. Der Halt ist eine eigene Fahrt der Musterlösung
+    („… hält dort nur zum Wenden“).
   - Weichenstellungen sind kein Zustand, weil auf Weichen nie Fahrzeuge stehen bleiben.
 - **Ziele** (`goal.ts`): Wagenfolgen je Standort, gezählt ab der Zufahrt (vorderster = der Zufahrt
   nächster Wagen).
   - Arten: vorne (`front`), hinten (`back`), genau (`exact`, leer = freiräumen), enthält
     (`contains`).
   - Immer gilt zusätzlich: Am Ende stehen alle Fahrzeuge in Standorten.
-  - Zwischenparken: Jeder weichenfreie Abschnitt ist ein Abstellplatz, auch ohne Standort (z. B.
-    beim Timesaver die Abschnitte zwischen den Weichen zum Umfahren eines Wagens). Nur am Ende
-    müssen alle Fahrzeuge in Standorten stehen.
+  - Abgestellt wird nur in Standorten, auch zwischendurch. Gleise ohne Standort dienen nur dem
+    Wendehalt (seit 15.12.2026; vorher durfte dort zwischendurch geparkt werden).
   - Keine eingesperrte Lok (Regel des Anwenders, 15.12.2026): Eine Lok ist eingesperrt, wenn
     zwischen ihr und jeder Zufahrt ihres Abschnitts (Ende ohne Prellbock) Wagen stehen, die sie
     gerade nicht bewegt; Loks dazwischen zählen nicht. Auch am Prellbock ist sie dann eingesperrt.
@@ -106,9 +109,8 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
   Loks werden weiter geprüft bzw. bei der Lokwahl gezeigt, stehen aber nicht auf der Karte; der
   Auftragstext steht nicht zusätzlich über der Karte.
 - Auf Standorten nur für Loks („Wagen erlaubt“ aus) werden keine Wagen abgestellt: Sie sind kein
-  Auftragsziel für Wagen, das Rangiermodell lässt dort nur Fahrten ohne Wagen enden (Durchfahren
-  bleibt erlaubt), und das Replay lehnt Abweichungen ab.
-- Die Modellgrenzen werden auf der Seite genannt.
+  Auftragsziel für Wagen. Mit Wagen darf ein Verband dort nur zum Wenden halten (siehe oben), und
+  das Replay lehnt Abweichungen ab.
 
 ## Bewusst offen
 

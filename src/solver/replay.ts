@@ -4,7 +4,10 @@
 // - Fahrweg Stück für Stück gegen die Gleisverbindungen der Anlage und die Katalog-Fahrwege,
 // - durchfahrene Abschnitte frei, keine Weiche doppelt befahren,
 // - Kapazität des Zielabschnitts aus den Katalog-Fahrweglängen neu berechnet,
-// - geschobene Fahrzeuge sind Wagen, gezogene Wagen hängen direkt hinter der Lok,
+// - geschobene Fahrzeuge sind Wagen, gezogene Wagen hängen direkt hinter der Lok; stehen nur
+//   Loks vor der Lok, machen sie Platz und bleiben im Gleis (Regel vom 15.12.2026),
+// - Wendehalt nur auf leerem Gleis ohne Standort bzw. (mit Wagen) nur für Loks; danach fährt
+//   derselbe Verband vollständig weiter, enden darf die Lösung dort nicht,
 // - Fahrregeln aus Lokeigenschaften sind eingehalten,
 // - am Ende ist das Zielprädikat erfüllt.
 import type { TrackSystem } from '../domain/track/catalog';
@@ -25,8 +28,6 @@ export function replay(
   moves: readonly Move[],
   goal: Goal,
   rule: MoveRule = noRule,
-  /** Gewählte Lok: Fahrten anderer Loks sind nur als Solofahrt (Umparken) erlaubt. */
-  primaryLocoId?: string,
 ): ReplayResult {
   const partner = new Map<string, PortRef>();
   for (const { a, b } of content.connections) {
@@ -69,9 +70,20 @@ export function replay(
     }
   }
 
+  const isWagon = (id: string) => model.vehicles.get(id)?.kind === 'wagon';
+  // Unabhängig von turnSegment: Abschnitt, auf dem ein Verband zum Wenden hält.
+  const turningIndex = () =>
+    model.network.segments.findIndex(
+      (segment, index) =>
+        (lists[index] ?? []).length > 0 &&
+        (segment.locationId === null ||
+          (!segment.wagonsAllowed && (lists[index] ?? []).some(isWagon))),
+    );
+
   for (const [stepIndex0, move] of moves.entries()) {
     const step = stepIndex0 + 1;
     const fail = (reason: string): ReplayResult => ({ ok: false, step, reason });
+    const turning = turningIndex();
     const source = segmentById.get(move.fromSegment);
     const target = segmentById.get(move.toSegment);
     if (!source || !target || source.index === target.index) return fail('Unbekannter Abschnitt.');
@@ -97,8 +109,16 @@ export function replay(
       pulledIds = list.slice(position + 1, position + 1 + move.pulled);
       stays = list.slice(position + 1 + move.pulled);
     }
-    if ([...pushedIds, ...pulledIds].some((id) => model.vehicles.get(id)?.kind !== 'wagon')) {
+    // Nur Loks vor der Lok: Sie machen Platz und bleiben im Gleis (gehört nicht zum Auftrag).
+    if (pushedIds.length > 0 && !pushedIds.some(isWagon)) {
+      stays = list.filter((id) => id !== move.locoId && !pulledIds.includes(id));
+      pushedIds = [];
+    }
+    if ([...pushedIds, ...pulledIds].some((id) => !isWagon(id))) {
       return fail('Eine andere Lok stünde im Verband.');
+    }
+    if (turning >= 0 && (turning !== source.index || stays.length > 0)) {
+      return fail('Nach dem Wendehalt muss der Verband vollständig weiterfahren.');
     }
     // Ziehbare Gruppe: zusammenhängende Wagen hinter der Lok bis zur nächsten Lok oder zum Ende.
     const behind =
@@ -110,13 +130,7 @@ export function replay(
     ) {
       pullable += 1;
     }
-    const helper = primaryLocoId !== undefined && move.locoId !== primaryLocoId;
-    if (helper && pushedIds.length + pulledIds.length > 0) {
-      return fail('Eine andere Lok darf nur allein umparken.');
-    }
-    const nextTag = helper
-      ? tag
-      : rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds], pullable });
+    const nextTag = rule.next(tag, { move, wagons: [...pushedIds, ...pulledIds], pullable });
     if (nextTag === null) return fail('Die Fahrt verstößt gegen eine Lokeigenschaft.');
     tag = nextTag;
 
@@ -180,9 +194,13 @@ export function replay(
       stepIndex += 1;
     }
 
-    // Auf Gleisen nur für Loks dürfen keine Wagen abgestellt werden.
-    if (!target.segment.wagonsAllowed && pushedIds.length + pulledIds.length > 0)
-      return fail('Wagen dürfen auf einem Gleis nur für Loks nicht abgestellt werden.');
+    // Gleis ohne Standort oder (mit Wagen) nur für Loks: nur Wendehalt auf einem leeren Gleis.
+    const turnTarget =
+      target.segment.locationId === null ||
+      (!target.segment.wagonsAllowed && pushedIds.length + pulledIds.length > 0);
+    if (turnTarget && (lists[target.index] ?? []).length > 0) {
+      return fail('Wendehalt nur auf einem leeren Gleis.');
+    }
 
     // Kapazität im Ziel.
     const targetCapacity = capacity(target.segment.id);
@@ -209,6 +227,13 @@ export function replay(
     lists = nextLists;
   }
 
+  if (turningIndex() >= 0) {
+    return {
+      ok: false,
+      step: moves.length,
+      reason: 'Die Lösung endet mit einem Wendehalt; dort darf nichts abgestellt werden.',
+    };
+  }
   const final = { segments: lists };
   // Keine Lok darf am Ende eingesperrt sein (fremde Wagen zwischen ihr und jeder Zufahrt).
   const trapped = newlyTrappedLoco(model, start, final, [

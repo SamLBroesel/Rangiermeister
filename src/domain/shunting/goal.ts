@@ -62,10 +62,15 @@ function sequenceMismatch(sequence: readonly string[], condition: SequenceCondit
   }
 }
 
+/** Fahrzeuge außerhalb von Standorten und Wagen auf Gleisen nur für Loks (nur Wendehalt). */
 function strayVehicles(model: ShuntingModel, state: ShuntingState): number {
   let count = 0;
   model.network.segments.forEach((segment, index) => {
-    if (segment.locationId === null) count += state.segments[index]?.length ?? 0;
+    const list = state.segments[index] ?? [];
+    if (segment.locationId === null) count += list.length;
+    else if (!segment.wagonsAllowed) {
+      count += list.filter((id) => model.vehicles.get(id)?.kind === 'wagon').length;
+    }
   });
   return count;
 }

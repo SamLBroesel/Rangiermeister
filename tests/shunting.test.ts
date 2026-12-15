@@ -371,9 +371,39 @@ describe('Replay', () => {
     expect(trappedLocos(two, { segments: [[], ['L', 'L2'], []] })).toEqual([]);
   });
 
-  it('eingeparkte Lok bleibt einsetzbar: die andere Lok parkt allein um (15.12.2026)', () => {
+  it('zugeparkt von Loks gilt als frei, von einem Wagen nicht (15.12.2026)', () => {
+    const three = createModel(model.network, [
+      ...vehicles,
+      vehicle('L2', 'locomotive', 110),
+      vehicle('L3', 'locomotive', 110),
+    ]);
+    const g1 = model.network.locations.get('G1')!;
+    const g1Index = model.network.segmentIndex.get(g1.segmentId)!;
+    const inG1 = (fromAccess: string[]): ShuntingState => ({
+      segments: model.network.segments.map((_, index) =>
+        index === g1Index ? (g1.accessEnd === 'a' ? fromAccess : [...fromAccess].reverse()) : [],
+      ),
+    });
+    // Gleis mit drei Loks: jede kann fahren, die anderen bleiben im Gleis (ohne eigene Fahrt).
+    const locos = inG1(['L3', 'L2', 'L']);
+    for (const id of ['L', 'L2', 'L3']) {
+      const options = possibleMoves(three, locos, [id]);
+      expect(options.length).toBeGreaterThan(0);
+      for (const option of options) {
+        expect(option.wagons).toEqual([]);
+        expect([...option.next.segments[g1Index]!].sort()).toEqual(
+          ['L', 'L2', 'L3'].filter((other) => other !== id),
+        );
+      }
+    }
+    // Zufahrt, L2, W1, L: L2 ist frei, L nicht (ein Wagen steht dazwischen und davor eine Lok).
+    const mixed = inG1(['L2', 'W1', 'L']);
+    expect(possibleMoves(three, mixed, ['L2']).length).toBeGreaterThan(0);
+    expect(possibleMoves(three, mixed, ['L'])).toEqual([]);
+  });
+
+  it('eingeparkte Lok löst Aufträge; das Platzmachen ist keine Fahrt der Lösung', () => {
     const two = createModel(model.network, [...vehicles, vehicle('L2', 'locomotive', 110)]);
-    // L steht in Gleis 1 hinter L2 (L2 zur Zufahrt hin), W1 in Gleis 2.
     const start = stateFromPlacements(
       two,
       place([
@@ -382,46 +412,24 @@ describe('Replay', () => {
         ['W1', 'G2', 0],
       ]),
     );
-    const goal: Goal = { conditions: [{ kind: 'contains', locationId: 'G1', wagonIds: ['W1'] }] };
-    expect(possibleMoves(two, start, ['L'])).toEqual([]);
-    expect(solve(two, start, goal, ['L']).status).toBe('UNSOLVABLE');
-    const solved = solve(two, start, goal, ['L'], undefined, undefined, undefined, ['L2']);
+    const goal: Goal = { conditions: [{ kind: 'vehicleIn', vehicleId: 'L', locationIds: ['G2'] }] };
+    const solved = solve(two, start, goal, ['L']);
     if (solved.status !== 'SOLVED') throw new Error(solved.status);
-    const helperMoves = solved.moves.filter((move) => move.locoId === 'L2');
-    expect(helperMoves.length).toBeGreaterThan(0);
-    expect(helperMoves.every((move) => move.pulled === 0)).toBe(true);
-    const checked = replay(fixture.content, system, two, start, solved.moves, goal, undefined, 'L');
+    expect(solved.moves.every((move) => move.locoId === 'L')).toBe(true);
+    // G1 → Ausziehgleis (Wendehalt) → G2.
+    expect(solved.moves).toHaveLength(2);
+    const checked = replay(fixture.content, system, two, start, solved.moves, goal);
     if (!checked.ok) throw new Error(checked.reason);
-    // Hilfsloks schieben und ziehen nie; das Replay weist eine solche Fahrt zurück.
-    const states: ShuntingState[] = [
-      { segments: [[], ['L'], ['W1', 'L2']] },
-      { segments: [[], ['L'], ['L2', 'W1']] },
-    ];
-    for (const state of states) {
-      const helperOptions = possibleMoves(two, state, ['L'], ['L2']).filter(
-        (option) => option.move.locoId === 'L2',
-      );
-      expect(helperOptions.every((option) => option.wagons.length === 0)).toBe(true);
-    }
-    const withWagons = states.flatMap((state) =>
-      possibleMoves(two, state, ['L2'])
-        .filter((option) => option.wagons.length > 0)
-        .map((option) => ({ state, option })),
-    );
-    expect(withWagons.length).toBeGreaterThan(0);
-    for (const { state, option } of withWagons) {
-      expect(
-        replay(
-          fixture.content,
-          system,
-          two,
-          state,
-          [option.move],
-          { conditions: [] },
-          undefined,
-          'L',
-        ),
-      ).toMatchObject({ ok: false, reason: 'Eine andere Lok darf nur allein umparken.' });
-    }
+    expect(locationSequence(two, checked.final, 'G1')).toEqual(['L2']);
+  });
+
+  it('Wendehalt auf Gleisen ohne Standort: nur leer, danach vollständig weiter, nie als Ende', () => {
+    const head = model.network.segments.findIndex((segment) => segment.locationId === null);
+    const halted: ShuntingState = {
+      segments: model.network.segments.map((_, index) => (index === head ? ['L', 'W1'] : [])),
+    };
+    const onward = possibleMoves(model, halted, ['L']);
+    expect(onward.length).toBeGreaterThan(0);
+    for (const option of onward) expect(option.next.segments[head]).toEqual([]);
   });
 });
