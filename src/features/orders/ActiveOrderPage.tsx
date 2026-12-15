@@ -404,6 +404,7 @@ function LocoChoice({
           const trait = session.traits.find((t) => t.id === entry.traitId);
           const solution = solutions?.[entry.vehicleId];
           const fixedElsewhere = locked !== null && locked !== entry.vehicleId;
+          const limit = limits.get(entry.vehicleId);
           const reason = fixedElsewhere
             ? 'Die Lok steht durch eine eingesetzte Eigenschaft fest.'
             : !solutions
@@ -413,7 +414,8 @@ function LocoChoice({
                 : offer.ineligible.find((i) => i.locoId === entry.vehicleId)?.reason;
           const selected = order.locoId === entry.vehicleId;
           const action = traitActionFor(session, order, orders, entry.vehicleId);
-          const limit = limits.get(entry.vehicleId);
+          // Die Eigenschaft wirkt gerade, wenn sie die Lok sperrt (oder nur als Hinweis lockert).
+          const traitActive = !!limit || (!solution && !fixedElsewhere && !!reason);
           const name = vehicle ? vehicleLabel(session, vehicle.id) : entry.vehicleId;
           return (
             <div key={entry.vehicleId} className="loco-choice__entry">
@@ -422,7 +424,9 @@ function LocoChoice({
                 role="radio"
                 aria-checked={selected}
                 disabled={!solution || busy || fixedElsewhere}
-                className={`loco-choice__item${selected ? ' is-active' : ''}`}
+                className={`loco-choice__item${selected ? ' is-active' : ''}${
+                  traitActive ? ' has-trait-effect' : ''
+                }`}
                 onClick={() =>
                   void run(() =>
                     orderRepository.chooseLoco(order.id, order.revision, entry.vehicleId),
@@ -436,7 +440,15 @@ function LocoChoice({
                 />
                 <span className="loco-choice__body">
                   <strong>{name}</strong>
-                  {trait && <TraitBadge trait={trait} />}
+                  {trait &&
+                    (traitActive ? (
+                      <span className="loco-choice__effect">
+                        <TraitBadge trait={trait} />
+                        <span className="small">wirkt gerade</span>
+                      </span>
+                    ) : (
+                      <TraitBadge trait={trait} />
+                    ))}
                   <span className="small">
                     {solution && !fixedElsewhere
                       ? `Geeignet · Musterlösung mit ${plural(solution.moves.length, 'Fahrt', 'Fahrten')}`

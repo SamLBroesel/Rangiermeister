@@ -249,14 +249,18 @@ const rules: readonly TraitRule[] = [
     digital:
       'Nach zwei erledigten Aufträgen setzt die Lok aus, bis eine andere Lok einen Auftrag erledigt hat.',
     availability: (usage) =>
-      usage.resting ? 'Rangierpause: Die Lok setzt nach zwei Aufträgen einen Auftrag aus.' : null,
+      usage.resting
+        ? 'Die Lok hat zwei Aufträge nacheinander ausgeführt und macht Rangierpause, bis ein Auftrag mit einer anderen Lok erledigt ist.'
+        : null,
   },
   {
     traitId: 'trait-17',
     kind: 'usage',
     digital: 'Höchstens drei erledigte Aufträge je Betriebstag.',
     availability: (usage) =>
-      usage.completed >= 3 ? 'Begrenzter Kraftstoff: Drei Aufträge sind erreicht.' : null,
+      usage.completed >= 3
+        ? 'Die Lok hat schon drei Aufträge ausgeführt und ist nicht mehr einsatzbereit (Begrenzter Kraftstoff).'
+        : null,
   },
   {
     traitId: 'trait-18',

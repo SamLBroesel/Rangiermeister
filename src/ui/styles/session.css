@@ -691,6 +691,21 @@
   background: color-mix(in srgb, var(--color-brass) 14%, var(--color-surface));
 }
 
+.loco-choice__item.has-trait-effect {
+  border-color: var(--color-negative);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-negative) 30%, transparent);
+}
+
+.loco-choice__effect {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--color-negative) 16%, transparent);
+  font-weight: 600;
+}
+
 .loco-choice__item:disabled {
   cursor: not-allowed;
   opacity: 0.7;
