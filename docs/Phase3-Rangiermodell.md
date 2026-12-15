@@ -119,6 +119,10 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
   das Replay lehnt Abweichungen ab.
 - Rangierpositionen können später auch im Anlageneditor festgelegt werden; bisher werden sie
   automatisch abgeleitet.
+- Lokeignung: Ist ein Auftrag mit einer Lok lösbar, bekommen Loks ohne Ergebnis (Budget erschöpft)
+  einen zweiten Lauf mit doppeltem Budget, bevor sie als ungeeignet gelten (15.12.2026).
+- Testdaten aus einer echten Anlage: `tests/fixtures/meine-rangieranlage.json` (Kopie des
+  Timesavers mit acht Standorten, drei Loks hintereinander im Lokschuppen, 13 Wagen).
 
 ## Bewusst offen
 

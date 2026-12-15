@@ -21,3 +21,6 @@ test-results/
 
 # Sperrdateien von Excel
 ~$*
+
+# Lokale Sicherungen (persönliche Spieldaten)
+sicherung/

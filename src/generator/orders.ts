@@ -39,7 +39,8 @@ import {
   type TraitEnvironment,
 } from '../domain/traits/traitRules';
 import { replay } from '../solver/replay';
-import { solve, solverVersion, type SolveBudget } from '../solver/solver';
+import type { MoveRule } from '../domain/shunting/rules';
+import { solve, solverVersion, type SolveBudget, type SolveResult } from '../solver/solver';
 import { orderText, type TextNames } from './orderText';
 import { locationCardCounts } from '../domain/setup/positions';
 
@@ -312,7 +313,7 @@ export function candidateFromParams(
   }
 }
 
-function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
+export function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
   const { sequences: seq, locationIds, located, vehicles } = context;
   // Ziele für Wagen: nur Standorte, auf denen Wagen stehen dürfen.
   const targets = context.wagonLocationIds;
@@ -394,7 +395,7 @@ function enumerateParams(context: GenerationContext, rng: Rng): OrderParams[] {
 }
 
 /** Abwechslung: je Familie mischen, dann reihum in zufälliger Familienreihenfolge ziehen. */
-function interleaveFamilies(rng: Rng, params: readonly OrderParams[]): OrderParams[] {
+export function interleaveFamilies(rng: Rng, params: readonly OrderParams[]): OrderParams[] {
   const byFamily = new Map<string, OrderParams[]>();
   for (const entry of params) {
     byFamily.set(entry.family, [...(byFamily.get(entry.family) ?? []), entry]);
@@ -442,6 +443,12 @@ export function evaluateCandidate(
   const solutions: Record<string, OrderSolution> = {};
   const ineligible: { locoId: string; reason: string }[] = [];
   let anyUnknown = false;
+  const undecided: {
+    locoId: string;
+    goal: Goal;
+    rules: { moveRule: MoveRule };
+    retried: boolean;
+  }[] = [];
   const limits = usageLimits(
     context.locoIds.map((vehicleId) => ({
       vehicleId,
@@ -480,10 +487,39 @@ export function evaluateCandidate(
       );
     }
     if (result.status === 'UNKNOWN') {
-      anyUnknown = true;
-      ineligible.push({ locoId, reason: 'Mit dieser Lok wurde keine Lösung gefunden.' });
+      // Später erneut, falls der Auftrag mit einer anderen Lok lösbar ist (siehe unten).
+      undecided.push({ locoId, goal, rules, retried: rules.restricted });
       continue;
     }
+    finish(locoId, goal, rules, result);
+  }
+  // Ist der Auftrag mit einer Lok lösbar, wird er angeboten. Unentschiedene Loks bekommen dann
+  // ein größeres Budget, damit sie nicht vorschnell als ungeeignet gelten.
+  for (const entry of undecided) {
+    const result =
+      Object.keys(solutions).length > 0 && !entry.retried
+        ? solve(
+            model,
+            state,
+            entry.goal,
+            [entry.locoId],
+            context.restrictedRetry,
+            context.now,
+            entry.rules.moveRule,
+          )
+        : null;
+    if (!result || result.status === 'UNKNOWN') {
+      anyUnknown = true;
+      ineligible.push({
+        locoId: entry.locoId,
+        reason: 'Mit dieser Lok wurde keine Lösung gefunden.',
+      });
+      continue;
+    }
+    finish(entry.locoId, entry.goal, entry.rules, result);
+  }
+
+  function finish(locoId: string, goal: Goal, rules: { moveRule: MoveRule }, result: SolveResult) {
     if (result.status !== 'SOLVED' || result.moves.length === 0) {
       ineligible.push({
         locoId,
@@ -492,7 +528,7 @@ export function evaluateCandidate(
             ? 'Ziel ist mit dieser Lok bereits erfüllt.'
             : 'Mit dieser Lok und ihrer Eigenschaft im Modell nicht lösbar.',
       });
-      continue;
+      return;
     }
     const checked = replay(
       input.content,
@@ -505,7 +541,7 @@ export function evaluateCandidate(
     );
     if (!checked.ok) {
       ineligible.push({ locoId, reason: 'Lösung hat die unabhängige Prüfung nicht bestanden.' });
-      continue;
+      return;
     }
     solutions[locoId] = { locoId, moves: result.moves, optimal: result.optimal, goal };
   }
