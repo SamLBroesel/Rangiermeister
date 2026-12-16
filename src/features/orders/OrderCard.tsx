@@ -125,6 +125,7 @@ export function LocoCard({
   name,
   suspendedBy,
   outOfService,
+  outOfServiceLabel = 'Außer Dienst',
 }: {
   vehicle: SessionVehicle | undefined;
   trait: Session['traits'][number] | undefined;
@@ -133,6 +134,8 @@ export function LocoCard({
   suspendedBy?: string;
   /** Grund, aus dem die Lok wegen eines Ereignisses aussetzt (Stempel über der Karte). */
   outOfService?: string;
+  /** Text des Stempels bei Sperre (Vorgabe „Außer Dienst“). */
+  outOfServiceLabel?: string;
 }) {
   return (
     <article
@@ -143,11 +146,13 @@ export function LocoCard({
       {outOfService && (
         <>
           <span className="loco-card__stamp loco-card__stamp--out" aria-hidden="true">
-            Außer Dienst
+            {outOfServiceLabel}
           </span>
-          <span className="visually-hidden">Außer Dienst: {outOfService}</span>
+          <span className="visually-hidden">
+            {outOfServiceLabel}: {outOfService}
+          </span>
           <span className="loco-card__out-info">
-            <InfoHint text={outOfService} label="Außer Dienst" />
+            <InfoHint text={outOfService} label={outOfServiceLabel} />
           </span>
         </>
       )}
