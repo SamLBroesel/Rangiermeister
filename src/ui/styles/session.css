@@ -1371,3 +1371,23 @@
   opacity: 0.85;
   pointer-events: none;
 }
+
+/* Lok setzt wegen eines Ereignisses aus (Lokschaden, Überhitzung, Lokvorgaben): Stempel über der Karte. */
+.loco-card--out {
+  position: relative;
+}
+
+.loco-card--out > :not(.loco-card__stamp) {
+  opacity: 0.6;
+}
+
+.loco-card__stamp--out {
+  top: 38%;
+  bottom: auto;
+  z-index: 1;
+  padding: 0.15rem 0.7rem;
+  border-color: var(--rm-negative);
+  color: var(--rm-negative);
+  font-size: 1.3rem;
+  transform: rotate(-18deg);
+}
