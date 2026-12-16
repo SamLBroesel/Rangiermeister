@@ -41,8 +41,8 @@ const slotWidthMm = 46;
 const dragThresholdPx = 6;
 /** Touch: so lange halten, bis das Ziehen beginnt; vorher scrollt Wischen die Seite. */
 const longPressMs = 300;
-/** Touch: Abstand des gezogenen Fahrzeugs über dem Finger (Bildschirmpixel). */
-const touchLiftPx = 56;
+/** Touch: Abstand zwischen Fingerstelle und Unterkante des gezogenen Fahrzeugs (Bildschirmpixel). */
+const touchGapPx = 24;
 
 function vehicleLabel(vehicle: SessionVehicle | undefined, id: string) {
   return vehicle ? vehicle.name : id;
@@ -189,11 +189,21 @@ export function SetupPlan(props: PlanProps) {
     else onAdd?.(slot);
   };
 
+  /**
+   * Touch: Versatz der Fahrzeugmitte über dem Finger. Die Unterkante liegt touchGapPx über der
+   * Fingerstelle; die halbe Fahrzeughöhe folgt aus dem aktuellen Maßstab des Plans, damit der
+   * Abstand auf kleinem und großem Bildschirm gleich wirkt.
+   */
+  const touchLift = () => {
+    const scale = Math.abs(svgRef.current?.getScreenCTM()?.d ?? 1);
+    return (slotWidthMm / 2) * scale + touchGapPx;
+  };
+
   /** Geist und Zielposition an die Zeigerstelle (Touch: über dem Finger). */
   const showGhost = (current: Drag, clientX: number, clientY: number) => {
     const vehicleId = vehicleAt(current.from);
     if (!vehicleId) return;
-    const y = current.touch ? clientY - touchLiftPx : clientY;
+    const y = current.touch ? clientY - touchLift() : clientY;
     setGhost({ ...toSvg(clientX, y), vehicleId, from: current.from });
     setHover(slotAt(clientX, y));
   };
@@ -262,7 +272,7 @@ export function SetupPlan(props: PlanProps) {
     if (current.active) {
       const target = slotAt(
         event.clientX,
-        current.touch ? event.clientY - touchLiftPx : event.clientY,
+        current.touch ? event.clientY - touchLift() : event.clientY,
       );
       if (target) move(current.from, target);
     } else {

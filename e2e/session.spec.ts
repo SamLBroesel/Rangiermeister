@@ -170,11 +170,14 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
     await touch('touchStart', a.x, a.y);
     // Nach dem Halten erscheint das gezogene Fahrzeug.
     await expect(editor.locator('.setup-plan__ghost')).toBeVisible();
-    // Das gezogene Fahrzeug schwebt 56 px über dem Finger; abgelegt wird unter dem Fahrzeug.
+    // Das gezogene Fahrzeug schwebt knapp über dem Finger (halbe Höhe + 24 px); abgelegt wird
+    // unter dem Fahrzeug. Halbe Positionshöhe aus dem Plan messen.
+    const box = await movable.last().locator('.setup-plan__slot').boundingBox();
+    const lift = (box ? Math.min(box.width, box.height) / 2 : 0) + 24;
     for (let i = 1; i <= 8; i++) {
-      await touch('touchMove', a.x + ((b.x - a.x) * i) / 8, a.y + ((b.y + 56 - a.y) * i) / 8);
+      await touch('touchMove', a.x + ((b.x - a.x) * i) / 8, a.y + ((b.y + lift - a.y) * i) / 8);
     }
-    await touch('touchEnd', b.x, b.y + 56);
+    await touch('touchEnd', b.x, b.y + lift);
     await expect(names).toHaveText(before);
     // Antippen wählt; die Leiste bietet Abbrechen.
     ({ a } = await centers());
