@@ -3,7 +3,7 @@
 // beim Laden und beim Ändern gleich aus. Bereiche (aufklappbar): 1. Optionen (inklusive
 // Spielmodus, Spielende und Ereignisse), 2. Verfügbare Fahrzeuge, 3. Aufstellplan.
 import { useState, type ReactNode } from 'react';
-import { loadTraitFrequencies } from '../../../app/eventFrequencies';
+import { loadBaseChances, loadTraitFrequencies } from '../../../app/eventFrequencies';
 import { navigate } from '../../../app/navigation';
 import { notify, notifyError } from '../../../app/toasts';
 import type { Vehicle } from '../../../domain/fleet/vehicle';
@@ -183,6 +183,7 @@ export function SetupScreen(props: SetupScreenProps) {
   ];
   const setOption = (patch: Partial<SetupOptions>) => setOptions({ ...options, ...patch });
   const [traitFrequencies] = useState(loadTraitFrequencies);
+  const [baseChances] = useState(loadBaseChances);
   const pool = traitPool(traits, options, traitFrequencies);
   // Verfügbar, aber ohne gemessene Länge: kann nicht aufgestellt werden.
   const unmeasured = props.fleet
@@ -229,7 +230,13 @@ export function SetupScreen(props: SetupScreenProps) {
       location.slots.filter((id): id is string => !!id && byId.get(id)?.kind === 'locomotive'),
     );
     const seed = newSeed();
-    const drawn = drawTraits(createRng(seed), locoIds, traits, options, traitFrequencies);
+    const drawn = drawTraits(
+      createRng(seed),
+      locoIds,
+      traits,
+      { ...options, traitChance: baseChances.trait },
+      traitFrequencies,
+    );
     setBusy(true);
     try {
       const players = playerNames(playMode);
@@ -245,10 +252,12 @@ export function SetupScreen(props: SetupScreenProps) {
           endCondition: playMode.end,
           offerCount: options.offerCount,
           offerDifficulties: options.offerDifficulties,
-          traitChance: options.bonusTraits || options.malusTraits ? options.traitChance : 0,
+          traitChance: options.bonusTraits || options.malusTraits ? baseChances.trait : 0,
           bonusTraits: options.bonusTraits,
           malusTraits: options.malusTraits,
-          ...(playMode.events.enabled ? { events: playMode.events } : {}),
+          ...(playMode.events.enabled
+            ? { events: { ...playMode.events, chance: baseChances.event } }
+            : {}),
         },
         setup: { seed, locomotives: drawn, placements, compactedLocationIds: [] },
         mode: playMode.mode,
@@ -306,28 +315,9 @@ export function SetupScreen(props: SetupScreenProps) {
               checked={options.malusTraits}
               onChange={(malusTraits) => setOption({ malusTraits })}
             />
-            {(options.bonusTraits || options.malusTraits) && (
-              <div className="setup-range">
-                <label className="setup-range__label" htmlFor="setup-trait-chance">
-                  Loks mit Eigenschaft: <strong>{options.traitChance} %</strong>
-                </label>
-                <input
-                  id="setup-trait-chance"
-                  className="setup-range__input"
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={options.traitChance}
-                  aria-valuetext={`${options.traitChance} Prozent`}
-                  onChange={(event) => setOption({ traitChance: Number(event.target.value) })}
-                />
-                <span className="small muted">0–100 %</span>
-              </div>
-            )}
             <p className="small muted">
               {options.bonusTraits || options.malusTraits
-                ? `Beim Start erhält jede aufgestellte Lok mit ${options.traitChance} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt; Auswahl und Häufigkeit unter Einstellungen).`
+                ? `Beim Start erhält jede aufgestellte Lok mit ${baseChances.trait} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt; Basiswert, Auswahl und Häufigkeit unter Einstellungen).`
                 : 'Die Loks fahren ohne Eigenschaften.'}
             </p>
           </div>

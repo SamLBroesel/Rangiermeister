@@ -68,7 +68,7 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
   Standorte mit „Loks erlaubt“, Wagen nur auf „Wagen erlaubt“. Ist nichts zu ergänzen, passiert
   nichts; fehlt Platz, gibt es einen Hinweis.
 - **Eigenschaften:** beim Start erhält jede aufgestellte Lok mit der eingestellten
-  Wahrscheinlichkeit (Regler „Loks mit Eigenschaft“, Standard 25 %, Entscheidung 15.12.2026) eine
+  Wahrscheinlichkeit (Basiswert „Loks mit Eigenschaft“, Standard 25 %, Entscheidung 15.12.2026; seit 16.12.2026 unter Einstellungen → Lokeigenschaften statt in der Aufstellung) eine
   eigene aus den eingeschalteten Gruppen (ohne Zurücklegen). Reicht der Vorrat nicht, fahren die
   übrigen ohne Eigenschaft. Sind beide Gruppen aus, fahren die Loks ohne Eigenschaft. Ein Lokwechsel
   durch ein Ereignis vergibt mit derselben Wahrscheinlichkeit eine Eigenschaft.

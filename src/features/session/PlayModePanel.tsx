@@ -157,23 +157,6 @@ export function PlayModeOptions({
         />
         {events.enabled && (
           <div className="stack">
-            <div className="setup-range">
-              <label className="setup-range__label" htmlFor="setup-event-chance">
-                Wahrscheinlichkeit: <strong>{events.chance} %</strong>
-              </label>
-              <input
-                id="setup-event-chance"
-                className="setup-range__input"
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={events.chance}
-                aria-valuetext={`${events.chance} Prozent`}
-                onChange={(event) => setEvents({ chance: Number(event.target.value) })}
-              />
-              <span className="small muted">0–100 %</span>
-            </div>
             <Toggle
               label="Zu Beginn des Betriebstags"
               checked={events.atStart}
@@ -186,7 +169,7 @@ export function PlayModeOptions({
             />
             <p className="small muted">
               {events.atStart || events.afterOrders
-                ? `Zu jedem gewählten Zeitpunkt tritt mit ${events.chance} % Wahrscheinlichkeit ein Ereignis ein. Während eines offenen Auftrags gibt es keine Ereignisse.`
+                ? `Zu jedem gewählten Zeitpunkt tritt mit der unter Einstellungen festgelegten Wahrscheinlichkeit ein Ereignis ein. Während eines offenen Auftrags gibt es keine Ereignisse.`
                 : 'Ohne Auslösezeitpunkt treten Ereignisse nur auf, wenn sie im Betriebstag von Hand gezogen werden.'}
             </p>
           </div>

@@ -1,9 +1,10 @@
 // Einstellungen: Lokeigenschaften einzeln ein- und ausschalten und gewichten (aus, selten,
 // normal, häufig) für alle Betriebstage. Die Schalter Bonus/Malus der Aufstellung gelten weiter.
-import { useTraitFrequencies } from '../../app/eventFrequencies';
+import { useBaseChances, useTraitFrequencies } from '../../app/eventFrequencies';
 import { frequencyWeights } from '../../domain/frequency';
 import { traitLibrary } from '../../library/traits';
 import { Button, Panel } from '../../ui/components';
+import { BaseChanceSlider } from './BaseChanceSlider';
 import { FrequencyRow } from './FrequencyRow';
 
 const groups = [
@@ -13,6 +14,7 @@ const groups = [
 
 export function TraitFrequencyPanel() {
   const [values, setValues] = useTraitFrequencies();
+  const [chances, setChances] = useBaseChances();
   const known = new Set<string>(groups.map((group) => group.type));
   const sections = [
     ...groups,
@@ -23,10 +25,17 @@ export function TraitFrequencyPanel() {
   return (
     <Panel title="Lokeigenschaften">
       <p className="small muted">
-        Ob eine Lok eine Eigenschaft erhält, bestimmt die Wahrscheinlichkeit in der Aufstellung.
-        Welche sie erhält, bestimmen diese Häufigkeiten (selten 1, normal 2, häufig 4 Anteile, je
-        Gruppe). Ausgeschaltete Eigenschaften werden nie gezogen, auch nicht beim Lokwechsel.
+        Ob eine Lok eine Eigenschaft erhält, bestimmt der Basiswert. Welche sie erhält, bestimmen
+        diese Häufigkeiten (selten 1, normal 2, häufig 4 Anteile, je Gruppe). Ausgeschaltete
+        Eigenschaften werden nie gezogen, auch nicht beim Lokwechsel.
       </p>
+      <BaseChanceSlider
+        id="base-trait-chance"
+        label="Loks mit Eigenschaft"
+        value={chances.trait}
+        onChange={(trait) => setChances({ ...chances, trait })}
+        help="Basiswert: Beim Start erhält jede aufgestellte Lok mit dieser Wahrscheinlichkeit eine Eigenschaft."
+      />
       {sections.map((section) => {
         const traits = traitLibrary.filter((trait) =>
           section.type === null ? !known.has(trait.type) : trait.type === section.type,
