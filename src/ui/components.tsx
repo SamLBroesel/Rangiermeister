@@ -57,7 +57,7 @@ export function Button({
   ariaPressed,
   title,
 }: ButtonProps) {
-  return (
+  const button = (
     <button
       type={type}
       className={`btn btn--${variant} btn--${size}${block ? ' btn--block' : ''}`}
@@ -70,6 +70,15 @@ export function Button({
       {icon && <Icon name={icon} size={size === 'large' ? 22 : 18} />}
       {children && <span>{children}</span>}
     </button>
+  );
+  // Gesperrte Schaltflächen erhalten keine Zeigerereignisse: Der Hinweis (Grund der Sperre) sitzt
+  // dann an einer Hülle, damit er bei Mausberührung und langem Drücken erscheint.
+  return disabled && title ? (
+    <span className={`btn-hint${block ? ' btn-hint--block' : ''}`} title={title}>
+      {button}
+    </span>
+  ) : (
+    button
   );
 }
 

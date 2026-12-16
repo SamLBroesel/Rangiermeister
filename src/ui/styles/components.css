@@ -1078,3 +1078,55 @@
     left: calc(50% + var(--sidebar-width) / 2);
   }
 }
+
+/* Hinweisblase (HintLayer): Hinweise auf Touchgeräten per langem Drücken oder ⓘ. */
+.hint-bubble {
+  position: fixed;
+  z-index: 1000;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--rm-ink) 30%, transparent);
+  pointer-events: none;
+}
+
+.info-hint {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font:
+    italic 700 0.85rem/1 Georgia,
+    serif;
+  cursor: help;
+}
+
+.info-hint:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn-hint {
+  display: inline-flex;
+}
+
+.btn-hint--block {
+  display: flex;
+}
+
+.btn-hint--block > .btn {
+  flex: 1;
+}
+
+.btn-hint > .btn:disabled {
+  pointer-events: none;
+}

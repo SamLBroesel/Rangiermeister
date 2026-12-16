@@ -142,6 +142,53 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   const after = await names.allTextContents();
   expect(after[0]).toBe(before[before.length - 1]);
   expect(after[after.length - 1]).toBe(before[0]);
+
+  if (test.info().project.use.hasTouch) {
+    // Touchscreen: kurzes Wischen verschiebt nichts; Halten, dann Ziehen tauscht zurück.
+    const client = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      });
+    // Nach jedem Tausch kann sich der Plan verschieben (Speichern-Knopf): jedes Mal neu messen.
+    const centers = async () => {
+      const first = await movable.first().boundingBox();
+      const last = await movable.last().boundingBox();
+      if (!first || !last) throw new Error('Positionen nicht sichtbar');
+      return {
+        a: { x: first.x + first.width / 2, y: first.y + first.height / 2 },
+        b: { x: last.x + last.width / 2, y: last.y + last.height / 2 },
+      };
+    };
+    let { a, b } = await centers();
+    await touch('touchStart', a.x, a.y);
+    for (let i = 1; i <= 6; i++) await touch('touchMove', a.x + ((b.x - a.x) * i) / 6, a.y);
+    await touch('touchEnd', b.x, b.y);
+    await expect(names).toHaveText(after);
+    ({ a, b } = await centers());
+    await touch('touchStart', a.x, a.y);
+    // Nach dem Halten erscheint das gezogene Fahrzeug.
+    await expect(editor.locator('.setup-plan__ghost')).toBeVisible();
+    // Das gezogene Fahrzeug schwebt 56 px über dem Finger; abgelegt wird unter dem Fahrzeug.
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', a.x + ((b.x - a.x) * i) / 8, a.y + ((b.y + 56 - a.y) * i) / 8);
+    }
+    await touch('touchEnd', b.x, b.y + 56);
+    await expect(names).toHaveText(before);
+    // Antippen wählt; die Leiste bietet Abbrechen.
+    ({ a } = await centers());
+    await page.touchscreen.tap(a.x, a.y);
+    const bar = editor.locator('.setup-plan__hint.is-active');
+    await expect(bar).toBeVisible();
+    await bar.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(bar).toHaveCount(0);
+    // Antippen, dann Ziel antippen: tauscht wieder.
+    ({ a, b } = await centers());
+    await page.touchscreen.tap(a.x, a.y);
+    await page.touchscreen.tap(b.x, b.y);
+    await expect(names).toHaveText(after);
+  }
   await editor.getByRole('button', { name: 'Zustand speichern' }).click();
   await expect(page.getByText('Zustand gespeichert.')).toBeVisible();
   await expect(editor.getByRole('button', { name: 'Zustand speichern' })).toHaveCount(0);

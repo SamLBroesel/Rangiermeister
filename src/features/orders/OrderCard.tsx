@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { InfoHint } from '../../ui/HintLayer';
 import { traitText, type Session, type SessionVehicle } from '../../domain/session/session';
 import {
   difficultyLabels,
@@ -145,6 +146,9 @@ export function LocoCard({
             Außer Dienst
           </span>
           <span className="visually-hidden">Außer Dienst: {outOfService}</span>
+          <span className="loco-card__out-info">
+            <InfoHint text={outOfService} label="Außer Dienst" />
+          </span>
         </>
       )}
       <h3 className="loco-card__name">{name}</h3>

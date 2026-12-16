@@ -13,6 +13,7 @@ import { SessionNewPage } from './features/session/SessionNewPage';
 import { SessionPage } from './features/session/SessionPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AppShell } from './ui/AppShell';
+import { HintLayer } from './ui/HintLayer';
 import { Button, EmptyState } from './ui/components';
 import { navigate } from './app/navigation';
 
@@ -63,6 +64,7 @@ export function App() {
   return (
     <AppShell route={route}>
       <Page route={route} />
+      <HintLayer />
     </AppShell>
   );
 }

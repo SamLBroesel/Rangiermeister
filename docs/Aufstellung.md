@@ -38,6 +38,10 @@ Ersetzt den bisherigen Assistenten (Würfel 7 + W10, ausgeloste Aufstellung) aus
       Lok und die Zufahrt (Stumpfgleis). Von Hand eingesperrte Loks werden als Hinweis genannt. Fahrzeuge lassen sich per Ziehen und Ablegen auf
       eine andere Position setzen (belegtes Ziel = Tausch); alternativ antippen bzw. mit Enter
       wählen, dann das Ziel. Dieselben Positionen gibt es aufklappbar als Liste.
+      Touchscreen (seit 16.12.2026): Wischen scrollt die Seite. Das Ziehen beginnt erst nach
+      kurzem Halten (0,3 s, mit kurzer Vibration, wo das Gerät es kann). Das gezogene Fahrzeug
+      schwebt über dem Finger, abgelegt wird darunter. Halten ohne Bewegung zählt wie Antippen.
+      Ist ein Fahrzeug gewählt, hebt sich die Leiste unter dem Plan hervor und bietet „Abbrechen“.
    Derselbe Plan zeigt jede Aufstellung (seit 14.12.2026): Übersicht auf der Betriebstagsseite (nur
    Anzeige) und Zustand erfassen/korrigieren/bestätigen (Verschieben per Ziehen und Ablegen,
    kein Hinzufügen oder Entfernen, weil jedes Fahrzeug des Betriebstags genau einmal stehen muss).

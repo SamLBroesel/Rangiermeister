@@ -3,10 +3,13 @@
 // - nur Anzeige: weder onAdd/onRemove noch onMove
 // - Aufstellen: leere Position = graues Rechteck mit grünem Plus, belegte = Fahrzeugbild mit rotem
 //   Kreuz rechts oben (entfernen)
-// - Verschieben (onMove): Fahrzeug ziehen und auf einer anderen Position ablegen (Maus, Stift,
-//   Finger); belegtes Ziel = Tausch. Alternativ Fahrzeug antippen bzw. mit Enter wählen, dann Ziel.
+// - Verschieben (onMove): Fahrzeug ziehen und auf einer anderen Position ablegen; belegtes Ziel =
+//   Tausch. Maus und Stift ziehen sofort. Am Touchscreen beginnt das Ziehen erst nach kurzem
+//   Halten (longPressMs), damit Wischen die Seite scrollt; das gezogene Fahrzeug schwebt über dem
+//   Finger. Alternativ Fahrzeug antippen bzw. mit Enter wählen, dann Ziel (Leiste mit Abbrechen).
 // Darunter dieselben Positionen je Standort als Liste (SetupSlotList).
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Button } from '../../../ui/components';
 import { planGeometryFor } from './planCache';
 import type { SessionVehicle } from '../../../domain/session/session';
 import { slotCenters } from '../../../domain/setup/planGeometry';
@@ -36,6 +39,10 @@ interface PlanProps {
 
 const slotWidthMm = 46;
 const dragThresholdPx = 6;
+/** Touch: so lange halten, bis das Ziehen beginnt; vorher scrollt Wischen die Seite. */
+const longPressMs = 300;
+/** Touch: Abstand des gezogenen Fahrzeugs über dem Finger (Bildschirmpixel). */
+const touchLiftPx = 56;
 
 function vehicleLabel(vehicle: SessionVehicle | undefined, id: string) {
   return vehicle ? vehicle.name : id;
@@ -88,7 +95,11 @@ interface Drag {
   pointerId: number;
   startX: number;
   startY: number;
+  /** Ziehen läuft (Geist sichtbar). */
   active: boolean;
+  /** Touch: erst nach dem Halten freigegeben. */
+  touch: boolean;
+  armed: boolean;
 }
 
 function slotAt(clientX: number, clientY: number): SlotRef | null {
@@ -122,6 +133,26 @@ export function SetupPlan(props: PlanProps) {
     from: SlotRef;
   } | null>(null);
   const [hover, setHover] = useState<SlotRef | null>(null);
+  const pressTimer = useRef<number | undefined>(undefined);
+  const clearPress = () => {
+    window.clearTimeout(pressTimer.current);
+    pressTimer.current = undefined;
+  };
+
+  // Während des Ziehens am Touchscreen darf die Seite nicht scrollen (nicht passiver Listener,
+  // React-Handler sind passiv).
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !onMove) return;
+    const stop = (event: TouchEvent) => {
+      if (drag.current?.armed) event.preventDefault();
+    };
+    svg.addEventListener('touchmove', stop, { passive: false });
+    return () => {
+      svg.removeEventListener('touchmove', stop);
+      clearPress();
+    };
+  }, [onMove]);
 
   // Auf die Gleise zoomen (nicht die ganze Grundplatte), mit Rand für die Positionen.
   const bounds = contentBounds(content, system) ?? {
@@ -158,44 +189,81 @@ export function SetupPlan(props: PlanProps) {
     else onAdd?.(slot);
   };
 
+  /** Geist und Zielposition an die Zeigerstelle (Touch: über dem Finger). */
+  const showGhost = (current: Drag, clientX: number, clientY: number) => {
+    const vehicleId = vehicleAt(current.from);
+    if (!vehicleId) return;
+    const y = current.touch ? clientY - touchLiftPx : clientY;
+    setGhost({ ...toSvg(clientX, y), vehicleId, from: current.from });
+    setHover(slotAt(clientX, y));
+  };
+
   const onPointerDown = (event: PointerEvent, slot: SlotRef) => {
     if (!onMove || event.button !== 0) return;
     const vehicleId = vehicleAt(slot);
     if (!vehicleId) return;
-    drag.current = {
+    const touch = event.pointerType === 'touch';
+    const current: Drag = {
       from: slot,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       active: false,
+      touch,
+      armed: !touch,
     };
-    svgRef.current?.setPointerCapture(event.pointerId);
+    drag.current = current;
+    if (!touch) {
+      svgRef.current?.setPointerCapture(event.pointerId);
+      return;
+    }
+    clearPress();
+    const { clientX, clientY } = event;
+    pressTimer.current = window.setTimeout(() => {
+      if (drag.current !== current) return;
+      current.armed = true;
+      current.active = true;
+      navigator.vibrate?.(15);
+      showGhost(current, clientX, clientY);
+    }, longPressMs);
   };
   const onPointerMove = (event: PointerEvent) => {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
-    if (
-      !current.active &&
-      Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < dragThresholdPx
-    )
+    const moved = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
+    if (!current.armed) {
+      // Touch vor Ablauf des Haltens bewegt: Das ist Scrollen, kein Ziehen.
+      if (moved >= dragThresholdPx) {
+        clearPress();
+        drag.current = null;
+      }
       return;
+    }
+    if (!current.active && moved < dragThresholdPx) return;
     current.active = true;
-    const vehicleId = vehicleAt(current.from);
-    if (!vehicleId) return;
-    setGhost({ ...toSvg(event.clientX, event.clientY), vehicleId, from: current.from });
-    setHover(slotAt(event.clientX, event.clientY));
+    showGhost(current, event.clientX, event.clientY);
   };
   const endDrag = (event: PointerEvent, cancelled: boolean) => {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
+    clearPress();
     drag.current = null;
     setGhost(null);
     setHover(null);
     if (svgRef.current?.hasPointerCapture(event.pointerId))
       svgRef.current.releasePointerCapture(event.pointerId);
     if (cancelled) return;
+    // Touch gehalten, aber nicht bewegt: wie Antippen (wählen bzw. als Ziel setzen).
+    const moved = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
+    if (current.touch && moved < dragThresholdPx) {
+      activate(current.from);
+      return;
+    }
     if (current.active) {
-      const target = slotAt(event.clientX, event.clientY);
+      const target = slotAt(
+        event.clientX,
+        current.touch ? event.clientY - touchLiftPx : event.clientY,
+      );
       if (target) move(current.from, target);
     } else {
       activate(current.from);
@@ -207,7 +275,10 @@ export function SetupPlan(props: PlanProps) {
   const selectedName = selected ? vehicleLabel(vehicles.get(vehicleAt(selected) ?? ''), '') : '';
   const editable = !!onMove || !!onAdd || !!onRemove;
   return (
-    <div className={`setup-plan${ghost ? ' is-dragging' : ''}`}>
+    <div
+      className={`setup-plan${ghost ? ' is-dragging' : ''}`}
+      data-hint-ignore={onMove ? '' : undefined}
+    >
       <svg
         ref={svgRef}
         className="setup-plan__svg"
@@ -218,6 +289,10 @@ export function SetupPlan(props: PlanProps) {
         onPointerMove={onPointerMove}
         onPointerUp={(event) => endDrag(event, false)}
         onPointerCancel={(event) => endDrag(event, true)}
+        onContextMenu={(event) => {
+          // Langes Drücken am Touchscreen öffnet sonst das Kontextmenü.
+          if (onMove) event.preventDefault();
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && selected) setSelected(null);
         }}
@@ -367,11 +442,18 @@ export function SetupPlan(props: PlanProps) {
         )}
       </svg>
       {onMove && (
-        <p className="setup-plan__hint small" aria-live="polite">
-          {selected
-            ? `${selectedName} gewählt: Zielposition antippen (belegt = Tausch), Esc bricht ab.`
-            : 'Fahrzeuge auf eine andere Position ziehen; auf einer belegten Position tauschen beide. Alternativ Fahrzeug antippen, dann Ziel.'}
-        </p>
+        <div className={`setup-plan__hint small${selected ? ' is-active' : ''}`} aria-live="polite">
+          <span>
+            {selected
+              ? `${selectedName} gewählt: Zielposition antippen (belegt = Tausch).`
+              : 'Fahrzeug auf eine andere Position ziehen (am Touchscreen kurz halten, dann ziehen); auf einer belegten Position tauschen beide. Oder Fahrzeug antippen, dann Ziel.'}
+          </span>
+          {selected && (
+            <Button size="small" variant="ghost" onClick={() => setSelected(null)}>
+              Abbrechen
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1115,7 +1115,13 @@
 
 .setup-plan__position.is-movable {
   cursor: grab;
-  touch-action: none;
+  /* Wischen scrollt; das Ziehen beginnt am Touchscreen erst nach kurzem Halten. */
+  touch-action: manipulation;
+}
+
+.setup-plan__svg {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .setup-plan.is-dragging,
@@ -1155,11 +1161,23 @@
 }
 
 .setup-plan__hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--rm-brass);
   background: var(--color-surface);
   color: var(--color-text-muted);
+}
+
+/* Fahrzeug gewählt: Leiste deutlich hervorgehoben (bleibt unter dem Plan, verdeckt keine Position). */
+.setup-plan__hint.is-active {
+  border-top: 2px solid var(--color-focus);
+  background: color-mix(in srgb, var(--color-focus) 14%, var(--color-surface));
+  color: var(--color-text);
+  font-weight: 600;
 }
 
 .setup-slot__empty {
@@ -1390,4 +1408,12 @@
   color: var(--rm-negative);
   font-size: 1.3rem;
   transform: rotate(-18deg);
+}
+
+.loco-card__out-info {
+  position: absolute;
+  top: 6%;
+  right: 9%;
+  z-index: 2;
+  color: var(--rm-negative);
 }
