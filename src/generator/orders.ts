@@ -93,10 +93,15 @@ export type OrderResult =
   | { status: 'ok'; offers: OrderOffer[]; stats: OrderStats; timedOut: boolean }
   | { status: 'invalid'; message: string };
 
+/**
+ * Budget je Kandidat, auf die Loks aufgeteilt (Messung 16.12.2026, docs/Phase3-Rangiermodell.md):
+ * je Lok 30 000 Knoten in höchstens 1 s; die Breitensuche behält mit 15 % etwa so viele Knoten
+ * wie bisher (4 500), damit Kürzeste-Aussagen auf kleinen Anlagen erhalten bleiben.
+ */
 export const defaultCandidateBudget: SolveBudget = {
-  maxNodes: 40_000,
+  maxNodes: 90_000,
   timeMs: 3000,
-  breadthShare: 0.3,
+  breadthShare: 0.15,
 };
 
 export interface Candidate {
@@ -193,7 +198,11 @@ export function createContext(
         maxNodes: Math.max(1, Math.floor(budget.maxNodes / locoIds.length)),
         timeMs: budget.timeMs / locoIds.length,
       },
-      restrictedRetry: { ...budget, maxNodes: budget.maxNodes * 2, timeMs: budget.timeMs * 2 },
+      restrictedRetry: {
+        ...budget,
+        maxNodes: Math.max(1, Math.floor(budget.maxNodes / locoIds.length)) * 3,
+        timeMs: (budget.timeMs / locoIds.length) * 3,
+      },
       now: input.now ?? (() => performance.now()),
     },
   };
@@ -456,6 +465,10 @@ export function evaluateCandidate(
     })),
     completed,
   );
+  // Bleibt eine Lok ohne Fahrtbeschränkung unentschieden, solange noch keine Lösung vorliegt, gilt
+  // das meist auch für die übrigen: Sie werden dann nicht mehr gerechnet (spart Zeit für weitere
+  // Kandidaten; der Kandidat bleibt unentschieden und wird nicht angeboten).
+  let skipRest = false;
   for (const locoId of context.locoIds) {
     const rules = locoRules(
       context.traitOf.get(locoId) ?? null,
@@ -472,6 +485,10 @@ export function evaluateCandidate(
     const goal: Goal = rules.extraGoal
       ? { conditions: [...candidate.goal.conditions, rules.extraGoal] }
       : candidate.goal;
+    if (skipRest) {
+      undecided.push({ locoId, goal, rules, retried: true });
+      continue;
+    }
     let result = solve(model, state, goal, [locoId], context.perLoco, context.now, rules.moveRule);
     // Fahrtbeschränkte Loks brauchen oft mehr Fahrten: zweiter Lauf mit größerem Budget, damit
     // sie nicht vorschnell als ungeeignet gelten (docs/Lokeigenschaften.md, Schwacher Motor).
@@ -489,6 +506,7 @@ export function evaluateCandidate(
     if (result.status === 'UNKNOWN') {
       // Später erneut, falls der Auftrag mit einer anderen Lok lösbar ist (siehe unten).
       undecided.push({ locoId, goal, rules, retried: rules.restricted });
+      if (!rules.restricted && Object.keys(solutions).length === 0) skipRest = true;
       continue;
     }
     finish(locoId, goal, rules, result);

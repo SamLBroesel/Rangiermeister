@@ -11,7 +11,7 @@ import {
   type ShuntingModel,
   type ShuntingState,
 } from '../src/domain/shunting/state';
-import { solve } from '../src/solver/solver';
+import { solve, vehicleTokens } from '../src/solver/solver';
 import { replay } from '../src/solver/replay';
 import { shuntingLayout, system } from './fixtures/shuntingLayout';
 import { vehicle } from './fixtures/setupLayout';
@@ -217,6 +217,62 @@ describe('Solver', () => {
     expect(compared).toBeGreaterThan(10);
   });
 
+  it('Bestensuche mit Makrofahrten: gleiche Lösbarkeit wie die Referenzsuche, jede Lösung besteht die Prüfung', () => {
+    const { fixture, model } = setup();
+    const start = stateFromPlacements(model, startPlacements);
+    const all = reachable(model, start);
+    let compared = 0;
+    for (const { depth, state } of all.values()) {
+      if (depth === 0 || state.segments[0]!.length > 0) continue;
+      const goal: Goal = {
+        conditions: ['G1', 'G2'].map((locationId) => ({
+          kind: 'exact' as const,
+          locationId,
+          wagonIds: wagonSequence(model, state, locationId),
+        })),
+      };
+      for (const macro of [true, false]) {
+        // Ohne Breitensuche: nur die gerichtete Bestensuche.
+        const result = solve(model, start, goal, ['L'], {
+          maxNodes: 100_000,
+          timeMs: 30_000,
+          breadthShare: 0,
+          macro,
+        });
+        expect(result.status).toBe('SOLVED');
+        if (result.status !== 'SOLVED') continue;
+        // Schon zu Beginn erfüllt: 0 Fahrten, dann zu Recht kürzest.
+        expect(result.optimal).toBe(result.moves.length === 0);
+        expect(replay(fixture.content, system, model, start, result.moves, goal).ok).toBe(true);
+      }
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(10);
+  });
+
+  it('Makrofahrten: Ziel nur per Leerfahrt erreichbar (Lok in ein anderes Gleis)', () => {
+    const { fixture, model } = setup();
+    const start = stateFromPlacements(model, startPlacements);
+    const goal: Goal = { conditions: [{ kind: 'vehicleIn', vehicleId: 'L', locationIds: ['G2'] }] };
+    const result = solve(model, start, goal, ['L'], {
+      maxNodes: 10_000,
+      timeMs: 30_000,
+      breadthShare: 0,
+    });
+    expect(result.status).toBe('SOLVED');
+    if (result.status !== 'SOLVED') return;
+    expect(replay(fixture.content, system, model, start, result.moves, goal).ok).toBe(true);
+  });
+
+  it('Zustandsreduktion: unbeteiligte Wagen gleicher Länge teilen sich ein Kürzel', () => {
+    const { model } = setup();
+    const goal: Goal = { conditions: [{ kind: 'front', locationId: 'G2', wagonIds: ['W1'] }] };
+    const tokens = vehicleTokens(model, goal);
+    expect(tokens.get('W2')).toBe(tokens.get('W3'));
+    expect(tokens.get('W1')).not.toBe(tokens.get('W2'));
+    expect(tokens.get('L')).not.toBe(tokens.get('W2'));
+  });
+
   it('meldet UNSOLVABLE nur nach erschöpfter Suche', () => {
     // Kurzes Ausziehgleis: Lok + 1 Wagen passen, Lok + 2 Wagen nicht. Die Reihenfolge von zwei
     // Wagen in Gleis 1 lässt sich dann nicht umkehren, wenn Gleis 2 bereits voll ist.
@@ -248,6 +304,11 @@ describe('Solver', () => {
     );
     const result = solve(fullModel, start, goal, ['L']);
     expect(result.status).toBe('UNSOLVABLE');
+    // Auch die Bestensuche mit Makrofahrten meldet das erst nach erschöpfter Suche.
+    expect(
+      solve(fullModel, start, goal, ['L'], { maxNodes: 100_000, timeMs: 30_000, breadthShare: 0 })
+        .status,
+    ).toBe('UNSOLVABLE');
   });
 
   it('meldet UNKNOWN, wenn das Budget nicht reicht', () => {

@@ -5,17 +5,22 @@
 // 2. Danach gerichtete Bestensuche (Fahrten + 2 × Schätzwert), Lösung ohne Kürzeste-Aussage.
 // Erschöpft eine der Suchen alle erreichbaren Zustände, ist das Ziel im Modell UNSOLVABLE.
 // Endet das Budget vorher: UNKNOWN. UNKNOWN wird nie als lösbar angeboten.
-import { goalDistance, goalSatisfied, trappedLocos, type Goal } from '../domain/shunting/goal';
+import {
+  goalDistance,
+  goalEstimator,
+  goalSatisfied,
+  trappedLocos,
+  type Goal,
+} from '../domain/shunting/goal';
 import { noRule, type MoveRule } from '../domain/shunting/rules';
 import {
   possibleMoves,
-  stateKey,
   type Move,
   type ShuntingModel,
   type ShuntingState,
 } from '../domain/shunting/state';
 
-export const solverVersion = 'solver-2';
+export const solverVersion = 'solver-3';
 
 export interface SolveBudget {
   /** Höchstzahl expandierter Zustände (deterministisch). */
@@ -24,7 +29,16 @@ export interface SolveBudget {
   timeMs: number;
   /** Anteil der Knoten für die Breitensuche (0…1). */
   breadthShare?: number;
+  /** Gewicht des Schätzwerts in der Bestensuche (Messung). */
+  weight?: number;
+  /** Schätzfunktion der Bestensuche (Messung). */
+  heuristic?: 'count' | 'blockers';
+  /** Makrofahrten in der Bestensuche (Leerfahrten innerhalb eines Schritts). */
+  macro?: boolean;
 }
+
+/** Höchstzahl per Leerfahrt erreichbarer Zustände je Schritt (mehrere Loks). */
+const maxMembers = 400;
 
 export const defaultBudget: SolveBudget = { maxNodes: 60_000, timeMs: 3000, breadthShare: 0.3 };
 
@@ -42,23 +56,63 @@ interface SearchNode {
   key: string;
   state: ShuntingState;
   tag: string;
+  /** Schlüssel je Abschnitt (für den schrittweisen Aufbau des Nachfolgerschlüssels). */
+  parts: string[];
+}
+
+/** Alle Fahrzeug-IDs, die im Ziel vorkommen. */
+function goalVehicleIds(goal: Goal): Set<string> {
+  const ids = new Set<string>();
+  for (const condition of goal.conditions) {
+    if (condition.kind === 'vehicleIn') {
+      ids.add(condition.vehicleId);
+      continue;
+    }
+    for (const id of condition.wagonIds) ids.add(id);
+    if (condition.kind === 'reordered') for (const id of condition.notOrder) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * Zustandsreduktion: Wagen, die im Ziel nicht vorkommen, sind bei gleicher Länge austauschbar
+ * (Fahrten, Platzbedarf und Fahrregeln hängen nur von Lage und Länge ab, nie von der Kennung).
+ * Im Schlüssel steht für sie nur ihre Länge; Loks und Zielwagen erhalten ein eigenes Kürzel. Zwei
+ * Zustände mit gleichem Schlüssel haben dann gleich lange Wege zum Ziel, daher bleiben Kürzeste-
+ * und Unlösbarkeitsaussagen gültig.
+ */
+export function vehicleTokens(model: ShuntingModel, goal: Goal): Map<string, string> {
+  const keep = goalVehicleIds(goal);
+  const tokens = new Map<string, string>();
+  // Kurze Kürzel statt langer Kennungen (UUID): kürzere Schlüssel, weniger Speicher.
+  let index = 0;
+  for (const vehicle of model.vehicles.values()) {
+    tokens.set(
+      vehicle.id,
+      vehicle.kind === 'wagon' && !keep.has(vehicle.id)
+        ? `=${vehicle.lengthMm}`
+        : `#${(index++).toString(36)}`,
+    );
+  }
+  return tokens;
 }
 
 interface Visit {
   parent: string | null;
-  move: Move | null;
+  /** Fahrten vom Vorgänger hierher (Breitensuche: eine; Makrofahrt: Leerfahrten und eine Fahrt). */
+  moves: readonly Move[];
 }
 
-function reconstruct(visits: Map<string, Visit>, key: string): Move[] {
-  const moves: Move[] = [];
+function reconstruct(visits: Map<string, Visit>, key: string, tail: readonly Move[] = []): Move[] {
+  const parts: (readonly Move[])[] = [tail];
   let current: string | null = key;
   while (current !== null) {
     const visit = visits.get(current);
-    if (!visit?.move) break;
-    moves.push(visit.move);
+    if (!visit || visit.moves.length === 0) break;
+    parts.push(visit.moves);
     current = visit.parent;
   }
-  return moves.reverse();
+  return parts.reverse().flat();
 }
 
 interface HeapItem<T> {
@@ -147,16 +201,37 @@ export function solve(
   // Erreicht erst, wenn zusätzlich keine Lok eingesperrt ist (außer unbeteiligten Loks, die es schon
   // zu Beginn waren; vgl. newlyTrappedLoco, hier für alle Loks der Suche).
   const trappedBefore = new Set(trappedLocos(model, start).filter((id) => !locoIds.includes(id)));
-  const reached = (state: ShuntingState) =>
+  // Ein Schätzwert ist genau dann 0, wenn das Ziel erfüllt ist; liegt er vor, spart er die Prüfung.
+  const satisfiedBy = goalEstimator(model, goal);
+  const reached = (state: ShuntingState, estimate?: number) =>
     !state.turn &&
-    goalSatisfied(model, state, goal) &&
+    (estimate === undefined ? goalSatisfied(model, state, goal) : estimate === 0) &&
     trappedLocos(model, state).every((id) => trappedBefore.has(id));
 
+  // Schlüssel: je Abschnitt die Folge der Kennungen bzw. Längen (siehe vehicleTokens), dazu
+  // Wendehalt und Marke der Fahrregeln. Unveränderte Abschnitte übernimmt der Nachfolger.
+  const tokens = vehicleTokens(model, goal);
+  const segmentKey = (list: readonly string[]) => {
+    let key = '';
+    for (const id of list) key += (tokens.get(id) ?? id) + ',';
+    return key;
+  };
+  const partsOf = (state: ShuntingState, parent?: SearchNode) =>
+    state.segments.map((list, index) =>
+      parent && parent.state.segments[index] === list
+        ? (parent.parts[index] ?? '')
+        : segmentKey(list),
+    );
+  const keyOf = (state: ShuntingState, parts: readonly string[], tag: string) =>
+    `${parts.join('|')}${state.turn ? `~${state.turn.segment}:${segmentKey(state.turn.ids)}` : ''}#${tag}`;
+  const startParts = partsOf(start);
+  const startKey = keyOf(start, startParts, rule.initial);
+
   // Phase 1: Breitensuche. Der Suchzustand umfasst die Marke der Fahrregeln.
-  const keyOf = (state: ShuntingState, tag: string) => `${stateKey(state)}#${tag}`;
-  const startKey = keyOf(start, rule.initial);
-  let visits = new Map<string, Visit>([[startKey, { parent: null, move: null }]]);
-  const queue: SearchNode[] = [{ key: startKey, state: start, tag: rule.initial }];
+  let visits = new Map<string, Visit>([[startKey, { parent: null, moves: [] }]]);
+  const queue: SearchNode[] = [
+    { key: startKey, state: start, tag: rule.initial, parts: startParts },
+  ];
   let expanded = 0;
   let head = 0;
   while (head < queue.length) {
@@ -175,9 +250,10 @@ export function solve(
     for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
       const nextTag = rule.next(tag, { move, wagons, pullable });
       if (nextTag === null) continue;
-      const nextKey = keyOf(next, nextTag);
+      const parts = partsOf(next, entry);
+      const nextKey = keyOf(next, parts, nextTag);
       if (visits.has(nextKey)) continue;
-      visits.set(nextKey, { parent: key, move });
+      visits.set(nextKey, { parent: key, moves: [move] });
       if (reached(next)) {
         return {
           status: 'SOLVED',
@@ -186,7 +262,7 @@ export function solve(
           stats: { expanded, phase: 'breadth' },
         };
       }
-      queue.push({ key: nextKey, state: next, tag: nextTag });
+      queue.push({ key: nextKey, state: next, tag: nextTag, parts });
     }
   }
   if (head >= queue.length) {
@@ -198,56 +274,98 @@ export function solve(
   }
 
   // Phase 2: gerichtete Bestensuche mit dem restlichen Budget.
-  visits = new Map<string, Visit>([[startKey, { parent: null, move: null }]]);
+  const weight = budget.weight ?? 3;
+  const estimate =
+    budget.heuristic === 'count'
+      ? (state: ShuntingState) => goalDistance(model, state, goal)
+      : satisfiedBy;
+  visits = new Map<string, Visit>([[startKey, { parent: null, moves: [] }]]);
   const depth = new Map<string, number>([[startKey, 0]]);
   const heap = new Heap<SearchNode>();
-  heap.push(2 * goalDistance(model, start, goal), {
+  heap.push(weight * estimate(start), {
     key: startKey,
     state: start,
     tag: rule.initial,
+    parts: startParts,
   });
+  const unknown = (reason: string): SolveResult => ({
+    status: 'UNKNOWN',
+    reason,
+    stats: { expanded, phase: 'bestFirst' },
+  });
+  // Makrofahrten: Leerfahrten der Lok (keine Wagen bewegt) werden innerhalb eines Schritts
+  // vollständig durchsucht; jeder Suchschritt endet mit einer Fahrt, die Wagen bewegt. So landen
+  // reine Umsetzfahrten nicht einzeln in der Suche, und jeder Schritt ändert die Wagenlage.
+  // Nur mit einer Lok: Mit mehreren wären Leerfahrten aller Loks je Schritt zu durchsuchen.
+  const macro = budget.macro ?? locoIds.length === 1;
+  let complete = true;
   while (heap.size > 0) {
-    if (expanded >= budget.maxNodes) {
-      return {
-        status: 'UNKNOWN',
-        reason: 'Knotenbudget erschöpft.',
-        stats: { expanded, phase: 'bestFirst' },
-      };
-    }
-    if ((expanded & 255) === 0 && now() > deadline) {
-      return {
-        status: 'UNKNOWN',
-        reason: 'Zeitbudget erschöpft.',
-        stats: { expanded, phase: 'bestFirst' },
-      };
-    }
+    if (expanded >= budget.maxNodes) return unknown('Knotenbudget erschöpft.');
+    if ((expanded & 255) === 0 && now() > deadline) return unknown('Zeitbudget erschöpft.');
     const entry = heap.pop();
     if (!entry) break;
-    const { key, state, tag } = entry;
-    expanded += 1;
-    const g = (depth.get(key) ?? 0) + 1;
-    for (const { move, next, wagons, pullable } of possibleMoves(model, state, locoIds)) {
-      const nextTag = rule.next(tag, { move, wagons, pullable });
-      if (nextTag === null) continue;
-      const nextKey = keyOf(next, nextTag);
-      if (visits.has(nextKey)) continue;
-      visits.set(nextKey, { parent: key, move });
-      depth.set(nextKey, g);
-      if (reached(next)) {
+    const base = depth.get(entry.key) ?? 0;
+    // Mitglieder: der Zustand selbst und alles, was per Leerfahrten erreichbar ist.
+    const members: { node: SearchNode; path: Move[] }[] = [{ node: entry, path: [] }];
+    const seenMembers = new Set<string>([entry.key]);
+    for (let index = 0; index < members.length; index++) {
+      const member = members[index];
+      if (!member) break;
+      if (expanded >= budget.maxNodes) return unknown('Knotenbudget erschöpft.');
+      if ((expanded & 255) === 0 && now() > deadline) return unknown('Zeitbudget erschöpft.');
+      const { node, path } = member;
+      expanded += 1;
+      if (index > 0 && reached(node.state)) {
         return {
           status: 'SOLVED',
-          moves: reconstruct(visits, nextKey),
+          moves: reconstruct(visits, entry.key, path),
           optimal: false,
           stats: { expanded, phase: 'bestFirst' },
         };
       }
-      heap.push(g + 2 * goalDistance(model, next, goal), {
-        key: nextKey,
-        state: next,
-        tag: nextTag,
-      });
+      for (const { move, next, wagons, pullable } of possibleMoves(model, node.state, locoIds)) {
+        const nextTag = rule.next(node.tag, { move, wagons, pullable });
+        if (nextTag === null) continue;
+        const parts = partsOf(next, node);
+        const nextKey = keyOf(next, parts, nextTag);
+        const light = macro && wagons.length === 0;
+        if (light) {
+          if (seenMembers.has(nextKey) || visits.has(nextKey)) continue;
+          if (members.length >= maxMembers) {
+            complete = false;
+            continue;
+          }
+          seenMembers.add(nextKey);
+          members.push({
+            node: { key: nextKey, state: next, tag: nextTag, parts },
+            path: [...path, move],
+          });
+          continue;
+        }
+        if (visits.has(nextKey)) continue;
+        const moves = [...path, move];
+        visits.set(nextKey, { parent: entry.key, moves });
+        const g = base + moves.length;
+        depth.set(nextKey, g);
+        const h = estimate(next);
+        if (reached(next, h)) {
+          return {
+            status: 'SOLVED',
+            moves: reconstruct(visits, nextKey),
+            optimal: false,
+            stats: { expanded, phase: 'bestFirst' },
+          };
+        }
+        heap.push(g + weight * h, {
+          key: nextKey,
+          state: next,
+          tag: nextTag,
+          parts,
+        });
+      }
     }
   }
+  if (!complete) return unknown('Suche ohne Ergebnis, aber nicht vollständig.');
   return {
     status: 'UNSOLVABLE',
     reason: 'Alle im Modell erreichbaren Zustände geprüft, keiner erfüllt das Ziel.',

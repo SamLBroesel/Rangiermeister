@@ -24,7 +24,7 @@ Grundsatz: keine unbewiesenen Aufträge.
     Ausfahrende nur andere Loks, gilt sie trotzdem als frei: Die anderen Loks machen Platz und
     stehen danach wieder im Gleis. Dieses Umparken gehört nicht zum Auftrag und ist keine Fahrt der
     Musterlösung. Steht auch nur ein Wagen dazwischen, ist die Lok nicht frei (Entscheidung
-    15.12.2026, `solver-2`).
+    15.12.2026, `solver-2`; Suche seit 16.12.2026 `solver-3`).
   - Wendehalt: Zum Richtungswechsel darf ein Verband in jeden Abschnitt fahren, in den er
     zusätzlich zu dem, was dort schon steht, ganz hineinpasst (also hinter die Weiche). Die
     Schalter „nur Loks“ und „Wagen erlaubt“ spielen dafür keine Rolle. Darf er dort nicht stehen
@@ -61,14 +61,78 @@ Grundsatz: keine unbewiesenen Aufträge.
 
 - Zuerst Breitensuche mit einem Teilbudget. Findet sie eine Lösung, ist die Fahrtenzahl im Modell
   nachgewiesen minimal („kürzeste im Modell“).
-- Danach eine gerichtete Bestensuche (Fahrten + 2 × Zahl falsch stehender Zielpositionen). Ihre
-  Lösungen werden nicht als kürzeste bezeichnet.
+- Danach eine gerichtete Bestensuche. Ihre Lösungen werden nicht als kürzeste bezeichnet.
+  Seit 16.12.2026 (`solver-3`, Arbeitspaket „Schnellere Suche“):
+  - **Makrofahrten** (nur mit einer Lok): Ein Suchschritt ist „beliebig viele Leerfahrten, dann
+    eine Fahrt mit Wagen“. Die Leerfahrten werden innerhalb des Schritts vollständig durchsucht.
+    Die Lösung enthält weiterhin jede Fahrt einzeln, und eine erschöpfte Suche bleibt ein
+    Unlösbarkeitsnachweis.
+  - **Schätzwert:** Fahrten + 3 × (falsch stehende Zielpositionen + Wagen, die dabei im Weg
+    stehen). Im Weg stehen am Ziel fremde Wagen auf den geforderten Plätzen (bei „hinten“ alle
+    tieferen) und am Herkunftsort fremde Wagen zwischen Zielwagen und Zufahrt.
+  - **Zustandsschlüssel:** kurze Kürzel statt UUIDs. Wagen, die im Ziel nicht vorkommen, stehen
+    dort nur mit ihrer Länge, weil gleich lange austauschbar sind; die Fahrregeln der
+    Lokeigenschaften hängen nur von Anzahlen ab. Unveränderte Abschnitte übernimmt der Nachfolger.
 - Ergebnisse:
   - **SOLVED:** Lösung gefunden.
   - **UNSOLVABLE:** nur, wenn eine Suche alle erreichbaren Zustände erschöpft hat.
   - **UNKNOWN:** Knoten- oder Zeitbudget erschöpft (Startwert 3 s je Kandidat). Solche Aufträge
     werden nie angeboten.
 - Kanonischer Zustandsschlüssel; deterministische Nachfolgerreihenfolge.
+
+## Messung der Suche (16.12.2026)
+
+Messskript: `SOLVER_BENCH=1 SOLVER_BENCH_OUT=<datei> npx vitest run tests/bench`. Es läuft nicht
+im normalen Testlauf. `solver.bench.test.ts` misst feste Kandidaten und den Generator,
+`variants.bench.test.ts` vergleicht Suchvarianten.
+
+**Kandidaten mit festem Budget** (erste Lok, je Kandidat 100 000 Knoten, ohne Zeitgrenze):
+
+| Anlage | Ausgang (bis 15.12.2026) | Neu |
+|---|---|---|
+| Meine Rangieranlage, 24 Kandidaten | 12 gelöst, 12 UNKNOWN, 56 s | 15 gelöst, 9 UNKNOWN, 39 s |
+| Testanlage Weiche, 2 Gleise | 16 gelöst (alle kürzest) | 16 gelöst (gleich, alle kürzest) |
+| Testanlage kurzes Ausziehgleis | 3 gelöst, 13 UNSOLVABLE | 3 gelöst, 13 UNSOLVABLE |
+
+**Generator** (Meine Rangieranlage, 3 Angebote, Standardbudget; untersucht / UNKNOWN / Zeit):
+
+| Seed | Ausgang (Vitest) | Neu (Vitest) | Neu (Node) |
+|---|---|---|---|
+| 7 | 10 / 7 / 16,8 s | 4 / 1 / 5,9 s | 4 / 1 / 4,1 s |
+| 8 | 7 / 4 / 13,6 s | 4 / 1 / 2,9 s | 4 / 1 / 1,5 s |
+| 9 | 4 / 1 / 5,8 s | 6 / 3 / 6,8 s | 3 / 0 / 6,0 s |
+| 10 | – | 6 / 3 / 9,9 s | 6 / 3 / 7,4 s |
+| 11 | – | 4 / 1 / 6,6 s | 4 / 1 / 6,5 s |
+
+Ausgang im Node-Lauf, Seeds 7–11: 23 von 38 untersuchten Kandidaten UNKNOWN (60 %), 4–19 s.
+Neu: 6 von 21 (29 %), 1,5–7,4 s. Jede der fünf Angebotsrunden enthält mindestens eine
+anspruchsvolle Art (Einzeltransport nach hinten, Tausch, Umkehren, Sammeln, Bauart, Gruppe).
+Seed 9 hängt von der Rechengeschwindigkeit ab, weil dort die Zeitgrenze je Lok greift.
+
+**Was gewirkt hat:**
+- Schätzwert mit Wagen im Weg: Ein Einzeltransport nach hinten, der vorher über
+  900 000 Knoten brauchte, ist nach 18 000–35 000 Knoten gelöst.
+- Makrofahrten: Jeder Suchschritt ändert die Wagenlage, die Schätzung kann so führen.
+- Budgetverteilung im Generator: allein schon 53 % statt 60 % UNKNOWN. Zusammen mit der neuen
+  Suche 29 %.
+- Kurze Schlüssel: etwa 25 % weniger Zeit je Knoten.
+
+**Was nicht geholfen hat:**
+- Höheres Gewicht allein (2 → 4, 5 oder 8) mit der alten Schätzung.
+- Zustandsreduktion gleich langer unbeteiligter Wagen: kaum weniger Knoten, weil solche Wagen in
+  erreichbarer Tiefe selten die Plätze tauschen. Sie bleibt, weil sie korrekt ist und die
+  Schlüssel kürzt.
+- Makrofahrten mit mehreren Loks gleichzeitig: Die Leerfahrten aller Loks blähen jeden Schritt
+  auf. Daher gelten sie nur mit einer Lok; der Generator rechnet ohnehin je Lok.
+- Kürzen von Leerfahrtfolgen in fertigen Lösungen: Es fand nichts zu kürzen und wurde nicht
+  übernommen.
+
+**Grenzen:**
+- Die gerichtete Suche findet teils längere Lösungen als nötig (zum Beispiel 20 Fahrten). Da die
+  Schwierigkeit an der Fahrtenzahl hängt, kann sie dann zu hoch ausfallen. Kürzeste Lösungen
+  werden weiterhin nur aus der Breitensuche behauptet.
+- Manche Aufträge bleiben auf dichten Anlagen unentschieden, etwa zwei Wagen ganz nach hinten in
+  ein volles Übergabegleis (über 2 Millionen Knoten ohne Ergebnis). Sie werden nicht angeboten.
 
 ## Unabhängige Prüfung (`src/solver/replay.ts`)
 
@@ -91,6 +155,10 @@ Ein Angebot entsteht nur, wenn dieses Replay besteht.
   die Familien gemischt. Bereits erfüllte Ziele werden verworfen.
   - Jeder Kandidat wird je Lok allein gelöst. Geeignete Loks sind die, mit denen er lösbar ist.
     Die Musterlösung ist die kürzeste unter ihnen.
+  - Budget je Kandidat (seit 16.12.2026): 90 000 Knoten und 3 s, je Lok ein Drittel
+    (30 000 Knoten, 1 s), Breitensuche 15 %. Bleibt eine Lok ohne Fahrtbeschränkung
+    unentschieden, solange noch keine Lösung vorliegt, werden die übrigen Loks für diesen
+    Kandidaten nicht mehr gerechnet. Die gesparte Zeit geht in weitere Kandidaten.
 - **Schwierigkeit (Entwurf):** bis 4 Fahrten leicht, 5–10 mittel, darüber schwer.
   - „Fahrt“ heißt: eine Lok bewegt sich von Gleis zu Gleis.
   - Gibt es keine Kürzeste-Aussage, kann die Einstufung zu hoch ausfallen.

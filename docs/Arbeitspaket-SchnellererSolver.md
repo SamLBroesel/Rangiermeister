@@ -1,4 +1,7 @@
- # Arbeitspaket: Schnellere Suche im Solver (Rangiermeister)
+# Arbeitspaket: Schnellere Suche im Solver (Rangiermeister)
+
+**Stand:** umgesetzt am 16.12.2026 (`solver-3`). Ergebnisse und Messwerte:
+docs/Phase3-Rangiermodell.md, Abschnitt „Messung der Suche“.
 
 ## Ziel
 Der Solver soll auf dichten Anlagen deutlich mehr Aufträge entscheiden, also seltener ohne
