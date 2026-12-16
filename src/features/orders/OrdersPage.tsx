@@ -293,6 +293,7 @@ function LocoCards({
   traitDisabled: boolean;
   onTrait: (action: OffersTrait) => void;
 }) {
+  const suspended = new Set(sessionEventRules(session, orders).suspendedTraitLocoIds);
   return (
     <div className="loco-grid" role="radiogroup" aria-label="Lok wählen">
       {session.setup.locomotives.map((entry) => {
@@ -318,7 +319,12 @@ function LocoCards({
                   if (checked && !locked) onSelect(null);
                 }}
               />
-              <LocoCard vehicle={vehicle} trait={trait} name={name} />
+              <LocoCard
+                vehicle={vehicle}
+                trait={trait}
+                name={name}
+                {...(suspended.has(entry.vehicleId) ? { suspendedBy: 'Frisch gewartet' } : {})}
+              />
             </label>
             {action && trait && (
               <div className="order-slot__actions">

@@ -122,10 +122,13 @@ export function LocoCard({
   vehicle,
   trait,
   name,
+  suspendedBy,
 }: {
   vehicle: SessionVehicle | undefined;
   trait: Session['traits'][number] | undefined;
   name: string;
+  /** Ereignis, wegen dessen die Eigenschaft gerade ruht (Stempel über dem Text). */
+  suspendedBy?: string;
 }) {
   return (
     <article className="loco-card" aria-label={name}>
@@ -150,7 +153,19 @@ export function LocoCard({
       {trait ? (
         <>
           <TraitBadge trait={trait} />
-          <p className="loco-card__trait">{traitText(trait)}</p>
+          {suspendedBy ? (
+            <div className="loco-card__suspended">
+              <p className="loco-card__trait">{traitText(trait)}</p>
+              <span className="loco-card__stamp" aria-hidden="true">
+                {suspendedBy}
+              </span>
+              <span className="visually-hidden">
+                Eigenschaft gilt derzeit nicht ({suspendedBy}).
+              </span>
+            </div>
+          ) : (
+            <p className="loco-card__trait">{traitText(trait)}</p>
+          )}
         </>
       ) : (
         <p className="loco-card__trait loco-card__trait--none">Ohne Eigenschaft</p>

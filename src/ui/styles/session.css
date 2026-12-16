@@ -1340,3 +1340,34 @@
 .event-frequencies__text {
   font-weight: 400;
 }
+
+/* Ruhende Eigenschaft (Ereignis „Frisch gewartet“): Stempel als Wasserzeichen über dem Text. */
+.loco-card__suspended {
+  position: relative;
+}
+
+.loco-card__suspended .loco-card__trait {
+  opacity: 0.55;
+}
+
+.loco-card__stamp {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  padding: 0.1rem 0.6rem;
+  /* Die Karte ist in beiden Ansichten Papier: feste Markenfarbe wie die übrige Kartenschrift. */
+  border: 3px double var(--rm-positive);
+  border-radius: var(--radius-s);
+  color: var(--rm-positive);
+  background: color-mix(in srgb, #fff8e6 45%, transparent);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-12deg);
+  opacity: 0.85;
+  pointer-events: none;
+}

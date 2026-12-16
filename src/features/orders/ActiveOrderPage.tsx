@@ -45,7 +45,7 @@ import { TraitBadge } from '../session/SetupView';
 import { EventNotices } from '../session/EventsPanel';
 import { StateEditor } from '../session/StateEditor';
 import { LocationTile, LocoCard, OrderCard } from './OrderCard';
-import { completedLocoIds, contextRequest, vehicleLabel } from './orderRequest';
+import { completedLocoIds, contextRequest, sessionEventRules, vehicleLabel } from './orderRequest';
 import { useReevaluation, useVariantSearch } from './useOrderGeneration';
 
 export function ActiveOrderPage() {
@@ -162,6 +162,9 @@ function OrderView({
                 vehicle={session.vehicles.find((v) => v.id === order.locoId)}
                 trait={session.traits.find((t) => t.id === chosenEntry?.traitId)}
                 name={label(order.locoId)}
+                {...(sessionEventRules(session, orders).suspendedTraitLocoIds.includes(order.locoId)
+                  ? { suspendedBy: 'Frisch gewartet' }
+                  : {})}
               />
             </div>
             {traitAction && chosenTrait && (
