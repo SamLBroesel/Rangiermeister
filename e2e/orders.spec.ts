@@ -156,7 +156,9 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
   await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 001', { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet');
+  // Seit #26: Lok- und Auftragskarte oben, beide als gewählt markiert.
+  await expect(page.getByRole('article', { name: 'BR 362' })).toBeVisible();
+  await expect(page.locator('.pick.is-selected')).toHaveCount(2);
   await expect(page.locator('.solution-steps')).toHaveCount(0);
   await page.getByRole('button', { name: 'Ersten Schritt zeigen' }).click();
   await expect(page.locator('.solution-steps li')).toHaveCount(1);
@@ -198,9 +200,7 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   );
   await expect(recomputing).toBeVisible();
   await expect(recomputing).toBeHidden({ timeout: 60_000 });
-  await expect(page.getByRole('radio', { checked: true })).toContainText('Geeignet', {
-    timeout: 60_000,
-  });
+  await expect(page.getByText(/Fahrten?, kürzeste im Modell/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
   await expect(page.getByText('Auftragsziel erfüllt')).toBeVisible();
   if (process.env.SHOTS)

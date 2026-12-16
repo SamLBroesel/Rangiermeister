@@ -1,18 +1,30 @@
 // Betriebsbedingungen und Ereignisse (docs/Betriebsbedingungen.md). Optional, standardmäßig aus.
 // Auslösung (15.12.2026): zufällig mit einstellbarer Wahrscheinlichkeit, wahlweise zu Beginn und
 // nach jedem erledigten Auftrag. Der Wurf ist je Betriebstag und Stand fest (Neuladen würfelt
-// nicht neu).
+// nicht neu). Welches Ereignis kommt, bestimmen die Häufigkeiten je Art (aus, selten, normal,
+// häufig = Gewicht 0, 1, 2, 4), gepflegt unter Einstellungen für alle Betriebstage.
 // Ein Ereignis wird vorgeschlagen und wirkt erst nach Bestätigung durch den Spieler (reale
 // Umsetzung). Kein Ereignis während eines offenen Auftrags. Nicht anwendbare Ereignisse werden
 // übersprungen. Ereignisse, die Fahrzeuge ändern, erhöhen die Zustandsrevision und machen damit
-// alte Lösungen ungültig. Atmosphärische Bedingungen gelten für eine Zahl erledigter Aufträge.
-// Häufigkeit und Dauer sind Entwurfswerte.
+// alte Lösungen ungültig. Bedingungen (Nachtschicht, Sound, Dampf) gelten je Ereignis zufällig
+// für 1–3 erledigte Aufträge.
+import {
+  frequencies,
+  frequencyLabels,
+  frequencyWeights,
+  normalizeFrequencies,
+  weightedOrder,
+  type Frequency,
+} from '../frequency';
 import { createRng, randomInt, seedFrom, shuffle, type Rng } from '../random';
+import { locationCardCounts, maxWagonShare, traitPool, weightedTraits } from '../setup/positions';
 import type { ShuntingModel } from '../shunting/state';
 import { locationSequence, stateFromPlacements } from '../shunting/state';
-import { openLocations } from '../track/locations';
+import type { TrackSystem } from '../track/catalog';
+import { locationAllows, openLocations } from '../track/locations';
 import type { Placement, Session, SessionTrait, SessionVehicle } from './session';
 
+/** 'prototypical' (Vorbildbetrieb) entfiel am 16.12.2026; bleibt nur für alte Historien lesbar. */
 export type EventKind =
   | 'locoChange'
   | 'wagonChange'
@@ -23,7 +35,9 @@ export type EventKind =
   | 'steam'
   | 'prototypical';
 
-export const eventKinds: readonly EventKind[] = [
+export type DrawableEventKind = Exclude<EventKind, 'prototypical'>;
+
+export const eventKinds: readonly DrawableEventKind[] = [
   'locoChange',
   'wagonChange',
   'arrival',
@@ -31,7 +45,6 @@ export const eventKinds: readonly EventKind[] = [
   'nightShift',
   'sound',
   'steam',
-  'prototypical',
 ];
 
 export const eventLabels: Record<EventKind, string> = {
@@ -40,7 +53,7 @@ export const eventLabels: Record<EventKind, string> = {
   arrival: 'Ankunft',
   pickup: 'Abholung',
   nightShift: 'Nachtschicht',
-  sound: 'Soundbetrieb',
+  sound: 'Lärmbelästigung',
   steam: 'Dampfbetrieb',
   prototypical: 'Vorbildbetrieb',
 };
@@ -56,6 +69,28 @@ export function isAtmospheric(kind: EventKind): boolean {
   return atmospheric.has(kind);
 }
 
+/** Häufigkeitsstufen gemeinsam mit den Lokeigenschaften (domain/frequency.ts). */
+export type EventFrequency = Frequency;
+export { frequencies as eventFrequencies, frequencyLabels, frequencyWeights };
+
+export type EventFrequencies = Record<DrawableEventKind, EventFrequency>;
+
+/** Vorgaben aus der Durchsprache vom 16.12.2026. */
+export const defaultEventFrequencies: EventFrequencies = {
+  locoChange: 'rare',
+  wagonChange: 'normal',
+  arrival: 'normal',
+  pickup: 'normal',
+  nightShift: 'often',
+  sound: 'often',
+  steam: 'rare',
+};
+
+/** Gespeicherte Häufigkeiten lesen; Unbekanntes fällt auf die Vorgabe zurück. */
+export function normalizeEventFrequencies(raw: unknown): EventFrequencies {
+  return normalizeFrequencies(raw, eventKinds, (kind) => defaultEventFrequencies[kind]);
+}
+
 /** Frühere Auslösung (bis 15.12.2026), nur noch zum Lesen alter Betriebstage. */
 export type LegacyEventTrigger =
   { kind: 'start' } | { kind: 'afterOrders'; count: number } | { kind: 'manual' };
@@ -68,9 +103,6 @@ export interface EventSettings {
   atStart: boolean;
   /** Auslösung nach jedem erledigten Auftrag. */
   afterOrders: boolean;
-  kinds: EventKind[];
-  /** Dauer atmosphärischer Bedingungen in erledigten Aufträgen (Entwurf: 2). */
-  durationOrders: number;
 }
 
 export const defaultEventSettings: EventSettings = {
@@ -78,41 +110,38 @@ export const defaultEventSettings: EventSettings = {
   chance: 25,
   atStart: true,
   afterOrders: true,
-  kinds: [...eventKinds],
-  durationOrders: 2,
 };
 
-/** Einstellungen alter Betriebstage (mit trigger) in die heutige Form überführen. */
+/** Einstellungen alter Betriebstage (mit trigger, kinds, durationOrders) in die heutige Form. */
 export function normalizeEventSettings(
   raw: (Partial<EventSettings> & { trigger?: LegacyEventTrigger }) | undefined,
 ): EventSettings | undefined {
   if (!raw) return undefined;
-  const base = {
-    enabled: raw.enabled ?? false,
-    kinds: raw.kinds ?? [...eventKinds],
-    durationOrders: raw.durationOrders ?? defaultEventSettings.durationOrders,
-  };
+  const enabled = raw.enabled ?? false;
   if (typeof raw.chance === 'number') {
     return {
-      ...base,
+      enabled,
       chance: raw.chance,
       atStart: raw.atStart ?? false,
       afterOrders: raw.afterOrders ?? false,
     };
   }
   const trigger = raw.trigger;
-  if (trigger?.kind === 'start') return { ...base, chance: 100, atStart: true, afterOrders: false };
+  if (trigger?.kind === 'start') return { enabled, chance: 100, atStart: true, afterOrders: false };
   if (trigger?.kind === 'afterOrders') {
     return {
-      ...base,
+      enabled,
       chance: Math.round(100 / Math.max(1, trigger.count)),
       atStart: false,
       afterOrders: true,
     };
   }
-  if (trigger?.kind === 'manual') return { ...base, chance: 0, atStart: false, afterOrders: false };
-  return { ...defaultEventSettings, ...base };
+  if (trigger?.kind === 'manual') return { enabled, chance: 0, atStart: false, afterOrders: false };
+  return { ...defaultEventSettings, enabled };
 }
+
+/** Mindestzahl Wagen, die eine Abholung auf der Anlage lässt. */
+export const minWagonsAfterPickup = 4;
 
 export interface EventChange {
   /** Ersetztes oder abgeholtes Fahrzeug. */
@@ -179,7 +208,12 @@ export interface DrawInput {
   fleet: readonly SessionVehicle[];
   traits: readonly SessionTrait[];
   completed: number;
-  settings: EventSettings;
+  /** Häufigkeiten je Art (Einstellungen). */
+  frequencies: EventFrequencies;
+  /** Häufigkeiten je Lokeigenschaft (Einstellungen) für den Lokwechsel; fehlt = alle normal. */
+  traitFrequencies?: Readonly<Record<string, Frequency>>;
+  /** Für die Obergrenze der Wagen (80 % der Positionen) bei Ankunft. */
+  system: TrackSystem;
   rng: Rng;
   id: string;
   now: string;
@@ -211,20 +245,36 @@ function locationName(session: Session, id: string): string {
   return session.layout.locations.find((location) => location.id === id)?.name ?? id;
 }
 
+/** Höchstzahl Wagen auf der Anlage: 80 % der Wagenpositionen offener Standorte (wie Aufstellung). */
+export function wagonLimit(session: Session, system: TrackSystem): number {
+  const counts = locationCardCounts(session.layout, system, session.vehicles);
+  const slots = openLocations(session.layout)
+    .filter((location) => locationAllows(session.layout, location).wagons)
+    .reduce((sum, location) => sum + (counts.get(location.id) ?? 0), 0);
+  return Math.floor(slots * maxWagonShare);
+}
+
+/** Übergabegleise des Betriebstags (ohne abgewählte). */
+function transferTracks(session: Session) {
+  return openLocations(session.layout).filter((location) => location.transferTrack === true);
+}
+
+/** Dauer einer Bedingung: zufällig 1–3 erledigte Aufträge. */
+function conditionUntil(input: DrawInput): number {
+  return input.completed + 1 + randomInt(input.rng, 3);
+}
+
 /** Konkreten Vorschlag für ein Ereignis bilden; null = hier nicht anwendbar. */
 function propose(
-  kind: EventKind,
+  kind: DrawableEventKind,
   input: DrawInput,
 ): Omit<SessionEvent, 'id' | 'proposedAt' | 'atCompleted' | 'status'> | null {
   const { session, model, fleet, rng } = input;
   const inSession = new Set(session.vehicles.map((vehicle) => vehicle.id));
   const placementOf = (id: string) => session.placements.find((p) => p.vehicleId === id);
+  const state = () => stateFromPlacements(model, session.placements);
   const indexOf = (placement: Placement) =>
-    locationSequence(
-      model,
-      stateFromPlacements(model, session.placements),
-      placement.locationId,
-    ).indexOf(placement.vehicleId);
+    locationSequence(model, state(), placement.locationId).indexOf(placement.vehicleId);
   const spare = (kindWanted: 'locomotive' | 'wagon') =>
     shuffle(
       rng,
@@ -235,25 +285,35 @@ function propose(
   switch (kind) {
     case 'locoChange':
     case 'wagonChange': {
-      const wanted = kind === 'locoChange' ? 'locomotive' : 'wagon';
-      for (const old of shuffle(rng, kind === 'locoChange' ? locos : wagons)) {
+      const isLoco = kind === 'locoChange';
+      for (const old of shuffle(rng, isLoco ? locos : wagons)) {
         const placement = placementOf(old.id);
         if (!placement) continue;
         const free =
           capacityOf(model, placement.locationId) - usedIn(session, placement.locationId);
-        const replacement = spare(wanted).find((v) => v.lengthMm <= old.lengthMm + free);
+        const replacement = spare(isLoco ? 'locomotive' : 'wagon').find(
+          (v) => v.lengthMm <= old.lengthMm + free,
+        );
         if (!replacement) continue;
         let trait: SessionTrait | undefined;
-        if (kind === 'locoChange') {
+        if (isLoco) {
           // Die neue Lok erhält wie beim Start nur mit der eingestellten Wahrscheinlichkeit eine
-          // Eigenschaft (keine doppelten).
+          // Eigenschaft aus den eingeschalteten Gruppen (Bonus/Malus), keine doppelten.
           const chance = (session.settings.traitChance ?? 100) / 100;
           if (rng() < chance) {
             const taken = new Set(session.setup.locomotives.map((l) => l.traitId));
-            const options = input.traits.filter((t) => !taken.has(t.id));
-            trait = options[randomInt(rng, options.length)];
+            const options = traitPool(
+              input.traits,
+              {
+                bonusTraits: session.settings.bonusTraits ?? true,
+                malusTraits: session.settings.malusTraits ?? true,
+              },
+              input.traitFrequencies,
+            ).filter((t) => !taken.has(t.id));
+            trait = weightedTraits(rng, options, input.traitFrequencies)[0];
           }
         }
+        const where = locationName(session, placement.locationId);
         return {
           kind,
           change: {
@@ -265,18 +325,19 @@ function propose(
             },
             ...(trait ? { trait } : {}),
           },
-          text:
-            `${name(old)} in „${locationName(session, placement.locationId)}“ durch ${name(replacement)} ersetzen` +
-            (trait ? `; neue Eigenschaft „${trait.name}“.` : '.') +
-            ' Bestätige erst, wenn das Fahrzeug real getauscht ist.',
+          text: isLoco
+            ? `Lokwechsel: ${name(old)} im „${where}“ wird durch ${name(replacement)} ersetzt` +
+              (trait ? `; neue Eigenschaft „${trait.name}“.` : '.') +
+              ' Erst bestätigen, wenn die Lok real getauscht ist.'
+            : `Wagenwechsel: ${name(old)} im „${where}“ wird durch ${name(replacement)} ersetzt. Erst bestätigen, wenn der Wagen real getauscht ist.`,
         };
       }
       return null;
     }
     case 'arrival': {
-      const open = openLocations(session.layout);
-      const sidings = open.filter((l) => l.purpose === 'siding');
-      const targets = shuffle(rng, sidings.length > 0 ? sidings : open);
+      // Nur auf Übergabegleise, an das zufahrtferne Ende; höchstens 80 % der Wagenpositionen.
+      if (wagons.length + 1 > wagonLimit(session, input.system)) return null;
+      const targets = shuffle(rng, transferTracks(session));
       for (const wagon of spare('wagon')) {
         const target = targets.find(
           (location) =>
@@ -287,61 +348,62 @@ function propose(
         return {
           kind,
           change: { add: { vehicle: wagon, locationId: target.id, index } },
-          text: `Ankunft: ${name(wagon)} kommt nach „${target.name}“ an das zufahrtferne Ende.`,
+          text: `Ankunft: Der Wagen ${name(wagon)} kommt auf „${target.name}“ an das zufahrtferne Ende. Erst bestätigen, wenn der Wagen real aufgestellt ist.`,
         };
       }
       return null;
     }
     case 'pickup': {
-      const wagon = shuffle(rng, wagons)[0];
-      if (!wagon || wagons.length <= 1) return null;
-      const placement = placementOf(wagon.id);
-      return {
-        kind,
-        change: { removeId: wagon.id },
-        text: `Abholung: ${name(wagon)}${placement ? ` aus „${locationName(session, placement.locationId)}“` : ''} von der Anlage nehmen.`,
-      };
+      // Nur von Übergabegleisen, jeweils der zufahrtferne Wagen; mindestens 4 Wagen bleiben.
+      if (wagons.length <= minWagonsAfterPickup) return null;
+      const wagonIds = new Set(wagons.map((wagon) => wagon.id));
+      for (const location of shuffle(rng, transferTracks(session))) {
+        const sequence = locationSequence(model, state(), location.id);
+        const farthest = [...sequence].reverse().find((id) => wagonIds.has(id));
+        const wagon = wagons.find((w) => w.id === farthest);
+        if (!wagon) continue;
+        return {
+          kind,
+          change: { removeId: wagon.id },
+          text: `Abholung: Der Wagen ${name(wagon)} wird von „${location.name}“ abgeholt. Erst bestätigen, wenn der Wagen real von der Anlage genommen ist.`,
+        };
+      }
+      return null;
     }
     case 'nightShift':
       return {
         kind,
-        untilCompleted: input.completed + input.settings.durationOrders,
-        text: 'Nachtschicht: Raumlicht reduzieren und die Anlagenbeleuchtung nutzen. Achte auf sichere Bedienbarkeit.',
+        untilCompleted: conditionUntil(input),
+        text: 'Nachtschicht: Alle Loks fahren nun mit Beleuchtung, auch die Anlagenbeleuchtung wird eingeschaltet.',
       };
     case 'sound':
-      return session.vehicles.some((v) => v.kind === 'locomotive' && v.sound)
+      // Gilt für die Lok des jeweiligen Auftrags; Voraussetzung: eine Soundlok im Betriebstag.
+      return locos.some((v) => v.sound)
         ? {
             kind,
-            untilCompleted: input.completed + input.settings.durationOrders,
-            text: `Soundbetrieb: Sound bei ${locos
-              .filter((v) => v.sound)
-              .map(name)
-              .join(', ')} verwenden.`,
+            untilCompleted: conditionUntil(input),
+            text: 'Lärmbelästigung: Der Lok-Sound wird eingeschaltet.',
           }
         : null;
     case 'steam':
-      return session.vehicles.some((v) => v.kind === 'locomotive' && v.smoke)
+      return locos.some((v) => v.smoke)
         ? {
             kind,
-            untilCompleted: input.completed + input.settings.durationOrders,
-            text: `Dampfbetrieb: Rauch bei ${locos
-              .filter((v) => v.smoke)
-              .map(name)
-              .join(', ')} nur nach Herstellerhinweisen und mit Belüftung.`,
+            untilCompleted: conditionUntil(input),
+            text: 'Dampfbetrieb: Der Rauchgenerator der Lok wird eingeschaltet.',
           }
         : null;
-    case 'prototypical':
-      return {
-        kind,
-        untilCompleted: input.completed + input.settings.durationOrders,
-        text: 'Vorbildbetrieb: sanft anfahren und kuppeln, angemessene Geschwindigkeit, optional Rangierfunk.',
-      };
   }
 }
 
-/** Zufälliges anwendbares Ereignis aus den gewählten Arten (null = keines anwendbar). */
+/** Arten in gewichteter Zufallsreihenfolge (ohne „aus“). */
+export function weightedKinds(rng: Rng, frequencies: EventFrequencies): DrawableEventKind[] {
+  return weightedOrder(rng, eventKinds, (kind) => frequencyWeights[frequencies[kind]]);
+}
+
+/** Zufälliges anwendbares Ereignis nach Häufigkeit (null = keines anwendbar). */
 export function drawEvent(input: DrawInput): SessionEvent | null {
-  for (const kind of shuffle(input.rng, input.settings.kinds)) {
+  for (const kind of weightedKinds(input.rng, input.frequencies)) {
     const proposal = propose(kind, input);
     if (proposal) {
       return {

@@ -1,6 +1,8 @@
 // Betriebsbedingungen im Betriebstag: fällige Ereignisse vorschlagen, nach realer Umsetzung
 // bestätigen oder überspringen; aktive Bedingungen anzeigen und beenden.
 import { useEffect, useState } from 'react';
+import { loadEventFrequencies, loadTraitFrequencies } from '../../app/eventFrequencies';
+import { useNightShiftTheme } from '../../app/theme';
 import { notify, notifyError } from '../../app/toasts';
 import { createId } from '../../domain/entity';
 import {
@@ -41,7 +43,9 @@ async function propose(session: Session, completed: number): Promise<SessionEven
     fleet,
     traits: sessionTraits(),
     completed,
-    settings,
+    frequencies: loadEventFrequencies(),
+    traitFrequencies: loadTraitFrequencies(),
+    system,
     rng: createRng(newSeed()),
     id: createId(),
     now: new Date().toISOString(),
@@ -80,12 +84,15 @@ export function EventNotices({
   const events = session.events ?? [];
   const proposed = events.find((event) => event.status === 'proposed');
   const active = activeConditions(events, completedOf(orders));
+  useNightShiftTheme(
+    session.status === 'active' && active.some((event) => event.kind === 'nightShift'),
+  );
   return (
     <>
       {proposed && (
         <Notice tone="warning" title={`Ereignis: ${eventLabels[proposed.kind]}`}>
-          {proposed.text} Bestätige oder überspringe es auf der Betriebstagsseite, bevor du einen
-          Auftrag wählst.
+          {proposed.text} Vor der Auftragswahl auf der Betriebstagsseite bestätigen oder
+          überspringen.
         </Notice>
       )}
       {active.map((event) => (
@@ -106,11 +113,14 @@ export function EventsPanel({
 }) {
   const [busy, setBusy] = useState(false);
   const settings = session.settings.events;
-  if (!settings?.enabled) return null;
   const events = session.events ?? [];
   const completed = completedOf(orders);
   const proposed = events.find((event) => event.status === 'proposed');
   const active = activeConditions(events, completed);
+  useNightShiftTheme(
+    session.status === 'active' && active.some((event) => event.kind === 'nightShift'),
+  );
+  if (!settings?.enabled) return null;
   const open = orders.some((order) => order.status === 'selected');
   const system = findTrackSystem(session.trackSystemId);
 

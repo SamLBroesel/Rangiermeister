@@ -63,6 +63,19 @@ describe('Aufstellpositionen', () => {
     expect(back.find((l) => l.locationId === 'LL')?.slots).toEqual([null, 'lok-1']);
   });
 
+  it('Fahrzeug länger als die Position schiebt die folgenden weiter (keine Überlappung)', () => {
+    // Positionslänge 105 mm (Mittel aus 110 und 100), Lok 110 mm vorne, dahinter Wagen.
+    let { grid } = gridFromPlacements(content, system, [], 105);
+    grid = setSlot(grid, 'LA', 0, 'lok-1');
+    grid = setSlot(grid, 'LA', 1, 'w-0');
+    grid = setSlot(grid, 'LA', 2, 'w-1');
+    grid = setSlot(grid, 'LA', 3, 'w-2');
+    const placements = placementsFromGrid(grid, all, 105);
+    expect(checkPlacements(content, system, all, placements)).toEqual([]);
+    const back = gridFromPlacements(content, system, placements, 105).grid;
+    expect(back.find((l) => l.locationId === 'LA')?.slots).toEqual(['lok-1', 'w-0', 'w-1', 'w-2']);
+  });
+
   it('ordnet dicht gepackte Zustände (Betriebstag) mit Zusatzpositionen zu', () => {
     const dense = ['w-0', 'w-1', 'w-2', 'w-3'].map((id, i) => ({
       vehicleId: id,

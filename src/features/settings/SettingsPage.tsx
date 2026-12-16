@@ -5,6 +5,8 @@ import { PageHeader } from '../../ui/AppShell';
 import { Button, Icon, Notice, Panel } from '../../ui/components';
 import { BackupPanel } from './BackupPanel';
 import { DropboxPanel } from './DropboxPanel';
+import { EventFrequencyPanel } from './EventFrequencyPanel';
+import { TraitFrequencyPanel } from './TraitFrequencyPanel';
 import { SyncPanel } from './SyncPanel';
 
 interface StorageInfo {
@@ -68,6 +70,8 @@ export function SettingsPage() {
             </button>
           </div>
         </Panel>
+        <TraitFrequencyPanel />
+        <EventFrequencyPanel />
         <Panel title="Lokaler Speicher">
           <dl className="props props--inline">
             <dt>Belegt</dt>

@@ -53,7 +53,9 @@ Optional und standardmäßig aus; sie werden im Assistenten eingeschaltet.
 25 %), wahlweise zu Beginn und nach jedem erledigten Auftrag; „Ereignis ziehen“ im Betriebstag
 jederzeit. Alte Betriebstage werden umgerechnet: zu Beginn = 100 % nur zu Beginn, nach je N =
 100/N % nach jedem Auftrag, manuell = 0 %. Eingestellt wird in der Aufstellung unter
-„1. Optionen“ (Gruppen „Spielmodus und Spielende“ und „Ereignisse“).
+„1. Optionen“ (Gruppen „Spielmodus und Spielende“ und „Ereignisse“). Welche Art eintritt,
+bestimmen die Häufigkeiten unter Einstellungen → Ereignisse (seit 16.12.2026; Einzelheiten und
+Vorgaben in docs/Betriebsbedingungen.md).
 
 **Ablauf:**
 - Nie während eines offenen Auftrags. Solange ein Vorschlag offen ist, wird kein Auftrag gewählt;
@@ -65,22 +67,24 @@ jederzeit. Alte Betriebstage werden umgerechnet: zu Beginn = 100 % nur zu Beginn
 **Ereignisarten:**
 - **Lokwechsel / Wagenwechsel:** Ersatz aus dem einsatzbereiten Fuhrpark (vermessene Länge), der
   am selben Standort Platz hat. Er übernimmt die Position des getauschten Fahrzeugs. Beim
-  Lokwechsel wird eine noch nicht vergebene Eigenschaft gezogen.
-- **Ankunft:** ein Wagen aus dem Fuhrpark kommt ans zufahrtferne Ende eines Standorts mit Platz.
-  Bevorzugt sind Standorte mit der Funktion „Anschlussgleis“; ein eigenes „Übergabegleis“ ist
-  nicht modelliert.
-- **Abholung:** ein Wagen verlässt die Anlage; mindestens ein Wagen bleibt.
+  Lokwechsel wird eine noch nicht vergebene Eigenschaft aus den eingeschalteten Gruppen
+  (Bonus/Malus) mit der eingestellten Wahrscheinlichkeit gezogen.
+- **Ankunft:** ein Wagen aus dem Fuhrpark kommt ans zufahrtferne Ende eines Übergabegleises
+  (Standortoption im Anlageneditor) mit Platz; ohne Übergabegleis entfällt sie. Höchstens 80 %
+  der Wagenpositionen offener Standorte.
+- **Abholung:** der zufahrtferne Wagen eines Übergabegleises verlässt die Anlage; mindestens
+  4 Wagen bleiben.
 
 Fahrzeugereignisse ändern Fahrzeuge und Zustand (neue Zustandsrevision). Damit werden alte Angebote
 und Lösungen ungültig.
 
 **Atmosphärische Bedingungen:**
-- Nachtschicht.
-- Soundbetrieb, nur mit Soundlok.
-- Dampfbetrieb, nur mit Rauch; mit Hinweis auf Herstellerangaben und Belüftung.
-- Vorbildbetrieb.
+- Nachtschicht; die App wechselt für die Dauer in die Nachtansicht und danach zurück.
+- Lärmbelästigung (Sound), nur mit Soundlok im Betriebstag; gilt für die Lok des Auftrags.
+- Dampfbetrieb, nur mit Rauchlok im Betriebstag; gilt für die Lok des Auftrags.
+- Vorbildbetrieb entfiel am 16.12.2026.
 
-Sie gelten für eine einstellbare Zahl erledigter Aufträge (Entwurf: 2) oder bis zum Beenden.
+Sie gelten je Ereignis zufällig für 1–3 erledigte Aufträge oder bis zum Beenden.
 Hardware wird nicht gesteuert.
 
 ## Tests

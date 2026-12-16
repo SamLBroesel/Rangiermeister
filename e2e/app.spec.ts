@@ -26,7 +26,39 @@ test('Startseite und Navigation', async ({ page }) => {
   await expectAccessible(page);
   await page.goto('./#/einstellungen');
   await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  // Häufigkeit je Ereignisart, für alle Betriebstage; bleibt nach Neuladen erhalten.
+  const steam = page.getByRole('radiogroup', { name: 'Häufigkeit Dampfbetrieb' });
+  await expect(steam.getByRole('radio', { name: 'selten' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await steam.getByRole('radio', { name: 'häufig' }).click();
+  await page.reload();
+  await expect(
+    page
+      .getByRole('radiogroup', { name: 'Häufigkeit Dampfbetrieb' })
+      .getByRole('radio', { name: 'häufig' }),
+  ).toHaveAttribute('aria-checked', 'true');
+  // Lokeigenschaften einzeln ausschalten bzw. gewichten.
+  const motor = page.getByRole('radiogroup', { name: 'Häufigkeit Schwacher Motor' });
+  await expect(motor.getByRole('radio', { name: 'normal' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await motor.getByRole('radio', { name: 'aus' }).click();
+  await page.reload();
+  await expect(
+    page
+      .getByRole('radiogroup', { name: 'Häufigkeit Schwacher Motor' })
+      .getByRole('radio', { name: 'aus' }),
+  ).toHaveAttribute('aria-checked', 'true');
   await expectAccessible(page);
+  if (process.env.SHOTS) {
+    await page.screenshot({
+      path: `${process.env.SHOTS}/settings-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+  }
 });
 
 test('Beispielanlage ist schreibgeschützt; die Kopie ist mit geprüfter DKW freigebbar', async ({

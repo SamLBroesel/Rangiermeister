@@ -248,7 +248,7 @@ export function LocationsPanel({
                       </>
                     )}
                     <fieldset className="location-editor__allow" disabled={readOnly}>
-                      <legend className="field__label">Erlaubt auf diesem Gleis</legend>
+                      <legend className="field__label">Erlaubt auf diesem Gleis / Funktion</legend>
                       <label className="check">
                         <input
                           type="checkbox"
@@ -278,8 +278,26 @@ export function LocationsPanel({
                           }
                         />{' '}
                         Loks
+                      </label>{' '}
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={location.transferTrack === true}
+                          onChange={(event) =>
+                            onChange(
+                              updateLocation(content, location.id, {
+                                transferTrack: event.target.checked,
+                              }),
+                            )
+                          }
+                        />{' '}
+                        Übergabegleis
                       </label>
-                      <span className="small muted"> Positionen ergeben sich aus den Längen.</span>
+                      <span className="small muted">
+                        {' '}
+                        Positionen ergeben sich aus den Längen. Auf Übergabegleisen kommen Wagen an
+                        und werden abgeholt (Ereignisse).
+                      </span>
                     </fieldset>
                   </div>
                 )}

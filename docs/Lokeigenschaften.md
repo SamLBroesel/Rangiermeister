@@ -2,6 +2,17 @@
 
 Originaltexte aus der ausgewählten CSV (unten, unverändert) und die mit dem Anwender entschiedenen Regeln (oben). Gültige Texte stehen in data/traits.json im Feld `text`. Jede Aktivierung erzeugt eine neue validierte Auftragsinstanz.
 
+## Häufigkeit je Eigenschaft (16.12.2026)
+
+Unter Einstellungen → Lokeigenschaften lässt sich jede Eigenschaft einzeln auf aus, selten,
+normal oder häufig stellen (Gewichte 0 / 1 / 2 / 4, wie bei den Ereignissen; Vorgabe für alle:
+normal). Die Einstellung gilt für alle Betriebstage und wird lokal im Browser gemerkt.
+
+- Ob eine Lok überhaupt eine Eigenschaft erhält, bestimmt weiterhin „Loks mit Eigenschaft“ in der
+  Aufstellung; die Schalter Bonus/Malus dort gelten weiter.
+- Welche Eigenschaft sie erhält, wird gewichtet ohne Zurücklegen gezogen (keine doppelt).
+- Ausgeschaltete Eigenschaften werden nie gezogen, weder beim Start noch beim Lokwechsel.
+
 ## Entscheidungen des Anwenders (Durchgang 15.12.2026, umgesetzt am 15.12.2026)
 
 **Allgemein**

@@ -1,12 +1,6 @@
 // Spielvorbereitung (Aufstellung, Bereich „Optionen“): Modus, Spieler, Spielende und optionale
 // Betriebsbedingungen mit Ereignissen.
-import {
-  defaultEventSettings,
-  eventKinds,
-  eventLabels,
-  type EventKind,
-  type EventSettings,
-} from '../../domain/session/events';
+import { defaultEventSettings, type EventSettings } from '../../domain/session/events';
 import { gameModeLabels, type EndCondition, type GameMode } from '../../domain/session/gameState';
 import { Segmented, Stepper, Toggle } from '../../ui/components';
 
@@ -157,7 +151,7 @@ export function PlayModeOptions({
         <h3 className="section-title">Ereignisse</h3>
         <Toggle
           label="Betriebsbedingungen und Ereignisse"
-          description="Optional: Lok- und Wagenwechsel, Ankunft, Abholung, Nachtschicht, Sound, Dampf, Vorbildbetrieb. Ereignisse wirken erst nach Bestätigung; nicht anwendbare werden übersprungen."
+          description="Optional: Lok- und Wagenwechsel, Ankunft, Abholung, Nachtschicht, Lärmbelästigung, Dampfbetrieb. Ereignisse wirken erst nach Bestätigung; nicht anwendbare werden übersprungen. Die Häufigkeit je Art wird unter Einstellungen festgelegt."
           checked={events.enabled}
           onChange={(enabled) => setEvents({ enabled })}
         />
@@ -190,36 +184,6 @@ export function PlayModeOptions({
               checked={events.afterOrders}
               onChange={(afterOrders) => setEvents({ afterOrders })}
             />
-            <div className="inline-field">
-              <span>Bedingungen gelten</span>
-              <Stepper
-                label="Dauer atmosphärischer Bedingungen in Aufträgen"
-                value={events.durationOrders}
-                min={1}
-                max={10}
-                onChange={(durationOrders) => setEvents({ durationOrders })}
-              />
-              <span>Aufträge</span>
-            </div>
-            <fieldset className="event-kinds">
-              <legend>Ereignisarten</legend>
-              {eventKinds.map((kind) => (
-                <label key={kind} className="event-kinds__item">
-                  <input
-                    type="checkbox"
-                    checked={events.kinds.includes(kind)}
-                    onChange={(event) =>
-                      setEvents({
-                        kinds: event.target.checked
-                          ? [...events.kinds, kind]
-                          : events.kinds.filter((k: EventKind) => k !== kind),
-                      })
-                    }
-                  />
-                  {eventLabels[kind]}
-                </label>
-              ))}
-            </fieldset>
             <p className="small muted">
               {events.atStart || events.afterOrders
                 ? `Zu jedem gewählten Zeitpunkt tritt mit ${events.chance} % Wahrscheinlichkeit ein Ereignis ein. Während eines offenen Auftrags gibt es keine Ereignisse.`

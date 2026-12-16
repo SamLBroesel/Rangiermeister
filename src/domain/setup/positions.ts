@@ -9,6 +9,7 @@
 //   und Spielzustand unverändert bleiben. Das Raster ist nur die Sicht darauf.
 // - Zufälliges Ergänzen nimmt nie etwas weg, beachtet „Loks erlaubt“/„Wagen erlaubt“ und die
 //   gewählten Standorte; von Hand darf jedes Fahrzeug auf jede Position.
+import { frequencyWeights, weightedOrder, type Frequency } from '../frequency';
 import { sample, shuffle, type Rng } from '../random';
 import type { Difficulty } from '../shunting/order';
 import type {
@@ -178,16 +179,20 @@ export function placementsFromGrid(
     const occupied = location.slots.flatMap((id, index) => (id ? [{ id, index }] : []));
     if (occupied.length === 0) continue;
     if (location.slots.length * maxLengthMm <= location.usableMm) {
+      // Rasterpositionen; ein Fahrzeug länger als die Position (Positionslänge = Mittel der zwei
+      // längsten) schiebt die folgenden weiter, damit nichts überlappt.
       const base = gridBase(location, maxLengthMm);
+      const onGrid: Placement[] = [];
+      let end = 0;
       for (const { id, index } of occupied) {
-        placements.push({
-          vehicleId: id,
-          locationId: location.locationId,
-          slotId: '',
-          offsetMm: Math.floor(base + index * maxLengthMm),
-        });
+        const offsetMm = Math.max(Math.floor(base + index * maxLengthMm), end);
+        onGrid.push({ vehicleId: id, locationId: location.locationId, slotId: '', offsetMm });
+        end = offsetMm + (lengthOf.get(id) ?? 0);
       }
-      continue;
+      if (end <= location.usableMm) {
+        placements.push(...onGrid);
+        continue;
+      }
     }
     // Zusatzpositionen: lückenlos packen (am Prellbock anliegend bzw. ab der Zufahrt).
     const total = occupied.reduce((sum, { id }) => sum + (lengthOf.get(id) ?? 0), 0);
@@ -414,18 +419,40 @@ export function fillGrid(
   return { grid: next, ...result };
 }
 
-/** Eigenschaften, aus denen beim Start gelost wird (Bonus = positiv, Malus = negativ). */
+/** Häufigkeit je Eigenschaft (Einstellungen); fehlt eine, gilt „normal“. */
+export type TraitFrequencies = Readonly<Record<string, Frequency>>;
+
+function traitWeight(frequencies: TraitFrequencies | undefined, id: string): number {
+  return frequencyWeights[frequencies?.[id] ?? 'normal'];
+}
+
+/**
+ * Eigenschaften, aus denen beim Start gelost wird (Bonus = positiv, Malus = negativ); unter
+ * Einstellungen ausgeschaltete fallen heraus.
+ */
 export function traitPool(
   traits: readonly SessionTrait[],
   options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'>,
+  frequencies?: TraitFrequencies,
 ): SessionTrait[] {
-  return traits.filter((trait) =>
-    trait.type === 'Positiv'
-      ? options.bonusTraits
-      : trait.type === 'Negativ'
-        ? options.malusTraits
-        : options.bonusTraits || options.malusTraits,
+  return traits.filter(
+    (trait) =>
+      traitWeight(frequencies, trait.id) > 0 &&
+      (trait.type === 'Positiv'
+        ? options.bonusTraits
+        : trait.type === 'Negativ'
+          ? options.malusTraits
+          : options.bonusTraits || options.malusTraits),
   );
+}
+
+/** Eigenschaften in gewichteter Zufallsreihenfolge (selten 1, normal 2, häufig 4). */
+export function weightedTraits(
+  rng: Rng,
+  traits: readonly SessionTrait[],
+  frequencies?: TraitFrequencies,
+): SessionTrait[] {
+  return weightedOrder(rng, traits, (trait) => traitWeight(frequencies, trait.id));
 }
 
 /** Leere Eigenschafts-ID: Lok ohne Eigenschaft (beide Gruppen ausgeschaltet). */
@@ -433,7 +460,8 @@ export const noTraitId = '';
 
 /**
  * Beim Start: Jede aufgestellte Lok erhält mit der eingestellten Wahrscheinlichkeit eine eigene
- * Eigenschaft aus den eingeschalteten Gruppen (ohne Zurücklegen, keine doppelten). Reicht der
+ * Eigenschaft aus den eingeschalteten Gruppen, gewichtet nach den Häufigkeiten unter Einstellungen
+ * (ohne Zurücklegen, keine doppelten, „aus“ nie). Reicht der
  * Vorrat nicht, fahren die übrigen ohne Eigenschaft. Sind beide Gruppen aus, fahren alle ohne.
  */
 export function drawTraits(
@@ -441,9 +469,10 @@ export function drawTraits(
   locomotiveIds: readonly string[],
   traits: readonly SessionTrait[],
   options: Pick<SetupOptions, 'bonusTraits' | 'malusTraits'> & { traitChance?: number },
+  frequencies?: TraitFrequencies,
 ): SessionLocomotive[] {
   const chance = Math.min(100, Math.max(0, options.traitChance ?? 100)) / 100;
-  const pool = shuffle(rng, traitPool(traits, options));
+  const pool = weightedTraits(rng, traitPool(traits, options, frequencies), frequencies);
   return locomotiveIds.map((vehicleId) => {
     const gets = rng() < chance;
     const trait = gets ? pool.shift() : undefined;

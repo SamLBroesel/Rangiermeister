@@ -52,6 +52,8 @@ export interface LayoutLocation {
   allowLocomotives?: boolean;
   /** Dürfen hier Wagen stehen? Fehlt = aus alten Stellplätzen abgeleitet (siehe locationAllows). */
   allowWagons?: boolean;
+  /** Übergabegleis: hier kommen Wagen an (Ereignis Ankunft) und werden abgeholt (Abholung). */
+  transferTrack?: boolean;
   /**
    * Nur im Anlagen-Schnappschuss eines Betriebstags (und daraus gespeicherter Szenarien): in der
    * Aufstellung abgewählt und im Spiel quasi nicht vorhanden, also kein Ziel, nicht befahrbar,

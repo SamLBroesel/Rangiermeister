@@ -3,6 +3,7 @@
 // beim Laden und beim Ändern gleich aus. Bereiche (aufklappbar): 1. Optionen (inklusive
 // Spielmodus, Spielende und Ereignisse), 2. Verfügbare Fahrzeuge, 3. Aufstellplan.
 import { useState, type ReactNode } from 'react';
+import { loadTraitFrequencies } from '../../../app/eventFrequencies';
 import { navigate } from '../../../app/navigation';
 import { notify, notifyError } from '../../../app/toasts';
 import type { Vehicle } from '../../../domain/fleet/vehicle';
@@ -181,7 +182,8 @@ export function SetupScreen(props: SetupScreenProps) {
     ...trappedLocoHints(grid, vehicles),
   ];
   const setOption = (patch: Partial<SetupOptions>) => setOptions({ ...options, ...patch });
-  const pool = traitPool(traits, options);
+  const [traitFrequencies] = useState(loadTraitFrequencies);
+  const pool = traitPool(traits, options, traitFrequencies);
   // Verfügbar, aber ohne gemessene Länge: kann nicht aufgestellt werden.
   const unmeasured = props.fleet
     .filter((vehicle) => vehicle.available && !sessionVehicleOf(vehicle).eligible)
@@ -227,7 +229,7 @@ export function SetupScreen(props: SetupScreenProps) {
       location.slots.filter((id): id is string => !!id && byId.get(id)?.kind === 'locomotive'),
     );
     const seed = newSeed();
-    const drawn = drawTraits(createRng(seed), locoIds, traits, options);
+    const drawn = drawTraits(createRng(seed), locoIds, traits, options, traitFrequencies);
     setBusy(true);
     try {
       const players = playerNames(playMode);
@@ -244,6 +246,8 @@ export function SetupScreen(props: SetupScreenProps) {
           offerCount: options.offerCount,
           offerDifficulties: options.offerDifficulties,
           traitChance: options.bonusTraits || options.malusTraits ? options.traitChance : 0,
+          bonusTraits: options.bonusTraits,
+          malusTraits: options.malusTraits,
           ...(playMode.events.enabled ? { events: playMode.events } : {}),
         },
         setup: { seed, locomotives: drawn, placements, compactedLocationIds: [] },
@@ -323,7 +327,7 @@ export function SetupScreen(props: SetupScreenProps) {
             )}
             <p className="small muted">
               {options.bonusTraits || options.malusTraits
-                ? `Beim Start erhält jede aufgestellte Lok mit ${options.traitChance} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt).`
+                ? `Beim Start erhält jede aufgestellte Lok mit ${options.traitChance} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt; Auswahl und Häufigkeit unter Einstellungen).`
                 : 'Die Loks fahren ohne Eigenschaften.'}
             </p>
           </div>

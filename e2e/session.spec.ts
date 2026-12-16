@@ -121,16 +121,17 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
     .getByRole('dialog')
     .getByRole('button', { name: 'Ja, steht so auf der Anlage' })
     .click();
-  await expect(page.getByText('Bestätigter Anlagenzustand (Revision 1)')).toBeVisible();
-  // Übersicht als Gleisplan (wie beim Aufstellen), Liste aufklappbar.
-  await expect(page.getByRole('group', { name: 'Aufstellung auf der Anlage' })).toBeVisible();
+  // Seit #28 ist der bestätigte Zustand direkt als Gleisplan editierbar (ohne eigenen Knopf).
+  await expect(page.getByRole('button', { name: 'Aufstellung bestätigen' })).toHaveCount(0);
+  const editor = page.locator('.panel', { hasText: 'Passt die Aufstellung nicht' });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Zustand speichern' })).toHaveCount(0);
 
   // Korrigieren per Ziehen und Ablegen: erstes Fahrzeug auf die letzte Position ziehen (Tausch).
-  await page.getByRole('button', { name: 'Zustand korrigieren' }).click();
-  const editor = page.locator('.panel', { hasText: 'Zustand korrigieren' });
   const names = editor.locator('.setup-slot__name');
   const before = await names.allTextContents();
   const movable = editor.locator('.setup-plan__position.is-movable');
+  await editor.locator('.setup-plan').first().scrollIntoViewIfNeeded();
   const from = await movable.first().boundingBox();
   const to = await movable.last().boundingBox();
   if (!from || !to) throw new Error('Positionen nicht sichtbar');
@@ -141,8 +142,11 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   const after = await names.allTextContents();
   expect(after[0]).toBe(before[before.length - 1]);
   expect(after[after.length - 1]).toBe(before[0]);
-  await page.getByRole('button', { name: 'Zustand speichern' }).click();
-  await expect(page.getByText('Bestätigter Anlagenzustand (Revision 2)')).toBeVisible();
+  await editor.getByRole('button', { name: 'Zustand speichern' }).click();
+  await expect(page.getByText('Zustand gespeichert.')).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Zustand speichern' })).toHaveCount(0);
+  await page.reload();
+  await expect(names).toHaveText(after);
   if (process.env.SHOTS)
     await page.screenshot({
       path: `${process.env.SHOTS}/session-${test.info().project.name}.png`,

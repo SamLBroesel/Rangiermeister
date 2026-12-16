@@ -71,6 +71,9 @@ export interface SetupSettings {
   offerCount?: number;
   /** Wahrscheinlichkeit in Prozent, dass eine Lok eine Eigenschaft erhält (fehlt: 100). */
   traitChance?: number;
+  /** Eingeschaltete Eigenschaftsgruppen (fehlt: beide), z. B. für den Lokwechsel. */
+  bonusTraits?: boolean;
+  malusTraits?: boolean;
   /** Angebotene Schwierigkeiten, fest für den Betriebstag (fehlt oder leer: alle). */
   offerDifficulties?: Difficulty[];
 }

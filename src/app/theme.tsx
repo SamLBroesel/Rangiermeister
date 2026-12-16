@@ -40,3 +40,25 @@ export function useTheme(): ThemeContextValue {
   if (!value) throw new Error('useTheme außerhalb von ThemeProvider');
   return value;
 }
+
+const beforeNightKey = 'rangiermeister.themeBeforeNight';
+
+/**
+ * Nachtschicht (Ereignis): solange sie gilt, dunkle Ansicht; danach die vorherige wieder. Die
+ * vorherige Ansicht wird gemerkt, damit mehrere Seiten mit demselben Hook nichts doppelt tun.
+ */
+export function useNightShiftTheme(active: boolean): void {
+  const { theme, setTheme } = useTheme();
+  useEffect(() => {
+    const before = window.localStorage.getItem(beforeNightKey);
+    if (active && before === null) {
+      window.localStorage.setItem(beforeNightKey, theme);
+      setTheme('dark');
+    } else if (!active && before !== null) {
+      window.localStorage.removeItem(beforeNightKey);
+      setTheme(before === 'light' ? 'light' : 'dark');
+    }
+    // Nur auf Beginn und Ende der Nachtschicht reagieren, nicht auf eigenes Umschalten.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+}
