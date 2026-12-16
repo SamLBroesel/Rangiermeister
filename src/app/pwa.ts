@@ -1,41 +1,36 @@
-import { useSyncExternalStore } from 'react';
-import { registerSW } from 'virtual:pwa-register';
+/** Intervall der Update-Prüfung bei dauerhaft geöffneter App. */
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-// Übernommen aus GymTrack/Seedly: Updates werden angeboten, nicht still aktiviert.
-let needRefresh = false;
-const listeners = new Set<() => void>();
-let updateServiceWorker: ((reloadPage?: boolean) => Promise<void>) | null = null;
-
-function setNeedRefresh(value: boolean) {
-  needRefresh = value;
-  listeners.forEach((listener) => listener());
-}
-
-/** Registriert den Service Worker (nur im Build; im Dev-Server ist er deaktiviert). */
+/**
+ * Registriert den Service Worker (nur im Build; im Dev-Server gibt es keinen).
+ *
+ * Neue Versionen werden automatisch übernommen: Der Service Worker aktiviert sich sofort
+ * (skipWaiting/clientsClaim, siehe vite.config.ts), und die Seite lädt sich einmalig neu,
+ * sobald er die Kontrolle übernimmt. `sw.js` selbst wird nie aus dem HTTP-Cache geladen.
+ */
 export function startPwa(): void {
   if (!('serviceWorker' in navigator)) return;
-  updateServiceWorker = registerSW({
-    immediate: true,
-    onNeedRefresh: () => setNeedRefresh(true),
-    onRegisterError: (error: unknown) =>
-      console.warn('Rangiermeister: Service Worker fehlgeschlagen', error),
+  if (!import.meta.env.PROD) return;
+
+  const hadController = navigator.serviceWorker.controller !== null;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Erstinstallation (keine alte Version im Tab) braucht keinen Reload.
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
   });
-}
 
-export function useNeedRefresh(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => needRefresh,
-  );
-}
-
-export async function applyUpdate(): Promise<void> {
-  await updateServiceWorker?.(true);
-}
-
-export function dismissUpdate(): void {
-  setNeedRefresh(false);
+  const swUrl = `${import.meta.env.BASE_URL}sw.js`;
+  navigator.serviceWorker
+    .register(swUrl, { scope: import.meta.env.BASE_URL, updateViaCache: 'none' })
+    .then((registration) => {
+      setInterval(
+        () => void registration.update().catch(() => undefined),
+        UPDATE_CHECK_INTERVAL_MS,
+      );
+    })
+    .catch((error: unknown) =>
+      console.warn('Rangiermeister: Service Worker fehlgeschlagen', error),
+    );
 }

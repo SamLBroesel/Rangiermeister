@@ -54,10 +54,15 @@ export default defineConfig({
     react(),
     contentSecurityPolicyPlugin(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       injectRegister: false,
       manifest: false, // eigenes public/manifest.webmanifest mit relativen Pfaden
       workbox: {
+        // Cache-Name enthält den Commit: bei jedem Deploy neu, alte Caches werden beim Aktivieren gelöscht.
+        cacheId: `rangiermeister-${resolveCommit()}`,
+        // Neuer Service Worker übernimmt sofort alle offenen Tabs.
+        skipWaiting: true,
+        clientsClaim: true,
         // App-Shell, Schriften, Icons und verkleinerte Grafiken vorab cachen: offline nach Erstladen.
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,woff2}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

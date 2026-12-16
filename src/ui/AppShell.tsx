@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { navigateBack } from '../app/navigation';
-import { applyUpdate, dismissUpdate, useNeedRefresh } from '../app/pwa';
 import { bottomNavItems, hrefFor, navItems, titleOf, type Route } from '../app/router';
 import { useTheme } from '../app/theme';
 import { useToasts } from '../app/toasts';
@@ -27,22 +26,6 @@ function ThemeSwitch() {
       <Icon name={dark ? 'light' : 'moon'} size={20} />
       <span className="theme-switch__label">{dark ? 'Pergament' : 'Nacht'}</span>
     </button>
-  );
-}
-
-function UpdateBanner() {
-  const needRefresh = useNeedRefresh();
-  if (!needRefresh) return null;
-  return (
-    <div className="update-banner" role="status">
-      <span>Eine neue Version ist verfügbar. Alle Änderungen sind bereits lokal gespeichert.</span>
-      <Button variant="primary" size="small" onClick={() => void applyUpdate()}>
-        Aktualisieren
-      </Button>
-      <Button variant="ghost" size="small" onClick={dismissUpdate}>
-        Später
-      </Button>
-    </div>
   );
 }
 
@@ -132,7 +115,6 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
             <ThemeSwitch />
           </div>
         </header>
-        <UpdateBanner />
         <OutdatedBanner />
         <main id="main" className="content" tabIndex={-1}>
           {children}
