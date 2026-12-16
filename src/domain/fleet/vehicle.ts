@@ -73,6 +73,8 @@ export interface VehicleData {
   /** Artikelnummer des Herstellers, frei. */
   articleNumber: string;
   axles: number | null;
+  /** Baujahr des Vorbilds (Loks), für Oldtimer-Treffen und Modernisierung; fehlt = unbekannt. */
+  buildYear: number | null;
   vehicleType: string;
   cargo: string;
   image: ImageRef;
@@ -136,6 +138,12 @@ export const vehicleDataSchema = z.object({
   manufacturer: z.string().trim().max(60),
   articleNumber: z.string().trim().max(40),
   axles: z.number().int().min(1).max(12).nullable(),
+  buildYear: z
+    .number()
+    .int('Baujahr als ganze Jahreszahl')
+    .min(1800, 'Baujahr ab 1800')
+    .max(2100, 'Baujahr bis 2100')
+    .nullable(),
   vehicleType: z.string().trim().max(40),
   cargo: z.string().trim().max(40),
   image: imageRefSchema,
@@ -172,6 +180,7 @@ export function vehicleFromTemplate(template: TemplateView): VehicleData {
     manufacturer: '',
     articleNumber: '',
     axles: template.axles,
+    buildYear: null,
     vehicleType: template.vehicleType,
     cargo: template.cargo,
     image: template.image,
@@ -194,6 +203,7 @@ export function emptyVehicle(kind: VehicleKind): VehicleData {
     manufacturer: '',
     articleNumber: '',
     axles: kind === 'wagon' ? 2 : null,
+    buildYear: null,
     vehicleType: '',
     cargo: '',
     image: null,
@@ -243,6 +253,7 @@ export function vehicleDataOf(vehicle: Vehicle): VehicleData {
     manufacturer: vehicle.manufacturer ?? '',
     articleNumber: vehicle.articleNumber ?? '',
     axles: vehicle.axles,
+    buildYear: vehicle.buildYear ?? null,
     vehicleType: vehicle.vehicleType,
     cargo: vehicle.cargo,
     image: vehicle.image,

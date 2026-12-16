@@ -10,6 +10,21 @@ Optionales Modul, standardmäßig aus. Auslösung (seit 15.12.2026): zufällig m
 | Nachtschicht | häufig | Loks mit Beleuchtung, Anlagenbeleuchtung an; App in Nachtansicht; 1–3 Aufträge |
 | Lärmbelästigung (Sound) | häufig | Lok des jeweiligen Auftrags mit Sound; nur mit Soundlok im Betriebstag; 1–3 Aufträge |
 | Dampfbetrieb | selten | Rauchgenerator der Lok des Auftrags; nur mit Rauchlok im Betriebstag; 1–3 Aufträge |
+| Generalüberholung | selten | Alle Lok-Eigenschaften neu zugelost (wie Aufstellung); neue Revision |
+| Nachtruhe | normal | Sound der nächsten Lok aus; nicht während Lärmbelästigung; nächster Auftrag |
+| Warnsignal | normal | Vor jeder Abfahrt Signalhorn/Dampfpfeife; nur mit Soundlok; 1–3 Aufträge |
+| Schleichfahrt | normal | Nächster Auftrag nur im Schritttempo (Rangiergang) |
+| Handarbeit | normal | Nächster Auftrag ohne digitale Entkupplung; nur mit fernbedienbarer Kupplung |
+| Lokschaden | selten | Letzte Lok fährt in den Lokschuppen (Zustand bestätigen), fällt 1–3 Aufträge aus |
+| Inspektion | normal | Letzte Lok fährt vor dem nächsten Auftrag in den Lokschuppen (Zustand bestätigen) und fährt ihn |
+| Betriebsstörung | normal | Nächster Auftrag mit einer anderen Lok als der letzten |
+| Überhitzung | normal | Letzte Lok setzt einen Auftrag aus |
+| Einzelgänger | normal | Nächster Auftrag: Wagen nur einzeln bewegen (Fahrregel im Solver) |
+| Ordnung muss sein | normal | Nächster Auftrag: alle Wagen am Zielstandort danach gekuppelt (Hinweis) |
+| Frisch gewartet | normal | Negative Eigenschaften aller Loks ruhen für den nächsten Auftrag |
+| Lokführerwechsel | normal | Nächster Auftrag mit der anderen Hand am Fahrregler (Hinweis) |
+| Oldtimer-Treffen | normal | Nächster Auftrag mit der ältesten verfügbaren Lok (Baujahr im Fuhrpark) |
+| Modernisierung | normal | Nächster Auftrag mit der modernsten verfügbaren Lok (Baujahr im Fuhrpark) |
 
 Vorbildbetrieb entfiel am 16.12.2026 (ergab keinen Sinn); alte Historien zeigen ihn weiterhin an.
 
@@ -81,3 +96,56 @@ eintritt, dann die Gewichte, welches; nicht anwendbare Arten fallen heraus.
 
 ### 8. Vorbildbetrieb
 - Entfällt vorerst (ergab keinen Sinn).
+
+## Erweiterung vom 16.12.2026
+
+15 weitere Ereignisse nach Vorgabe des Anwenders; Rückfragen geklärt am 16.12.2026.
+
+**„Aktuelle Lok“:**
+- Nachtruhe: die nächste Lok, also die Lok des nächsten Auftrags.
+- Lokschaden, Inspektion, Überhitzung, Betriebsstörung: die Lok des zuletzt erledigten Auftrags.
+  Zu Beginn des Betriebstags gibt es sie nicht; diese Ereignisse fallen dann heraus.
+- Frisch gewartet: alle Loks.
+
+**Lokschuppenfahrten** (Lokschaden, Inspektion):
+- Die Lok fährt real in einen Lokschuppen des Betriebstags. Erst danach wird bestätigt.
+- Der Zustand übernimmt die Lok am zufahrtnahen Ende des Lokschuppens. Das ergibt eine neue
+  Revision, und alte Lösungen werden ungültig.
+- Vorausgesetzt sind ein Lokschuppen mit Platz und dass die Lok ihn allein erreicht. Das prüft
+  der Solver mit kleinem Budget.
+- Lokschaden: Die übrigen Loks des Betriebstags übernehmen; es kommt keine Lok aus dem Fuhrpark
+  hinzu. Die Lok fällt 1–3 Aufträge aus. Steht sie schon im Lokschuppen, entfällt die Fahrt.
+- Inspektion: Den nächsten Auftrag fährt genau diese Lok. Steht sie schon im Lokschuppen, fällt
+  das Ereignis heraus.
+
+**Wirkung auf die Angebote** (Generator, nur bestätigte und geltende Ereignisse):
+- Ausgesetzte Loks (Lokschaden, Überhitzung, Betriebsstörung) und bei Lokvorgaben (Inspektion,
+  Oldtimer-Treffen, Modernisierung) alle übrigen Loks werden nicht gerechnet. In den Angeboten
+  stehen sie mit Grund unter den ungeeigneten Loks.
+- Ein Lokereignis, nach dem keine Lok mehr fahren dürfte, wird nicht gezogen.
+- Einzelgänger: Fahrregel „höchstens ein Wagen je Fahrt“, mit der Regel der Lokeigenschaft
+  kombiniert. Die Musterlösung hält sie ein, die unabhängige Prüfung kontrolliert sie.
+- Frisch gewartet: Loks mit negativer Eigenschaft werden ohne Eigenschaft gerechnet.
+  Voraussetzung ist mindestens eine Lok mit negativer Eigenschaft.
+- Generalüberholung: neue Zuteilung wie bei der Aufstellung, mit eingeschalteten Gruppen,
+  Häufigkeiten und Wahrscheinlichkeit. Sie wird mit „Übernehmen“ bestätigt, weil an der Anlage
+  nichts umzubauen ist.
+
+**Baujahr** (Oldtimer-Treffen, Modernisierung):
+- Neues Feld „Baujahr (Vorbild)“ je Lok im Fuhrpark.
+- Gewertet werden die verfügbaren Loks des Betriebstags mit bekanntem Baujahr. Es braucht
+  mindestens zwei verschiedene Jahre.
+- Bei Gleichstand dürfen alle Loks mit diesem Jahr fahren.
+- Läuft ein Betriebstag schon, gilt das Baujahr aus dem Fuhrpark.
+
+**Weitere Festlegungen:**
+- Dauer: Was „den nächsten Auftrag“ betrifft, gilt genau einen Auftrag. Das Warnsignal gilt wie
+  die übrigen Bedingungen 1–3 Aufträge.
+- Hinweise ohne Prüfung im Modell: Nachtruhe, Warnsignal, Schleichfahrt, Handarbeit, Ordnung
+  muss sein, Lokführerwechsel. Kupplungszustände bildet das Modell nicht ab.
+- Warnsignal setzt eine Soundlok im Betriebstag voraus, Handarbeit ein Fahrzeug mit
+  fernbedienbarer Kupplung (Digital oder Telex).
+- Eine Bedingung, die bereits gilt, wird nicht erneut gezogen. Nachtruhe und Lärmbelästigung
+  schließen sich gegenseitig aus.
+- Vorgaben zur Häufigkeit: Generalüberholung und Lokschaden selten, alle übrigen normal;
+  anpassbar unter Einstellungen.

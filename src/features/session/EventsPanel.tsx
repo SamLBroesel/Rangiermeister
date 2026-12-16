@@ -10,6 +10,7 @@ import {
   drawEvent,
   eventDue,
   eventLabels,
+  needsRealChange,
   type SessionEvent,
 } from '../../domain/session/events';
 import type { OrderRecord } from '../../domain/session/orderRecord';
@@ -17,7 +18,9 @@ import type { Session } from '../../domain/session/session';
 import { sessionVehicleOf } from '../../domain/session/snapshot';
 import { createRng, newSeed } from '../../domain/random';
 import { buildNetwork } from '../../domain/shunting/network';
-import { createModel } from '../../domain/shunting/state';
+import { createModel, stateFromPlacements } from '../../domain/shunting/state';
+import { solve } from '../../solver/solver';
+import { completedLocoIds } from '../orders/orderRequest';
 import { findTrackSystem } from '../../library/trackSystems';
 import { sessionTraits } from '../../library/traits';
 import { gameRepository, repository } from '../../storage/instance';
@@ -28,7 +31,11 @@ function completedOf(orders: readonly OrderRecord[]): number {
   return orders.filter((order) => order.status === 'completed').length;
 }
 
-async function propose(session: Session, completed: number): Promise<SessionEvent | null> {
+async function propose(
+  session: Session,
+  orders: readonly OrderRecord[],
+): Promise<SessionEvent | null> {
+  const completed = completedOf(orders);
   const settings = session.settings.events;
   const system = findTrackSystem(session.trackSystemId);
   if (!settings || !system) return null;
@@ -37,6 +44,16 @@ async function propose(session: Session, completed: number): Promise<SessionEven
     return result.eligible ? [result.vehicle] : [];
   });
   const model = createModel(buildNetwork(session.layout, system), session.vehicles);
+  const state = stateFromPlacements(model, session.placements);
+  // Lokschuppenfahrt (Lokschaden, Inspektion): Kann die Lok allein dorthin fahren?
+  const canReach = (vehicleId: string, locationId: string) =>
+    solve(
+      model,
+      state,
+      { conditions: [{ kind: 'vehicleIn', vehicleId, locationIds: [locationId] }] },
+      [vehicleId],
+      { maxNodes: 3000, timeMs: 300 },
+    ).status === 'SOLVED';
   const event = drawEvent({
     session,
     model,
@@ -46,6 +63,8 @@ async function propose(session: Session, completed: number): Promise<SessionEven
     frequencies: loadEventFrequencies(),
     traitFrequencies: loadTraitFrequencies(),
     system,
+    lastLocoId: completedLocoIds(orders).at(-1) ?? null,
+    canReach,
     rng: createRng(newSeed()),
     id: createId(),
     now: new Date().toISOString(),
@@ -65,7 +84,7 @@ export function useEventProposal(session: Session, orders: readonly OrderRecord[
     eventDue(session.settings.events, session.events ?? [], completed, session.id);
   useEffect(() => {
     if (!due) return;
-    propose(session, completed).catch((error: unknown) => {
+    propose(session, orders ?? []).catch((error: unknown) => {
       if (!(error instanceof ConcurrentEditError)) notifyError(error);
     });
     // Je Stand höchstens ein Versuch.
@@ -160,7 +179,11 @@ export function EventsPanel({
                 )
               }
             >
-              {proposed.change ? 'Real umgesetzt – bestätigen' : 'Bedingung annehmen'}
+              {needsRealChange(proposed)
+                ? 'Real umgesetzt – bestätigen'
+                : proposed.change
+                  ? 'Übernehmen'
+                  : 'Bedingung annehmen'}
             </Button>
             <Button
               variant="ghost"
@@ -211,7 +234,7 @@ export function EventsPanel({
           disabled={busy || open}
           onClick={() =>
             void run(async () => {
-              const event = await propose(session, completed);
+              const event = await propose(session, orders);
               if (!event) throw new Error('Kein Ereignis ist derzeit anwendbar.');
             }, 'Ereignis gezogen.')
           }

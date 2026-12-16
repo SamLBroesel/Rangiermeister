@@ -18,6 +18,7 @@ export function sessionVehicleOf(vehicle: Vehicle): Eligibility {
       number: vehicle.number,
       operator: vehicle.operator,
       axles: vehicle.axles,
+      buildYear: vehicle.buildYear ?? null,
       lengthMm: vehicle.measuredLengthMm,
       vehicleType: vehicle.vehicleType,
       cargo: vehicle.cargo,

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   activeConditions,
   applyEventChange,
+  availableLocoIds,
+  eventOrderRules,
+  eventOrderRulesKey,
+  needsRealChange,
   defaultEventSettings,
   drawEvent,
   eventDue,
@@ -359,5 +363,217 @@ describe('Modi', () => {
     expect(
       sessionEndStatus({ ...s, scenario: { ...s.scenario!, progress: 1 } }, 0, 0).reached,
     ).toBe(true);
+  });
+});
+
+describe('Ereignisse der Erweiterung vom 16.12.2026', () => {
+  const loco2: SessionVehicle = { ...vehicle('L2', 'locomotive', 110), sound: false };
+  const twoLocos = (patch: Partial<Session> = {}): Session => {
+    const extra: Placement = { vehicleId: 'L2', locationId: 'G2', slotId: '', offsetMm: 100 };
+    const base = session();
+    return session({
+      vehicles: [...base.vehicles, loco2],
+      placements: [...base.placements, extra],
+      setup: {
+        ...base.setup,
+        locomotives: [...base.setup.locomotives, { vehicleId: 'L2', traitId: '' }],
+      },
+      ...patch,
+    });
+  };
+  const drawWith = (
+    kinds: DrawableEventKind[],
+    s: Session,
+    extra: { lastLocoId?: string | null; canReach?: () => boolean; fleet?: SessionVehicle[] } = {},
+  ) =>
+    drawEvent({
+      session: s,
+      model: model(s),
+      fleet: extra.fleet ?? [],
+      traits: [
+        { id: 'trait-01', name: 'Flexible Kupplung', type: 'Positiv', originalText: '' },
+        { id: 'trait-11', name: 'Schwacher Motor', type: 'Negativ', originalText: '' },
+      ],
+      completed: 2,
+      frequencies: only(kinds),
+      system,
+      rng: createRng(7),
+      id: 'e',
+      now: 'jetzt',
+      ...(extra.lastLocoId !== undefined ? { lastLocoId: extra.lastLocoId } : {}),
+      ...(extra.canReach ? { canReach: extra.canReach } : {}),
+    });
+  const withShed = (s: Session): Session => ({
+    ...s,
+    layout: updateLocation(s.layout, 'G2', { purpose: 'engineShed' }),
+  });
+  const active = (event: SessionEvent): SessionEvent => ({ ...event, status: 'active' });
+
+  it('Überhitzung und Betriebsstörung: Lok des letzten Auftrags setzt einen Auftrag aus', () => {
+    for (const kind of ['overheating', 'disruption'] as const) {
+      const event = drawWith([kind], twoLocos(), { lastLocoId: 'L' });
+      expect(event?.kind).toBe(kind);
+      expect(event?.effect).toEqual({ excludedLocoIds: ['L'] });
+      expect(event?.untilCompleted).toBe(3);
+      // Ohne letzte Lok oder ohne zweite Lok nicht anwendbar.
+      expect(drawWith([kind], twoLocos(), { lastLocoId: null })).toBeNull();
+      expect(drawWith([kind], session(), { lastLocoId: 'L' })).toBeNull();
+    }
+  });
+
+  it('Inspektion: Lok fährt in den Lokschuppen und fährt dann den nächsten Auftrag', () => {
+    const s = withShed(twoLocos());
+    const event = drawWith(['inspection'], s, { lastLocoId: 'L' });
+    expect(event?.change?.move).toEqual({ vehicleId: 'L', locationId: 'G2' });
+    expect(event?.effect).toEqual({ onlyLocoIds: ['L'] });
+    expect(event?.untilCompleted).toBe(3);
+    expect(event?.text).toContain('Erst bestätigen');
+    if (!event?.change) return;
+    const changed = applyEventChange(s, event.change);
+    const sequence = locationSequence(
+      model(changed),
+      stateFromPlacements(model(changed), changed.placements),
+      'G2',
+    );
+    expect(sequence[0]).toBe('L');
+    // Ohne Lokschuppen oder nicht erreichbar: nicht anwendbar.
+    expect(drawWith(['inspection'], twoLocos(), { lastLocoId: 'L' })).toBeNull();
+    expect(drawWith(['inspection'], s, { lastLocoId: 'L', canReach: () => false })).toBeNull();
+  });
+
+  it('Lokschaden: Lok in den Lokschuppen, fällt 1–3 Aufträge aus', () => {
+    const event = drawWith(['locoDamage'], withShed(twoLocos()), { lastLocoId: 'L' });
+    expect(event?.change?.move?.vehicleId).toBe('L');
+    expect(event?.effect).toEqual({ excludedLocoIds: ['L'] });
+    expect(event?.untilCompleted).toBeGreaterThanOrEqual(3);
+    expect(event?.untilCompleted).toBeLessThanOrEqual(5);
+  });
+
+  it('fasst die Vorgaben aktiver Ereignisse für den Generator zusammen', () => {
+    const s = twoLocos({
+      traits: [{ id: 'trait-11', name: 'Schwacher Motor', type: 'Negativ', originalText: '' }],
+    });
+    const withMalus: Session = {
+      ...s,
+      setup: {
+        ...s.setup,
+        locomotives: [
+          { vehicleId: 'L', traitId: 'trait-11' },
+          { vehicleId: 'L2', traitId: '' },
+        ],
+      },
+    };
+    const base = { atCompleted: 2, proposedAt: '', text: '', untilCompleted: 3 };
+    const events: SessionEvent[] = [
+      {
+        ...base,
+        id: 'a',
+        kind: 'overheating',
+        status: 'active',
+        effect: { excludedLocoIds: ['L2'] },
+      },
+      { ...base, id: 'b', kind: 'singleWagons', status: 'active', effect: { singleWagons: true } },
+      { ...base, id: 'c', kind: 'serviced', status: 'active', effect: { suspendMalus: true } },
+      // Vorgeschlagen, aber nicht bestätigt: wirkt nicht.
+      { ...base, id: 'd', kind: 'vintage', status: 'proposed', effect: { onlyLocoIds: ['L2'] } },
+    ];
+    const rules = eventOrderRules(withMalus, events, 2);
+    expect(rules.excludedLocos.map((entry) => entry.locoId)).toEqual(['L2']);
+    expect(rules.excludedLocos[0]?.reason).toContain('Überhitzung');
+    expect(rules.singleWagons).toBe(true);
+    expect(rules.suspendedTraitLocoIds).toEqual(['L']);
+    expect(eventOrderRulesKey(rules)).not.toBe('');
+    // Nach dem nächsten Auftrag gilt nichts mehr.
+    const later = eventOrderRules(withMalus, events, 3);
+    expect(later.excludedLocos).toEqual([]);
+    expect(eventOrderRulesKey(later)).toBe('');
+    // Nur-Vorgabe schließt alle anderen Loks aus.
+    const only = eventOrderRules(withMalus, [active(events[3]!)], 2);
+    expect(only.excludedLocos.map((entry) => entry.locoId)).toEqual(['L']);
+    expect(availableLocoIds(withMalus, [active(events[3]!)], 2)).toEqual(['L2']);
+  });
+
+  it('Lokvorgaben, die keine Lok übrig ließen, werden nicht gezogen', () => {
+    const s = twoLocos();
+    const base = { atCompleted: 2, proposedAt: '', text: '', untilCompleted: 4 };
+    const blocked = twoLocos({
+      events: [
+        {
+          ...base,
+          id: 'a',
+          kind: 'locoDamage',
+          status: 'active',
+          effect: { excludedLocoIds: ['L2'] },
+        },
+      ],
+    });
+    expect(drawWith(['overheating'], s, { lastLocoId: 'L' })).not.toBeNull();
+    expect(drawWith(['overheating'], blocked, { lastLocoId: 'L' })).toBeNull();
+  });
+
+  it('Generalüberholung: alle Loks erhalten neu gezogene Eigenschaften', () => {
+    const s = twoLocos();
+    const event = drawWith(['overhaul'], s);
+    const overhaul = event?.change?.overhaul;
+    expect(overhaul?.locomotives.map((entry) => entry.vehicleId)).toEqual(['L', 'L2']);
+    expect(event && needsRealChange(event)).toBe(false);
+    if (!event?.change || !overhaul) return;
+    const changed = applyEventChange(s, event.change);
+    expect(changed.setup.locomotives).toEqual(overhaul.locomotives);
+    for (const entry of changed.setup.locomotives) {
+      if (entry.traitId) expect(changed.traits.some((t) => t.id === entry.traitId)).toBe(true);
+    }
+    // Ohne eingeschaltete Eigenschaften nicht anwendbar.
+    const none = twoLocos({ settings: { ...s.settings, bonusTraits: false, malusTraits: false } });
+    expect(drawWith(['overhaul'], none)).toBeNull();
+  });
+
+  it('Oldtimer-Treffen und Modernisierung nach Baujahr', () => {
+    const dated = twoLocos({
+      vehicles: [
+        { ...loco, buildYear: 1958 },
+        vehicle('W1', 'wagon', 100),
+        vehicle('W2', 'wagon', 100),
+        { ...loco2, buildYear: 2004 },
+      ],
+    });
+    expect(drawWith(['vintage'], dated)?.effect).toEqual({ onlyLocoIds: ['L'] });
+    expect(drawWith(['modern'], dated)?.effect).toEqual({ onlyLocoIds: ['L2'] });
+    expect(drawWith(['vintage'], dated)?.text).toContain('1958');
+    // Baujahr aus dem Fuhrpark, wenn der Betriebstag es noch nicht kennt.
+    const fleet = [
+      { ...loco, buildYear: 1970 },
+      { ...loco2, buildYear: 1990 },
+    ];
+    expect(drawWith(['modern'], twoLocos(), { fleet })?.effect).toEqual({ onlyLocoIds: ['L2'] });
+    // Ohne zwei bekannte, verschiedene Baujahre nicht anwendbar.
+    expect(drawWith(['vintage'], twoLocos())).toBeNull();
+  });
+
+  it('Nachtruhe nicht während Lärmbelästigung; geltende Bedingungen nicht doppelt', () => {
+    const base = { atCompleted: 2, proposedAt: '', text: '', untilCompleted: 4 };
+    const noisy = session({ events: [{ ...base, id: 'a', kind: 'sound', status: 'active' }] });
+    expect(drawWith(['quietNight'], session())?.untilCompleted).toBe(3);
+    expect(drawWith(['quietNight'], noisy)).toBeNull();
+    const quiet = session({ events: [{ ...base, id: 'a', kind: 'quietNight', status: 'active' }] });
+    expect(drawWith(['sound'], quiet)).toBeNull();
+    expect(drawWith(['quietNight'], quiet)).toBeNull();
+  });
+
+  it('Handarbeit nur mit fernbedienbarer Kupplung; Hinweise gelten für den nächsten Auftrag', () => {
+    expect(drawWith(['manualUncoupling'], session())).toBeNull();
+    const digital = session({
+      vehicles: [
+        loco,
+        { ...vehicle('W1', 'wagon', 100), coupling: 'digital' },
+        vehicle('W2', 'wagon', 100),
+      ],
+    });
+    expect(drawWith(['manualUncoupling'], digital)?.untilCompleted).toBe(3);
+    for (const kind of ['crawl', 'tidy', 'handSwap', 'singleWagons'] as const) {
+      expect(drawWith([kind], session())?.untilCompleted).toBe(3);
+    }
+    const signal = drawWith(['warningSignal'], session());
+    expect(signal?.untilCompleted).toBeGreaterThanOrEqual(3);
   });
 });

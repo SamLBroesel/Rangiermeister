@@ -1,3 +1,4 @@
+import { eventOrderRules } from '../../domain/session/events';
 import type { OrderRecord } from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
 import type { OrderContextRequest } from '../../workers/ordersProtocol';
@@ -7,6 +8,12 @@ export function completedLocoIds(orders: readonly OrderRecord[]): string[] {
   return orders
     .filter((order) => order.status === 'completed' && order.locoId)
     .map((order) => order.locoId ?? '');
+}
+
+/** Vorgaben der beim aktuellen Stand geltenden Ereignisse. */
+export function sessionEventRules(session: Session, orders: readonly OrderRecord[]) {
+  const completed = orders.filter((order) => order.status === 'completed').length;
+  return eventOrderRules(session, session.events ?? [], completed);
 }
 
 /** Gemeinsame Eingabe für Generator und Varianten aus dem eingefrorenen Betriebstag. */
@@ -23,6 +30,7 @@ export function contextRequest(
     placements: session.placements,
     stateRevision: session.stateRevision,
     completedLocoIds: completedLocoIds(orders),
+    eventRules: sessionEventRules(session, orders),
     seed,
   };
 }

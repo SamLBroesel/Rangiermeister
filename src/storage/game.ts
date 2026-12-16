@@ -217,7 +217,8 @@ export class GameRepository {
         const touched = touch(changed, this.clock);
         const next: Session = {
           ...touched,
-          events: mark('done'),
+          // Mit Dauer (Lokschaden, Inspektion) gilt das Ereignis danach als Bedingung weiter.
+          events: mark(event.untilCompleted !== undefined ? 'active' : 'done'),
           stateRevision: session.stateRevision + 1,
         };
         await this.db.sessions.put(next);

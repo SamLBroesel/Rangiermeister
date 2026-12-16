@@ -25,7 +25,8 @@ import { Button, EmptyState, Notice, Panel } from '../../ui/components';
 import { traitRule } from '../../domain/traits/traitRules';
 import { goalSignature } from '../../domain/shunting/goal';
 import { LocoCard, OrderCard } from './OrderCard';
-import { contextRequest, vehicleLabel } from './orderRequest';
+import { contextRequest, sessionEventRules, vehicleLabel } from './orderRequest';
+import { eventOrderRulesKey } from '../../domain/session/events';
 import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
 import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
@@ -480,7 +481,9 @@ function Offers({
   orders: readonly OrderRecord[];
   progress: string | null;
 }) {
-  const base = `${session.id}-${session.stateRevision}-${orders.length}`;
+  // Geltende Ereignisse (ausgesetzte Loks, Einzelfahrten) ändern die Angebote.
+  const rulesKey = eventOrderRulesKey(sessionEventRules(session, orders));
+  const base = `${session.id}-${session.stateRevision}-${orders.length}${rulesKey ? `-${rulesKey}` : ''}`;
   const count = session.settings.offerCount ?? defaultOfferCount;
   // Angebotene Schwierigkeiten stehen beim Aufstellen fest (leer = alle).
   const difficulties = session.settings.offerDifficulties ?? [];

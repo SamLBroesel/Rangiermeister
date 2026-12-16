@@ -53,6 +53,7 @@ export const libraryTemplates: readonly TemplateView[] = libraryEntries.map((ent
       manufacturer: entry.manufacturer,
       articleNumber: entry.articleNumber,
       axles: entry.axles,
+      buildYear: null,
       vehicleType: entry.vehicleType,
       cargo: entry.cargo,
       image,

@@ -6,8 +6,10 @@
 // Ein Ereignis wird vorgeschlagen und wirkt erst nach Bestätigung durch den Spieler (reale
 // Umsetzung). Kein Ereignis während eines offenen Auftrags. Nicht anwendbare Ereignisse werden
 // übersprungen. Ereignisse, die Fahrzeuge ändern, erhöhen die Zustandsrevision und machen damit
-// alte Lösungen ungültig. Bedingungen (Nachtschicht, Sound, Dampf) gelten je Ereignis zufällig
-// für 1–3 erledigte Aufträge.
+// alte Lösungen ungültig. Bedingungen gelten je Ereignis für den nächsten Auftrag oder zufällig
+// für 1–3 erledigte Aufträge. Wirkungen auf die Auftragssuche (Lokvorgaben, Einzelfahrten,
+// ruhende Malus-Eigenschaften) fasst eventOrderRules zusammen; der Generator berücksichtigt sie.
+// Erweiterung vom 16.12.2026: 15 weitere Ereignisse (docs/Betriebsbedingungen.md).
 import {
   frequencies,
   frequencyLabels,
@@ -17,12 +19,24 @@ import {
   type Frequency,
 } from '../frequency';
 import { createRng, randomInt, seedFrom, shuffle, type Rng } from '../random';
-import { locationCardCounts, maxWagonShare, traitPool, weightedTraits } from '../setup/positions';
+import {
+  drawTraits,
+  locationCardCounts,
+  maxWagonShare,
+  traitPool,
+  weightedTraits,
+} from '../setup/positions';
 import type { ShuntingModel } from '../shunting/state';
 import { locationSequence, stateFromPlacements } from '../shunting/state';
 import type { TrackSystem } from '../track/catalog';
 import { locationAllows, openLocations } from '../track/locations';
-import type { Placement, Session, SessionTrait, SessionVehicle } from './session';
+import type {
+  Placement,
+  Session,
+  SessionLocomotive,
+  SessionTrait,
+  SessionVehicle,
+} from './session';
 
 /** 'prototypical' (Vorbildbetrieb) entfiel am 16.12.2026; bleibt nur für alte Historien lesbar. */
 export type EventKind =
@@ -33,6 +47,21 @@ export type EventKind =
   | 'nightShift'
   | 'sound'
   | 'steam'
+  | 'overhaul'
+  | 'quietNight'
+  | 'warningSignal'
+  | 'crawl'
+  | 'manualUncoupling'
+  | 'locoDamage'
+  | 'inspection'
+  | 'disruption'
+  | 'overheating'
+  | 'singleWagons'
+  | 'tidy'
+  | 'serviced'
+  | 'handSwap'
+  | 'vintage'
+  | 'modern'
   | 'prototypical';
 
 export type DrawableEventKind = Exclude<EventKind, 'prototypical'>;
@@ -45,6 +74,21 @@ export const eventKinds: readonly DrawableEventKind[] = [
   'nightShift',
   'sound',
   'steam',
+  'overhaul',
+  'quietNight',
+  'warningSignal',
+  'crawl',
+  'manualUncoupling',
+  'locoDamage',
+  'inspection',
+  'disruption',
+  'overheating',
+  'singleWagons',
+  'tidy',
+  'serviced',
+  'handSwap',
+  'vintage',
+  'modern',
 ];
 
 export const eventLabels: Record<EventKind, string> = {
@@ -55,6 +99,21 @@ export const eventLabels: Record<EventKind, string> = {
   nightShift: 'Nachtschicht',
   sound: 'Lärmbelästigung',
   steam: 'Dampfbetrieb',
+  overhaul: 'Generalüberholung',
+  quietNight: 'Nachtruhe',
+  warningSignal: 'Warnsignal',
+  crawl: 'Schleichfahrt',
+  manualUncoupling: 'Handarbeit',
+  locoDamage: 'Lokschaden',
+  inspection: 'Inspektion',
+  disruption: 'Betriebsstörung',
+  overheating: 'Überhitzung',
+  singleWagons: 'Einzelgänger',
+  tidy: 'Ordnung muss sein',
+  serviced: 'Frisch gewartet',
+  handSwap: 'Lokführerwechsel',
+  vintage: 'Oldtimer-Treffen',
+  modern: 'Modernisierung',
   prototypical: 'Vorbildbetrieb',
 };
 
@@ -62,6 +121,12 @@ const atmospheric: ReadonlySet<EventKind> = new Set([
   'nightShift',
   'sound',
   'steam',
+  'quietNight',
+  'warningSignal',
+  'crawl',
+  'manualUncoupling',
+  'tidy',
+  'handSwap',
   'prototypical',
 ]);
 
@@ -84,6 +149,22 @@ export const defaultEventFrequencies: EventFrequencies = {
   nightShift: 'often',
   sound: 'often',
   steam: 'rare',
+  // Erweiterung 16.12.2026: Vorgabe normal, tiefe Eingriffe selten.
+  overhaul: 'rare',
+  quietNight: 'normal',
+  warningSignal: 'normal',
+  crawl: 'normal',
+  manualUncoupling: 'normal',
+  locoDamage: 'rare',
+  inspection: 'normal',
+  disruption: 'normal',
+  overheating: 'normal',
+  singleWagons: 'normal',
+  tidy: 'normal',
+  serviced: 'normal',
+  handSwap: 'normal',
+  vintage: 'normal',
+  modern: 'normal',
 };
 
 /** Gespeicherte Häufigkeiten lesen; Unbekanntes fällt auf die Vorgabe zurück. */
@@ -150,6 +231,32 @@ export interface EventChange {
   add?: { vehicle: SessionVehicle; locationId: string; index: number };
   /** Neue Eigenschaft bei Lokwechsel. */
   trait?: SessionTrait;
+  /** Lok fährt in den Lokschuppen (an das zufahrtnahe Ende). */
+  move?: { vehicleId: string; locationId: string };
+  /** Generalüberholung: neu zugeloste Eigenschaften aller Loks. */
+  overhaul?: { locomotives: SessionLocomotive[]; traits: SessionTrait[] };
+}
+
+/** Wirkung eines Ereignisses auf die Auftragssuche, solange es gilt. */
+export interface EventEffect {
+  /** Nur diese Loks dürfen Aufträge fahren. */
+  onlyLocoIds?: string[];
+  /** Diese Loks setzen aus. */
+  excludedLocoIds?: string[];
+  /** Wagen nur einzeln bewegen. */
+  singleWagons?: boolean;
+  /** Negative Eigenschaften aller Loks ruhen. */
+  suspendMalus?: boolean;
+}
+
+/** Zusammengefasste Vorgaben aktiver Ereignisse für den Auftragsgenerator. */
+export interface EventOrderRules {
+  /** Loks, die nicht fahren dürfen, mit Grund. */
+  excludedLocos: { locoId: string; reason: string }[];
+  /** Wagen nur einzeln bewegen (Einzelgänger). */
+  singleWagons: boolean;
+  /** Loks, deren Eigenschaft ruht (Frisch gewartet). */
+  suspendedTraitLocoIds: string[];
 }
 
 export interface SessionEvent {
@@ -161,8 +268,18 @@ export interface SessionEvent {
   /** Atmosphärisch: aktiv bis zu dieser Zahl erledigter Aufträge. */
   untilCompleted?: number;
   change?: EventChange;
+  effect?: EventEffect;
   text: string;
   proposedAt: string;
+}
+
+/** Braucht die Bestätigung eine reale Änderung an der Anlage (Fahrzeuge tauschen, Lok fahren)? */
+export function needsRealChange(event: Pick<SessionEvent, 'change'>): boolean {
+  const change = event.change;
+  return (
+    change !== undefined &&
+    (change.add !== undefined || change.removeId !== undefined || change.move !== undefined)
+  );
 }
 
 /**
@@ -189,7 +306,7 @@ export function eventRoll(sessionId: string, completed: number): number {
   return createRng(seedFrom(`${sessionId}-event-${completed}`))() * 100;
 }
 
-/** Aktive atmosphärische Bedingungen beim aktuellen Stand. */
+/** Aktive Bedingungen beim aktuellen Stand. */
 export function activeConditions(
   events: readonly SessionEvent[],
   completed: number,
@@ -199,6 +316,81 @@ export function activeConditions(
       event.status === 'active' &&
       (event.untilCompleted === undefined || completed < event.untilCompleted),
   );
+}
+
+/** Loks, die nach den Wirkungen aktiver Ereignisse (und optional einer weiteren) fahren dürfen. */
+export function availableLocoIds(
+  session: Session,
+  events: readonly SessionEvent[],
+  completed: number,
+  extra?: EventEffect,
+): string[] {
+  const effects = activeConditions(events, completed).flatMap((event) =>
+    event.effect ? [event.effect] : [],
+  );
+  if (extra) effects.push(extra);
+  return session.setup.locomotives
+    .map((entry) => entry.vehicleId)
+    .filter((id) =>
+      effects.every(
+        (effect) =>
+          !(effect.excludedLocoIds ?? []).includes(id) &&
+          (effect.onlyLocoIds === undefined || effect.onlyLocoIds.includes(id)),
+      ),
+    );
+}
+
+/** Vorgaben aktiver Ereignisse für die Auftragssuche (Lokvorgaben, Einzelfahrten, Malus ruht). */
+export function eventOrderRules(
+  session: Session,
+  events: readonly SessionEvent[],
+  completed: number,
+): EventOrderRules {
+  const vehicleName = (id: string) => session.vehicles.find((v) => v.id === id)?.name ?? id;
+  const locoIds = session.setup.locomotives.map((entry) => entry.vehicleId);
+  const excluded = new Map<string, string>();
+  let singleWagons = false;
+  let suspendMalus = false;
+  for (const event of activeConditions(events, completed)) {
+    const effect = event.effect;
+    if (!effect) continue;
+    const label = eventLabels[event.kind];
+    for (const id of effect.excludedLocoIds ?? []) {
+      if (!excluded.has(id)) excluded.set(id, `Ereignis „${label}“: Diese Lok setzt aus.`);
+    }
+    const only = effect.onlyLocoIds;
+    if (only) {
+      for (const id of locoIds) {
+        if (!only.includes(id) && !excluded.has(id)) {
+          excluded.set(
+            id,
+            `Ereignis „${label}“: Es fährt ${only.map(vehicleName).join(' oder ')}.`,
+          );
+        }
+      }
+    }
+    singleWagons ||= effect.singleWagons === true;
+    suspendMalus ||= effect.suspendMalus === true;
+  }
+  const malus = new Set(session.traits.filter((t) => t.type === 'Negativ').map((t) => t.id));
+  return {
+    excludedLocos: [...excluded].map(([locoId, reason]) => ({ locoId, reason })),
+    singleWagons,
+    suspendedTraitLocoIds: suspendMalus
+      ? session.setup.locomotives
+          .filter((entry) => malus.has(entry.traitId))
+          .map((entry) => entry.vehicleId)
+      : [],
+  };
+}
+
+/** Kurzer, stabiler Schlüssel der Vorgaben (für zwischengespeicherte Angebote). */
+export function eventOrderRulesKey(rules: EventOrderRules): string {
+  const excluded = rules.excludedLocos.map((entry) => entry.locoId).sort();
+  if (excluded.length === 0 && !rules.singleWagons && rules.suspendedTraitLocoIds.length === 0) {
+    return '';
+  }
+  return `ev:${excluded.join(',')}:${rules.singleWagons ? 1 : 0}:${[...rules.suspendedTraitLocoIds].sort().join(',')}`;
 }
 
 export interface DrawInput {
@@ -214,6 +406,10 @@ export interface DrawInput {
   traitFrequencies?: Readonly<Record<string, Frequency>>;
   /** Für die Obergrenze der Wagen (80 % der Positionen) bei Ankunft. */
   system: TrackSystem;
+  /** Lok des zuletzt erledigten Auftrags (null zu Beginn). */
+  lastLocoId?: string | null;
+  /** Kann die Lok allein in diesen Standort fahren? Fehlt = wird angenommen. */
+  canReach?: (vehicleId: string, locationId: string) => boolean;
   rng: Rng;
   id: string;
   now: string;
@@ -264,6 +460,14 @@ function conditionUntil(input: DrawInput): number {
   return input.completed + 1 + randomInt(input.rng, 3);
 }
 
+/** Lokschuppen des Betriebstags (ohne abgewählte). */
+function engineSheds(session: Session) {
+  return openLocations(session.layout).filter((location) => location.purpose === 'engineShed');
+}
+
+/** Digitale Entkupplung möglich (fernbedienbare Kupplung an einem Fahrzeug)? */
+const remoteCouplings: ReadonlySet<string> = new Set(['digital', 'telex']);
+
 /** Konkreten Vorschlag für ein Ereignis bilden; null = hier nicht anwendbar. */
 function propose(
   kind: DrawableEventKind,
@@ -282,6 +486,29 @@ function propose(
     );
   const locos = session.vehicles.filter((v) => v.kind === 'locomotive');
   const wagons = session.vehicles.filter((v) => v.kind === 'wagon');
+  const events = session.events ?? [];
+  const activeKinds = new Set(activeConditions(events, input.completed).map((e) => e.kind));
+  // Eine Bedingung, die schon gilt, wird nicht erneut gezogen.
+  if (activeKinds.has(kind)) return null;
+  const nextOrder = input.completed + 1;
+  const fits = (effect: EventEffect) =>
+    availableLocoIds(session, events, input.completed, effect).length > 0;
+  const last = locos.find((v) => v.id === input.lastLocoId);
+  const shedFor = (loco: SessionVehicle) => {
+    const sheds = engineSheds(session);
+    const current = placementOf(loco.id)?.locationId;
+    if (sheds.some((shed) => shed.id === current)) return { already: true as const };
+    const shed = shuffle(rng, sheds).find(
+      (location) =>
+        capacityOf(model, location.id) - usedIn(session, location.id) >= loco.lengthMm &&
+        (input.canReach?.(loco.id, location.id) ?? true),
+    );
+    return shed ? { already: false as const, shed } : null;
+  };
+  const yearOf = (id: string) =>
+    session.vehicles.find((v) => v.id === id)?.buildYear ??
+    fleet.find((v) => v.id === id)?.buildYear ??
+    null;
   switch (kind) {
     case 'locoChange':
     case 'wagonChange': {
@@ -378,7 +605,7 @@ function propose(
       };
     case 'sound':
       // Gilt für die Lok des jeweiligen Auftrags; Voraussetzung: eine Soundlok im Betriebstag.
-      return locos.some((v) => v.sound)
+      return locos.some((v) => v.sound) && !activeKinds.has('quietNight')
         ? {
             kind,
             untilCompleted: conditionUntil(input),
@@ -393,6 +620,179 @@ function propose(
             text: 'Dampfbetrieb: Der Rauchgenerator der Lok wird eingeschaltet.',
           }
         : null;
+    case 'overhaul': {
+      // Wie bei der Aufstellung: eingeschaltete Gruppen, Häufigkeiten, Wahrscheinlichkeit.
+      const options = {
+        bonusTraits: session.settings.bonusTraits ?? true,
+        malusTraits: session.settings.malusTraits ?? true,
+        traitChance: session.settings.traitChance ?? 100,
+      };
+      const entries = session.setup.locomotives;
+      if (entries.length === 0 || options.traitChance <= 0) return null;
+      if (traitPool(input.traits, options, input.traitFrequencies).length === 0) return null;
+      const locomotives = drawTraits(
+        rng,
+        entries.map((entry) => entry.vehicleId),
+        input.traits,
+        options,
+        input.traitFrequencies,
+      );
+      const traits = input.traits.filter((t) => locomotives.some((l) => l.traitId === t.id));
+      const list = locomotives
+        .map((entry) => {
+          const vehicle = session.vehicles.find((v) => v.id === entry.vehicleId);
+          const trait = traits.find((t) => t.id === entry.traitId);
+          return `${vehicle ? name(vehicle) : entry.vehicleId}: ${trait ? `„${trait.name}“` : 'keine'}`;
+        })
+        .join(', ');
+      return {
+        kind,
+        change: { overhaul: { locomotives, traits } },
+        text: `Generalüberholung: Alle Lok-Eigenschaften werden neu zugelost – ${list}.`,
+      };
+    }
+    case 'quietNight':
+      // Gegenstück zur Lärmbelästigung; nicht, solange diese gilt.
+      return locos.some((v) => v.sound) && !activeKinds.has('sound')
+        ? {
+            kind,
+            untilCompleted: nextOrder,
+            text: 'Nachtruhe: Beim nächsten Auftrag wird der Sound der Lok ausgeschaltet.',
+          }
+        : null;
+    case 'warningSignal':
+      return locos.some((v) => v.sound)
+        ? {
+            kind,
+            untilCompleted: conditionUntil(input),
+            text: 'Warnsignal: Vor jeder Abfahrt das Signalhorn oder die Dampfpfeife betätigen.',
+          }
+        : null;
+    case 'crawl':
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        text: 'Schleichfahrt: Den nächsten Auftrag ausschließlich im Schritttempo fahren (Rangiergang an).',
+      };
+    case 'manualUncoupling':
+      return session.vehicles.some((v) => remoteCouplings.has(v.coupling))
+        ? {
+            kind,
+            untilCompleted: nextOrder,
+            text: 'Handarbeit: Beim nächsten Auftrag darf keine digitale Entkupplungsfunktion verwendet werden.',
+          }
+        : null;
+    case 'locoDamage': {
+      // Die Lok des letzten Auftrags muss in den Lokschuppen und fällt 1–3 Aufträge aus.
+      if (!last) return null;
+      const effect: EventEffect = { excludedLocoIds: [last.id] };
+      if (!fits(effect)) return null;
+      const target = shedFor(last);
+      if (!target) return null;
+      const until = conditionUntil(input);
+      const orders = until - input.completed;
+      const duration = orders === 1 ? 'den nächsten Auftrag' : `die nächsten ${orders} Aufträge`;
+      if (target.already) {
+        return {
+          kind,
+          untilCompleted: until,
+          effect,
+          text: `Lokschaden: ${name(last)} bleibt im Lokschuppen und fällt für ${duration} aus. Die übrigen Loks übernehmen.`,
+        };
+      }
+      return {
+        kind,
+        untilCompleted: until,
+        effect,
+        change: { move: { vehicleId: last.id, locationId: target.shed.id } },
+        text: `Lokschaden: ${name(last)} muss in den Lokschuppen „${target.shed.name}“ und fällt für ${duration} aus. Die übrigen Loks übernehmen. Erst bestätigen, wenn die Lok im Lokschuppen steht.`,
+      };
+    }
+    case 'inspection': {
+      // Die Lok des letzten Auftrags fährt in den Lokschuppen und dann den nächsten Auftrag.
+      if (!last) return null;
+      const effect: EventEffect = { onlyLocoIds: [last.id] };
+      if (!fits(effect)) return null;
+      const target = shedFor(last);
+      if (!target || target.already) return null;
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        effect,
+        change: { move: { vehicleId: last.id, locationId: target.shed.id } },
+        text: `Inspektion: ${name(last)} muss vor dem nächsten Auftrag den Lokschuppen „${target.shed.name}“ aufsuchen und fährt danach auch den nächsten Auftrag. Erst bestätigen, wenn die Lok im Lokschuppen steht.`,
+      };
+    }
+    case 'disruption':
+    case 'overheating': {
+      if (!last) return null;
+      const effect: EventEffect = { excludedLocoIds: [last.id] };
+      if (!fits(effect)) return null;
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        effect,
+        text:
+          kind === 'disruption'
+            ? `Betriebsstörung: Der nächste Auftrag muss mit einer anderen Lok als ${name(last)} ausgeführt werden.`
+            : `Überhitzung: ${name(last)} setzt für einen Auftrag aus.`,
+      };
+    }
+    case 'singleWagons':
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        effect: { singleWagons: true },
+        text: 'Einzelgänger: Beim nächsten Auftrag dürfen Wagen nur einzeln bewegt werden.',
+      };
+    case 'tidy':
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        text: 'Ordnung muss sein: Alle Wagen am Zielstandort müssen nach Abschluss des Auftrags zusammengekuppelt sein.',
+      };
+    case 'serviced': {
+      const malus = new Set(session.traits.filter((t) => t.type === 'Negativ').map((t) => t.id));
+      return session.setup.locomotives.some((entry) => malus.has(entry.traitId))
+        ? {
+            kind,
+            untilCompleted: nextOrder,
+            effect: { suspendMalus: true },
+            text: 'Frisch gewartet: Die negativen Eigenschaften aller Loks werden für den nächsten Auftrag ausgesetzt.',
+          }
+        : null;
+    }
+    case 'handSwap':
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        text: 'Lokführerwechsel: Den nächsten Auftrag mit der anderen Hand am Fahrregler ausführen.',
+      };
+    case 'vintage':
+    case 'modern': {
+      // Unter den verfügbaren Loks mit bekanntem Baujahr; mindestens zwei verschiedene Jahre.
+      const dated = availableLocoIds(session, events, input.completed).flatMap((id) => {
+        const year = yearOf(id);
+        return year === null ? [] : [{ id, year }];
+      });
+      const years = dated.map((entry) => entry.year);
+      if (dated.length < 2 || Math.min(...years) === Math.max(...years)) return null;
+      const wanted = kind === 'vintage' ? Math.min(...years) : Math.max(...years);
+      const chosen = dated.filter((entry) => entry.year === wanted).map((entry) => entry.id);
+      const names = chosen
+        .map((id) => session.vehicles.find((v) => v.id === id))
+        .flatMap((v) => (v ? [name(v)] : []))
+        .join(' oder ');
+      return {
+        kind,
+        untilCompleted: nextOrder,
+        effect: { onlyLocoIds: chosen },
+        text:
+          kind === 'vintage'
+            ? `Oldtimer-Treffen: Für den nächsten Auftrag die älteste verfügbare Lok verwenden: ${names} (Baujahr ${wanted}).`
+            : `Modernisierung: Für den nächsten Auftrag die modernste verfügbare Lok verwenden: ${names} (Baujahr ${wanted}).`,
+      };
+    }
   }
 }
 
@@ -435,6 +835,20 @@ export function applyEventChange(session: Session, change: EventChange): Session
         .sort((a, b) => a.offsetMm - b.offsetMm)
         .map((p) => p.vehicleId),
     );
+  }
+  if (change.move) {
+    // Lok fährt in den Lokschuppen: dort an das zufahrtnahe Ende.
+    const { vehicleId, locationId } = change.move;
+    for (const [id, list] of sequences)
+      sequences.set(
+        id,
+        list.filter((v) => v !== vehicleId),
+      );
+    sequences.set(locationId, [vehicleId, ...(sequences.get(locationId) ?? [])]);
+  }
+  if (change.overhaul) {
+    locomotives = change.overhaul.locomotives;
+    traits = change.overhaul.traits;
   }
   if (change.add) {
     const { vehicle, locationId, index } = change.add;

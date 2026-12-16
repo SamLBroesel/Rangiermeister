@@ -1,4 +1,5 @@
 // Nachrichtenformat zwischen Oberfläche und Auftrags-Worker (nur strukturiert klonbare Daten).
+import type { EventOrderRules } from '../domain/session/events';
 import type { Placement, SessionLocomotive, SessionVehicle } from '../domain/session/session';
 import type { Difficulty, OrderDerivation, OrderOffer } from '../domain/shunting/order';
 import type { TraitOption } from '../domain/traits/traitRules';
@@ -12,6 +13,7 @@ export interface OrderContextRequest {
   placements: Placement[];
   stateRevision: number;
   completedLocoIds: string[];
+  eventRules?: EventOrderRules;
   seed: number;
 }
 

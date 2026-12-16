@@ -43,6 +43,8 @@ import type { MoveRule } from '../domain/shunting/rules';
 import { solve, solverVersion, type SolveBudget, type SolveResult } from '../solver/solver';
 import { orderText, type TextNames } from './orderText';
 import { locationCardCounts } from '../domain/setup/positions';
+import type { EventOrderRules } from '../domain/session/events';
+import { combineRules } from '../domain/shunting/rules';
 
 export const generatorVersion = 'orders-2';
 
@@ -57,6 +59,8 @@ export interface OrderContextInput {
   completedLocoIds?: readonly string[];
   /** Budget je Kandidat (auf die Loks aufgeteilt). */
   budget?: SolveBudget;
+  /** Vorgaben aktiver Ereignisse (ausgesetzte Loks, Einzelfahrten, ruhende Eigenschaften). */
+  eventRules?: EventOrderRules;
   now?: () => number;
 }
 
@@ -123,6 +127,8 @@ export interface GenerationContext {
   /** Standortkarten je Standort (= Stellplätze) für das Ziehen von Standortkarten. */
   locationCards: Map<string, number>;
   locoIds: string[];
+  /** Loks, die wegen Ereignissen aussetzen, mit Grund (erscheinen als ungeeignet). */
+  eventExcluded: { locoId: string; reason: string }[];
   traitOf: Map<string, string>;
   sequences: Map<string, string[]>;
   located: Map<string, string>;
@@ -151,10 +157,23 @@ export function createContext(
   const locationIds = input.content.locations
     .map((location) => location.id)
     .filter((id) => network.locations.has(id));
-  const locoIds = input.locomotives
+  const allLocoIds = input.locomotives
     .map((entry) => entry.vehicleId)
     .filter((id) => model.vehicles.has(id));
-  if (locoIds.length === 0) return { status: 'invalid', message: 'Keine Lok im Betriebstag.' };
+  if (allLocoIds.length === 0) return { status: 'invalid', message: 'Keine Lok im Betriebstag.' };
+  const eventExcluded = (input.eventRules?.excludedLocos ?? []).filter((entry) =>
+    allLocoIds.includes(entry.locoId),
+  );
+  const locoIds = allLocoIds.filter((id) => !eventExcluded.some((entry) => entry.locoId === id));
+  if (locoIds.length === 0) {
+    return {
+      status: 'invalid',
+      message:
+        'Wegen der geltenden Ereignisse darf derzeit keine Lok fahren. Ein Ereignis beenden.',
+    };
+  }
+  // Frisch gewartet: Die Eigenschaften dieser Loks ruhen.
+  const suspended = new Set(input.eventRules?.suspendedTraitLocoIds ?? []);
 
   const sequences = new Map(locationIds.map((id) => [id, wagonSequence(model, state, id)]));
   const located = new Map<string, string>();
@@ -182,7 +201,13 @@ export function createContext(
       }),
       locationCards: locationCardCounts(input.content, input.system, input.vehicles),
       locoIds,
-      traitOf: new Map(input.locomotives.map((entry) => [entry.vehicleId, entry.traitId])),
+      eventExcluded,
+      traitOf: new Map(
+        input.locomotives.map((entry) => [
+          entry.vehicleId,
+          suspended.has(entry.vehicleId) ? '' : entry.traitId,
+        ]),
+      ),
       sequences,
       located,
       vehicles,
@@ -450,7 +475,7 @@ export function evaluateCandidate(
   const facts = candidateFacts(context, candidate);
   const completed = input.completedLocoIds ?? [];
   const solutions: Record<string, OrderSolution> = {};
-  const ineligible: { locoId: string; reason: string }[] = [];
+  const ineligible: { locoId: string; reason: string }[] = [...context.eventExcluded];
   let anyUnknown = false;
   const undecided: {
     locoId: string;
@@ -470,7 +495,7 @@ export function evaluateCandidate(
   // Kandidaten; der Kandidat bleibt unentschieden und wird nicht angeboten).
   let skipRest = false;
   for (const locoId of context.locoIds) {
-    const rules = locoRules(
+    let rules = locoRules(
       context.traitOf.get(locoId) ?? null,
       locoId,
       context.env,
@@ -481,6 +506,14 @@ export function evaluateCandidate(
     if (rules.blocked) {
       ineligible.push({ locoId, reason: rules.blocked });
       continue;
+    }
+    if (input.eventRules?.singleWagons) {
+      // Einzelgänger: In jeder Fahrt höchstens ein Wagen.
+      rules = {
+        ...rules,
+        moveRule: combineRules([rules.moveRule, singleWagonRule]),
+        restricted: true,
+      };
     }
     const goal: Goal = rules.extraGoal
       ? { conditions: [...candidate.goal.conditions, rules.extraGoal] }
@@ -593,6 +626,12 @@ export function evaluateCandidate(
     },
   };
 }
+
+/** Ereignis „Einzelgänger“: Wagen nur einzeln bewegen. */
+const singleWagonRule: MoveRule = {
+  initial: '',
+  next: (tag, context) => (context.wagons.length <= 1 ? tag : null),
+};
 
 export function generateOrders(input: OrderInput): OrderResult {
   const created = createContext(input);

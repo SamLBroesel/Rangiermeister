@@ -213,3 +213,88 @@ describe('Auftragstexte', () => {
     ).toContain('Bauart „Kesselwagen“');
   });
 });
+
+describe('Auftragsgenerator mit Ereignissen', () => {
+  const twoLocos = {
+    vehicles,
+    placements: placementsWithLongLoco,
+    content: shuntingLayout(2, 3).content,
+    locomotives: [
+      { vehicleId: 'L', traitId: 't1' },
+      { vehicleId: 'LL', traitId: 't2' },
+    ],
+  };
+
+  it('ausgesetzte Loks fahren nicht und stehen mit Grund unter den ungeeigneten', () => {
+    const result = generateOrders(
+      input({
+        ...twoLocos,
+        eventRules: {
+          excludedLocos: [{ locoId: 'LL', reason: 'Ereignis „Überhitzung“: Diese Lok setzt aus.' }],
+          singleWagons: false,
+          suspendedTraitLocoIds: [],
+        },
+      }),
+    );
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.offers.length).toBeGreaterThan(0);
+    for (const offer of result.offers) {
+      expect(offer.eligibleLocoIds).toEqual(['L']);
+      expect(offer.ineligible).toContainEqual({
+        locoId: 'LL',
+        reason: 'Ereignis „Überhitzung“: Diese Lok setzt aus.',
+      });
+    }
+    const none = generateOrders(
+      input({
+        eventRules: {
+          excludedLocos: [{ locoId: 'L', reason: 'x' }],
+          singleWagons: false,
+          suspendedTraitLocoIds: [],
+        },
+      }),
+    );
+    expect(none.status).toBe('invalid');
+  });
+
+  it('Einzelgänger: jede Fahrt der Musterlösung bewegt höchstens einen Wagen', () => {
+    const data = input({
+      eventRules: { excludedLocos: [], singleWagons: true, suspendedTraitLocoIds: [] },
+    });
+    const result = generateOrders(data);
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.offers.length).toBeGreaterThan(0);
+    const model = createModel(buildNetwork(data.content, system), vehicles);
+    const start = stateFromPlacements(model, placements);
+    const single = {
+      initial: '',
+      next: (tag: string, context: { wagons: readonly string[] }) =>
+        context.wagons.length <= 1 ? tag : null,
+    };
+    for (const offer of result.offers) {
+      const moves = offer.solution.moves;
+      expect(replay(data.content, system, model, start, moves, offer.goal, single).ok).toBe(true);
+    }
+  });
+
+  it('Frisch gewartet: ruhende Eigenschaft schränkt die Lok nicht ein', () => {
+    // trait-14: Wagen aus mehr als einem Gleis machen die Lok ungeeignet.
+    const base = { ...twoLocos, locomotives: [{ vehicleId: 'L', traitId: 'trait-14' }] };
+    // Gesperrte Aufträge werden nicht angeboten: gezählt werden Angebote mit Wagen aus zwei Gleisen.
+    const multiOrigin = (suspended: string[]) => {
+      const result = generateOrders(
+        input({
+          ...base,
+          count: 20,
+          eventRules: { excludedLocos: [], singleWagons: false, suspendedTraitLocoIds: suspended },
+        }),
+      );
+      if (result.status !== 'ok') return -1;
+      return result.offers.filter((offer) => offer.sourceLocationIds.length > 1).length;
+    };
+    expect(multiOrigin([])).toBe(0);
+    expect(multiOrigin(['L'])).toBeGreaterThan(0);
+  });
+});

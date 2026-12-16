@@ -17,6 +17,8 @@ export interface SessionVehicle {
   number: string;
   operator: string;
   axles: number | null;
+  /** Baujahr des Vorbilds; fehlt bei älteren Betriebstagen. */
+  buildYear?: number | null;
   lengthMm: number;
   vehicleType: string;
   cargo: string;

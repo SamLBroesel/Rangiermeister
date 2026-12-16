@@ -87,12 +87,24 @@ und Lösungen ungültig.
 Sie gelten je Ereignis zufällig für 1–3 erledigte Aufträge oder bis zum Beenden.
 Hardware wird nicht gesteuert.
 
+**Erweiterung 16.12.2026** (Details und Festlegungen: docs/Betriebsbedingungen.md):
+- Generalüberholung, Lokschaden, Inspektion, Betriebsstörung, Überhitzung, Einzelgänger, Frisch
+  gewartet, Oldtimer-Treffen und Modernisierung wirken auf die Angebote. Der Generator erhält
+  dafür ausgesetzte Loks, die Fahrregel „ein Wagen je Fahrt“ und ruhende Eigenschaften.
+- Lokschaden und Inspektion fahren die Lok in den Lokschuppen. Diese Änderung am Zustand wird
+  erst nach realer Umsetzung bestätigt.
+- Nachtruhe, Warnsignal, Schleichfahrt, Handarbeit, Ordnung muss sein und Lokführerwechsel sind
+  Hinweise ohne Prüfung im Modell.
+
 ## Tests
 
 - `tests/events.test.ts`:
   - Auslösung, Dauer, Anwendbarkeit, Ersatz mit Platzprüfung,
   - Anwenden von Wechsel, Ankunft und Abholung,
-  - Spielerwechsel, Szenario-Ende.
+  - Spielerwechsel, Szenario-Ende,
+  - Erweiterung 16.12.2026: Lokvorgaben, Lokschuppenfahrt, Generalüberholung, Baujahr,
+    Ausschlüsse; Generator mit ausgesetzten Loks, Einzelgänger und ruhenden Eigenschaften
+    (`tests/order-generator.test.ts`).
 - `tests/orders-repo.test.ts` („Phase 6“):
   - Spieler am Auftrag,
   - Ereignisse: Sperren und Revision,

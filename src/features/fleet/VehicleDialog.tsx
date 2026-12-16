@@ -133,6 +133,30 @@ export function VehicleDialog({
               />
             )}
           </Field>
+          {isLoco && (
+            <Field
+              label="Baujahr (Vorbild)"
+              hint={errors.get('buildYear') ?? 'Für Oldtimer-Treffen und Modernisierung.'}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  type="number"
+                  inputMode="numeric"
+                  min={1800}
+                  max={2100}
+                  value={data.buildYear ?? ''}
+                  onChange={(event) =>
+                    set(
+                      'buildYear',
+                      event.target.value === '' ? null : Math.round(Number(event.target.value)),
+                    )
+                  }
+                />
+              )}
+            </Field>
+          )}
         </div>
         <div className="form-row">
           <Field label="Hersteller" hint={errors.get('manufacturer')}>
