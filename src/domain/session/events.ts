@@ -117,6 +117,32 @@ export const eventLabels: Record<EventKind, string> = {
   prototypical: 'Vorbildbetrieb',
 };
 
+/** Kurzer Text zur Bedeutung je Ereignisart (Einstellungen). */
+export const eventDescriptions: Record<DrawableEventKind, string> = {
+  locoChange: 'Eine Lok wird gegen eine andere verfügbare Lok getauscht.',
+  wagonChange: 'Ein Wagen wird gegen einen anderen verfügbaren Wagen getauscht.',
+  arrival: 'Ein Wagen kommt neu auf der Anlage an.',
+  pickup: 'Ein Wagen wird von der Anlage abgeholt.',
+  nightShift: 'Alle Loks und die Anlagenbeleuchtung fahren mit Licht.',
+  sound: 'Der Lok-Sound wird eingeschaltet.',
+  steam: 'Der Rauchgenerator der Lok wird eingeschaltet.',
+  overhaul: 'Alle Lok-Eigenschaften werden neu zugelost.',
+  quietNight: 'Beim nächsten Auftrag ist der Sound der Lok aus.',
+  warningSignal: 'Vor jeder Abfahrt Signalhorn oder Dampfpfeife betätigen.',
+  crawl: 'Den nächsten Auftrag nur im Schritttempo fahren.',
+  manualUncoupling: 'Beim nächsten Auftrag keine digitale Entkupplung verwenden.',
+  locoDamage: 'Eine Lok fällt für einige Aufträge im Lokschuppen aus.',
+  inspection: 'Eine Lok muss vor dem nächsten Auftrag in den Lokschuppen.',
+  disruption: 'Der nächste Auftrag muss mit einer anderen Lok als der letzten gefahren werden.',
+  overheating: 'Die Lok des letzten Auftrags setzt für einen Auftrag aus.',
+  singleWagons: 'Beim nächsten Auftrag dürfen Wagen nur einzeln bewegt werden.',
+  tidy: 'Alle Wagen am Zielstandort müssen am Ende zusammengekuppelt sein.',
+  serviced: 'Negative Eigenschaften der Loks ruhen für den nächsten Auftrag.',
+  handSwap: 'Den nächsten Auftrag mit der anderen Hand am Fahrregler fahren.',
+  vintage: 'Der nächste Auftrag muss mit der ältesten verfügbaren Lok gefahren werden.',
+  modern: 'Der nächste Auftrag muss mit der modernsten verfügbaren Lok gefahren werden.',
+};
+
 const atmospheric: ReadonlySet<EventKind> = new Set([
   'nightShift',
   'sound',
