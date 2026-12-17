@@ -8,6 +8,7 @@ import { navigate } from '../../app/navigation';
 import { notify, notifyError } from '../../app/toasts';
 import {
   bestRun,
+  builtInScenarioId,
   completedChapters,
   formatDuration,
   rankedRuns,
@@ -36,11 +37,29 @@ type Preparation = { status: 'failed'; message: string };
  */
 function useBuiltInPreparation(scenarios: readonly Scenario[] | null) {
   const started = useRef(new Set<string>());
+  const consolidating = useRef(false);
   const [failures, setFailures] = useState<Record<string, Preparation>>({});
   useEffect(() => {
     if (!scenarios) return;
+    // Doppel aus dem Abgleich (ältere Stände mit zufälliger ID) erst zusammenführen.
+    const strays = scenarios.some(
+      (scenario) => scenario.builtInId && scenario.id !== builtInScenarioId(scenario.builtInId),
+    );
+    if (strays) {
+      if (consolidating.current) return;
+      consolidating.current = true;
+      void scenarioRepository
+        .consolidateBuiltIns()
+        .catch(notifyError)
+        .finally(() => {
+          consolidating.current = false;
+        });
+      return;
+    }
     for (const builtIn of builtInScenarios()) {
-      const copy = scenarios.find((scenario) => scenario.builtInId === builtIn.builtInId);
+      const copy = scenarios.find(
+        (scenario) => scenario.id === builtInScenarioId(builtIn.builtInId),
+      );
       if (copy && (copy.builtInVersion ?? 0) >= builtIn.version) continue;
       if (started.current.has(builtIn.builtInId)) continue;
       started.current.add(builtIn.builtInId);

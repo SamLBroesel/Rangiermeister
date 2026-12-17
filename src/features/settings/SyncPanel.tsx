@@ -35,7 +35,8 @@ export function SyncPanel() {
         Letzter Abgleich: {formatTime(sync.lastSyncAt)}
         {result &&
           ` · ${result.pushed} hochgeladen, ${result.pulled} übernommen` +
-            (result.conflictCopies > 0 ? `, ${result.conflictCopies} Konfliktkopie(n)` : '')}
+            (result.conflictCopies > 0 ? `, ${result.conflictCopies} Konfliktkopie(n)` : '') +
+            (result.merged > 0 ? `, ${result.merged} Szenario(s) zusammengeführt` : '')}
       </p>
       {sync.message && <Notice tone="warning">{sync.message}</Notice>}
       <Button

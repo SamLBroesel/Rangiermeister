@@ -6,12 +6,14 @@
 //   L = R: gleich. Nur eine Seite geändert: übernehmen bzw. hochladen. Beide geändert: Konflikt.
 // - Konflikt an einem Betriebstag: Die lokale Partie bleibt, die Dropbox-Partie wird mit ihren
 //   neuen Aufträgen und Einträgen als beendete Konfliktkopie erhalten. Zwei Rangierzustände werden
-//   nie gemischt. Sonstige Konflikte (auch Löschung gegen Änderung) entscheidet der Spieler.
+//   nie gemischt. Szenario-Konflikte werden zusammengeführt (neuerer Stand, Läufe beider Seiten).
+//   Sonstige Konflikte (auch Löschung gegen Änderung) entscheidet der Spieler.
 // - Inhalte und Bilder werden vor dem Manifest hochgeladen; das Manifest ist der Commit und wird
 //   nur bedingt auf die gelesene Revision geschrieben. Bei einem Konflikt wird neu gelesen.
 // - Heruntergeladene Inhalte werden geprüft und in einer Transaktion übernommen. Was sich lokal
 //   inzwischen geändert hat, wird nicht überschrieben (nächster Abgleich).
 import { createId } from '../domain/entity';
+import { mergeScenarios, type Scenario } from '../domain/session/scenario';
 import {
   assetFromBackup,
   assetToBackup,
@@ -43,6 +45,8 @@ export interface SyncResult {
   pulled: number;
   conflicts: number;
   conflictCopies: number;
+  /** Automatisch zusammengeführte Szenarien (Läufe beider Geräte). */
+  merged: number;
 }
 
 export class SyncConflictRetryError extends Error {}
@@ -164,12 +168,14 @@ export async function synchronize(
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const result = await syncOnce(db, remote, deviceId, now);
-      // Konfliktkopien entstehen lokal und werden gleich mit hochgeladen.
-      if (result.conflictCopies > 0) {
+      // Konfliktkopien und zusammengeführte Szenarien entstehen lokal und werden gleich mit
+      // hochgeladen.
+      if (result.conflictCopies > 0 || result.merged > 0) {
         const follow = await syncOnce(db, remote, deviceId, now);
         return {
           ...follow,
           conflictCopies: result.conflictCopies,
+          merged: result.merged + follow.merged,
           pulled: result.pulled + follow.pulled,
         };
       }
@@ -242,6 +248,17 @@ async function syncOnce(
   for (const key of conflicts) {
     const hash = manifest.entries[key]?.hash;
     if (hash) conflictRows.set(key, await fetchRow(remote, key, hash));
+  }
+
+  // Szenario-Konflikte (beide Seiten vorhanden): zusammenführen statt nachfragen.
+  const scenarioMerges = new Map<string, { row: Row; expectedLocal: string }>();
+  for (const key of conflicts) {
+    if (!key.startsWith('scenarios/')) continue;
+    const L = local.get(key);
+    const R = conflictRows.get(key);
+    if (!L || !R || L.row.deleted === true || R.deleted === true) continue;
+    const row = mergeScenarios(L.row as unknown as Scenario, R as unknown as Scenario);
+    scenarioMerges.set(key, { row: row as unknown as Row, expectedLocal: L.text });
   }
 
   // Betriebstag-Konflikte: Dropbox-Partie samt ihrer neuen Aufträge/Einträge als Kopie erhalten.
@@ -386,11 +403,24 @@ async function syncOnce(
       for (const asset of newAssets) {
         if (!(await db.assets.get(asset.id))) await db.assets.put(asset);
       }
+      // Zusammengeführt: Basis = Dropbox-Stand, der nächste Durchgang lädt das Ergebnis hoch.
+      for (const [key, merge] of scenarioMerges) {
+        const parts = splitKey(key);
+        const remoteHash = manifest.entries[key]?.hash;
+        if (!parts || !remoteHash) continue;
+        const current = (await db.table(parts.table).get(parts.id)) as Row | undefined;
+        if (!current || canonicalJson(current) !== merge.expectedLocal) {
+          scenarioMerges.delete(key);
+          continue;
+        }
+        await db.table(parts.table).put(merge.row);
+        newBases.set(key, remoteHash);
+      }
       for (const [key, baseHash] of newBases) await db.syncMeta.put({ key, baseHash });
       // Offene Konflikte neu setzen.
       await db.syncConflicts.clear();
       for (const key of conflicts) {
-        if (key.startsWith('sessions/')) continue;
+        if (key.startsWith('sessions/') || scenarioMerges.has(key)) continue;
         const parts = splitKey(key);
         const remoteRow = conflictRows.get(key);
         const remoteHash = manifest.entries[key]?.hash;
@@ -416,8 +446,9 @@ async function syncOnce(
   return {
     pushed: pushes.size,
     pulled: applied + rehomed.length,
-    conflicts: conflicts.length - sessionConflicts.length,
+    conflicts: conflicts.length - sessionConflicts.length - scenarioMerges.size,
     conflictCopies: copies.size,
+    merged: scenarioMerges.size,
   };
 }
 

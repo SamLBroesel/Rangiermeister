@@ -93,6 +93,46 @@ export function bestRun(runs: readonly ScenarioRun[]): ScenarioRun | null {
   return rankedRuns(runs).find((run) => run.rank === 1) ?? null;
 }
 
+/**
+ * Feste ID eines mitgelieferten Szenarios: Jedes Gerät legt es unter derselben ID an, damit der
+ * Abgleich keine Doppel erzeugt.
+ */
+export function builtInScenarioId(builtInId: string): string {
+  return `builtin-${builtInId}`;
+}
+
+/**
+ * Läufe mehrerer Stände zusammenführen: je Betriebstag einmal (der mit Namen hat Vorrang), nach
+ * Ende sortiert und neu nummeriert.
+ */
+export function mergeRuns(...lists: readonly (readonly ScenarioRun[])[]): ScenarioRun[] {
+  const bySession = new Map<string, ScenarioRun>();
+  for (const run of lists.flat()) {
+    const known = bySession.get(run.sessionId);
+    if (!known || (!known.playerName && run.playerName)) bySession.set(run.sessionId, run);
+  }
+  return [...bySession.values()]
+    .sort(
+      (a, b) => a.finishedAt.localeCompare(b.finishedAt) || a.sessionId.localeCompare(b.sessionId),
+    )
+    .map((run, index) => ({ ...run, number: index + 1 }));
+}
+
+/**
+ * Abgleichskonflikt an einem Szenario (beide Geräte haben es geändert, etwa gespielt): Der neuere
+ * Stand gilt, die Läufe beider Seiten bleiben erhalten.
+ */
+export function mergeScenarios(a: Scenario, b: Scenario): Scenario {
+  const aNewer =
+    a.updatedAt > b.updatedAt || (a.updatedAt === b.updatedAt && a.revision >= b.revision);
+  const newer = aNewer ? a : b;
+  return {
+    ...newer,
+    revision: Math.max(a.revision, b.revision) + 1,
+    runs: mergeRuns(a.runs ?? [], b.runs ?? []),
+  };
+}
+
 /** Lauf aus einem Betriebstag, dessen letzter Szenarioschritt gerade abgeschlossen wurde. */
 export function runOf(
   session: Session,

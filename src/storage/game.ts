@@ -10,7 +10,7 @@ import {
   orderNumberLabel,
   type OrderRecord,
 } from '../domain/session/orderRecord';
-import { runOf } from '../domain/session/scenario';
+import { builtInScenarioId, runOf } from '../domain/session/scenario';
 import type { HistoryAction, Placement, Session } from '../domain/session/session';
 import { buildNetwork } from '../domain/shunting/network';
 import type { OrderSolution } from '../domain/shunting/order';
@@ -420,7 +420,11 @@ export class GameRepository {
   private async recordScenarioRun(session: Session, finishedAt: string): Promise<void> {
     const progress = session.scenario;
     if (!progress || progress.progress < progress.steps.length) return;
-    const scenario = await this.db.scenarios.get(progress.scenarioId);
+    let scenario = await this.db.scenarios.get(progress.scenarioId);
+    // Mitgeliefertes Szenario inzwischen unter seiner festen ID zusammengeführt.
+    if (scenario?.deleted && scenario.builtInId) {
+      scenario = await this.db.scenarios.get(builtInScenarioId(scenario.builtInId));
+    }
     if (!scenario || scenario.deleted) return;
     const runs = scenario.runs ?? [];
     const run = runOf(session, finishedAt, runs);

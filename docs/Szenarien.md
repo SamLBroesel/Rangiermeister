@@ -26,6 +26,20 @@ Kopie. Ein Fahrzeug, das im Fuhrpark nicht einsatzbereit ist, macht das Szenario
 auf der Karte). Eine neue Version der Vorlage (`version`) ersetzt die Übernahme; gespielte Läufe
 bleiben erhalten.
 
+## Abgleich zwischen Geräten
+
+Alle Szenarien (mitgeliefert, mit Claude generiert, aus Betriebstag) samt Läufen und Kampagnen werden
+über Dropbox abgeglichen wie alle anderen Daten (Tabellen `scenarios`, `campaigns`).
+
+- Mitgelieferte Szenarien haben eine feste ID (`builtin-<builtInId>`), damit jedes Gerät dasselbe
+  Szenario anlegt. Ältere Stände mit zufälliger ID werden beim Öffnen der Szenarienseite unter der
+  festen ID zusammengeführt (Läufe aller Kopien, Kampagnen umgestellt, Kopien als Tombstone).
+- Wurde ein Szenario auf zwei Geräten zwischen zwei Abgleichen geändert (etwa auf beiden gespielt),
+  gibt es keine Rückfrage: Der neuere Stand gilt, die Läufe beider Seiten bleiben erhalten (je
+  Betriebstag einmal, nach Ende sortiert und neu nummeriert). Löschung gegen Änderung bleibt ein
+  Konflikt, den der Spieler entscheidet.
+- Der Claude-API-Key und der zuletzt eingegebene Ranglistenname bleiben auf dem Gerät.
+
 ## Szenariobeschreibung
 
 `src/domain/session/scenarioDefinition.ts` – dasselbe Format für Vorlagen und für Claude:

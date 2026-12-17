@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/storage/assets';
+import { ScenarioRepository } from '../src/storage/scenarios';
 import { openDatabase, type RangiermeisterDatabase } from '../src/storage/db';
 import { DropboxError, type DropboxMetadata, type WriteMode } from '../src/sync/dropbox/api';
 import {
@@ -83,6 +84,128 @@ const put = (db: RangiermeisterDatabase, table: string, row: Record<string, unkn
   db.table(table).put(row);
 const get = (db: RangiermeisterDatabase, table: string, id: string) =>
   db.table(table).get(id) as Promise<Record<string, unknown> | undefined>;
+
+const run = (sessionId: string, finishedAt: string, number = 1, playerName?: string) => ({
+  sessionId,
+  number,
+  startedAt: '2026-12-17T08:00:00.000Z',
+  finishedAt,
+  durationMs: Date.parse(finishedAt) - Date.parse('2026-12-17T08:00:00.000Z'),
+  skippedSteps: 0,
+  ...(playerName ? { playerName } : {}),
+});
+
+const scenario = (id: string, revision: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  schemaVersion: 1,
+  revision,
+  updatedAt: `2026-12-17T10:00:0${revision}.000Z`,
+  createdAt: '2026-12-17T10:00:00.000Z',
+  deleted: false,
+  name: 'Montagmorgen',
+  runs: [],
+  ...extra,
+});
+
+describe('Szenarien im Abgleich', () => {
+  it('generierte und selbst gespeicherte Szenarien kommen samt Läufen auf dem anderen Gerät an', async () => {
+    await put(a, 'scenarios', scenario('gen', 1, { origin: 'generated' }));
+    await put(
+      a,
+      'scenarios',
+      scenario('own', 1, { origin: 'session', runs: [run('s1', '2026-12-17T08:10:00.000Z')] }),
+    );
+    await synchronize(a, remote, 'A');
+    await synchronize(b, remote, 'B');
+    expect((await get(b, 'scenarios', 'gen'))?.origin).toBe('generated');
+    expect((await get(b, 'scenarios', 'own'))?.runs).toHaveLength(1);
+  });
+
+  it('auf beiden Geräten gespielt: kein Konflikt, Läufe beider Seiten bleiben', async () => {
+    await put(a, 'scenarios', scenario('builtin-x', 1));
+    await synchronize(a, remote, 'A');
+    await synchronize(b, remote, 'B');
+    await put(
+      a,
+      'scenarios',
+      scenario('builtin-x', 2, { runs: [run('sa', '2026-12-17T08:20:00.000Z', 1, 'André')] }),
+    );
+    await put(
+      b,
+      'scenarios',
+      scenario('builtin-x', 2, { runs: [run('sb', '2026-12-17T08:10:00.000Z')] }),
+    );
+    await synchronize(a, remote, 'A');
+    const result = await synchronize(b, remote, 'B');
+    expect(result).toMatchObject({ conflicts: 0, merged: 1 });
+    expect(await b.syncConflicts.count()).toBe(0);
+    await synchronize(a, remote, 'A');
+    for (const db of [a, b]) {
+      const runs = (await get(db, 'scenarios', 'builtin-x'))?.runs as {
+        sessionId: string;
+        number: number;
+      }[];
+      expect(runs.map((r) => [r.sessionId, r.number])).toEqual([
+        ['sb', 1],
+        ['sa', 2],
+      ]);
+    }
+  });
+
+  it('auf beiden Geräten unabhängig angelegt (feste ID): zusammengeführt statt Konflikt', async () => {
+    await put(
+      a,
+      'scenarios',
+      scenario('builtin-y', 1, { runs: [run('sa', '2026-12-17T08:20:00.000Z')] }),
+    );
+    await put(b, 'scenarios', scenario('builtin-y', 1, { name: 'Montagmorgen (B)' }));
+    await synchronize(a, remote, 'A');
+    expect((await synchronize(b, remote, 'B')).conflicts).toBe(0);
+    await synchronize(a, remote, 'A');
+    expect((await get(a, 'scenarios', 'builtin-y'))?.runs).toHaveLength(1);
+    expect(await get(a, 'scenarios', 'builtin-y')).toEqual(await get(b, 'scenarios', 'builtin-y'));
+  });
+
+  it('ältere Doppel eines mitgelieferten Szenarios werden unter der festen ID zusammengeführt', async () => {
+    const repo = new ScenarioRepository(a, () => '2026-12-17T12:00:00.000Z');
+    await put(
+      a,
+      'scenarios',
+      scenario('zufall-a', 1, {
+        builtInId: 'montagmorgen',
+        builtInVersion: 1,
+        runs: [run('sa', '2026-12-17T08:20:00.000Z')],
+      }),
+    );
+    await put(
+      a,
+      'scenarios',
+      scenario('zufall-b', 2, {
+        builtInId: 'montagmorgen',
+        builtInVersion: 1,
+        runs: [run('sb', '2026-12-17T08:10:00.000Z', 1, 'André')],
+      }),
+    );
+    await put(a, 'campaigns', {
+      ...scenario('k1', 1),
+      name: 'Woche',
+      scenarioIds: ['zufall-a', 'andere'],
+    });
+    expect(await repo.consolidateBuiltIns()).toBe(2);
+    const list = await repo.listScenarios();
+    expect(list.map((entry) => entry.id)).toEqual(['builtin-montagmorgen']);
+    expect(list[0]?.runs?.map((r) => [r.sessionId, r.number, r.playerName])).toEqual([
+      ['sb', 1, 'André'],
+      ['sa', 2, undefined],
+    ]);
+    expect((await get(a, 'campaigns', 'k1'))?.scenarioIds).toEqual([
+      'builtin-montagmorgen',
+      'andere',
+    ]);
+    expect((await repo.getScenario('zufall-a'))?.id).toBe('builtin-montagmorgen');
+    expect(await repo.consolidateBuiltIns()).toBe(0);
+  });
+});
 
 describe('Dropbox-Abgleich', () => {
   it('lädt hoch und auf einem zweiten Gerät herunter', async () => {

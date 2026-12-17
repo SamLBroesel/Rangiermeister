@@ -4,6 +4,8 @@
 import { createId, newMeta, systemClock, tombstone, touch, type Clock } from '../domain/entity';
 import { checkCapturedState } from '../domain/session/gameState';
 import {
+  builtInScenarioId,
+  mergeRuns,
   scenarioFromSession,
   scenarioSchemaVersion,
   takeoverProblem,
@@ -65,16 +67,20 @@ export class ScenarioRepository {
     );
   }
 
+  /** Szenario zu einer ID; ein zusammengeführtes mitgeliefertes Szenario unter seiner festen ID. */
   async getScenario(id: string): Promise<Scenario | null> {
-    const scenario = await this.db.scenarios.get(id);
+    let scenario = await this.db.scenarios.get(id);
+    if (scenario?.deleted && scenario.builtInId) {
+      scenario = await this.db.scenarios.get(builtInScenarioId(scenario.builtInId));
+    }
     return scenario && !scenario.deleted ? scenario : null;
   }
 
   /** Name für die Rangliste am Lauf eines Betriebstags speichern (leer = ohne Namen). */
   async nameRun(scenarioId: string, sessionId: string, playerName: string): Promise<void> {
     await this.db.transaction('rw', this.db.scenarios, async () => {
-      const scenario = await this.db.scenarios.get(scenarioId);
-      if (!scenario || scenario.deleted) return;
+      const scenario = await this.getScenario(scenarioId);
+      if (!scenario) return;
       const runs = scenario.runs ?? [];
       const run = runs.find((entry) => entry.sessionId === sessionId);
       if (!run) return;
@@ -102,19 +108,69 @@ export class ScenarioRepository {
    * Läufe bleiben erhalten; die ID bleibt stabil, damit Läufe und Kampagnen gültig bleiben.
    */
   async upsertBuiltIn(draft: ScenarioDraft & { builtInId: string }): Promise<Scenario> {
+    await this.consolidateBuiltIns();
     return this.db.transaction('rw', this.db.scenarios, async () => {
-      const existing = (await this.db.scenarios.toArray()).find(
-        (scenario) => scenario.builtInId === draft.builtInId,
-      );
-      if (!existing) return this.addScenario(draft);
-      const next: Scenario = {
-        ...touch(existing, this.clock),
-        ...draft,
-        deleted: false,
-        runs: existing.runs ?? [],
-      };
+      const id = builtInScenarioId(draft.builtInId);
+      const existing = await this.db.scenarios.get(id);
+      const next: Scenario = existing
+        ? { ...touch(existing, this.clock), ...draft, deleted: false, runs: existing.runs ?? [] }
+        : { ...newMeta(scenarioSchemaVersion, this.clock, id), ...draft };
       await this.db.scenarios.put(next);
       return next;
+    });
+  }
+
+  /**
+   * Mitgelieferte Szenarien unter ihrer festen ID zusammenführen. Ältere Stände legten sie je
+   * Gerät mit zufälliger ID an; nach dem Abgleich gab es sie dann doppelt. Der neueste Stand gilt,
+   * Läufe aller Kopien bleiben erhalten, Kampagnen zeigen auf die feste ID, die Kopien werden
+   * gelöscht (Tombstone, damit es auch auf den anderen Geräten aufgeräumt wird).
+   */
+  async consolidateBuiltIns(): Promise<number> {
+    return this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
+      const rows = (await this.db.scenarios.toArray()).filter((s) => s.builtInId);
+      const groups = new Map<string, Scenario[]>();
+      for (const row of rows) {
+        const key = row.builtInId ?? '';
+        groups.set(key, [...(groups.get(key) ?? []), row]);
+      }
+      let merged = 0;
+      for (const [builtInId, group] of groups) {
+        const id = builtInScenarioId(builtInId);
+        const strays = group.filter((s) => s.id !== id && !s.deleted);
+        if (strays.length === 0) continue;
+        const target = group.find((s) => s.id === id);
+        const live = group.filter((s) => !s.deleted);
+        const content = [...live].sort(
+          (a, b) =>
+            (b.builtInVersion ?? 0) - (a.builtInVersion ?? 0) ||
+            b.updatedAt.localeCompare(a.updatedAt),
+        )[0];
+        if (!content) continue;
+        const meta = target
+          ? touch(target, this.clock)
+          : newMeta(scenarioSchemaVersion, this.clock, id);
+        await this.db.scenarios.put({
+          ...content,
+          id,
+          createdAt: meta.createdAt,
+          updatedAt: meta.updatedAt,
+          revision: meta.revision,
+          deleted: false,
+          runs: mergeRuns(...live.map((s) => s.runs ?? [])),
+        });
+        const strayIds = new Set(strays.map((s) => s.id));
+        for (const stray of strays) await this.db.scenarios.put(tombstone(stray, this.clock));
+        for (const campaign of await this.db.campaigns.toArray()) {
+          if (campaign.deleted || !campaign.scenarioIds.some((x) => strayIds.has(x))) continue;
+          await this.db.campaigns.put({
+            ...touch(campaign, this.clock),
+            scenarioIds: campaign.scenarioIds.map((x) => (strayIds.has(x) ? id : x)),
+          });
+        }
+        merged += strays.length;
+      }
+      return merged;
     });
   }
 
