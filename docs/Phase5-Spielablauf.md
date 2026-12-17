@@ -16,9 +16,13 @@ Stand: 11.12.2026.
    (`StateEditor`): Aufstellplan wie beim Aufstellen, Fahrzeuge per Ziehen und Ablegen bzw.
    Antippen und Ziel umsetzen und umsortieren (belegtes Ziel = Tausch). Daraus folgt
    einer von drei Schritten:
-   - **Auftrag ausgeführt:** Vorbelegt ist der Endzustand der Musterlösung für die gewählte Lok.
-     Bestätigt werden kann nur, wenn der erfasste Zustand das Auftragsziel erfüllt, einschließlich
-     Zusatzziel wie „Ölverlust“. Die Prüfung läuft in der Oberfläche und unabhängig davon noch
+   - **Auftrag ausgeführt:** Geprüft wird die gerade erfasste Aufstellung, so wie sie in der
+     Erfassung steht (auch ungespeichert). Sie ist das reale Bild der Anlage und wird nie verändert
+     (Entscheidung 17.12.2026). Erfüllt sie das Auftragsziel (einschließlich Zusatzziel wie
+     „Ölverlust“), ist der Auftrag erledigt und die Aufstellung gilt wie erfasst. Sonst bleibt der
+     Auftrag offen und eine Warnung nennt die nicht erfüllten Bedingungen. Wer genau wie in der
+     Musterlösung rangiert hat, kann deren Endzustand in der Lösungshilfe ausdrücklich in die
+     Erfassung übernehmen; automatisch wird nichts vorbelegt. Die Prüfung läuft in der Oberfläche und unabhängig davon noch
      einmal im Repository.
    - **Zwischenstand erfassen:** Der Zustand wird verbindlich (neue Zustandsrevision). Der Auftrag
      wird mit unverändertem Ziel im Worker neu gelöst und geprüft (`reevaluateOffer`). Ergebnis ist

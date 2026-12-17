@@ -183,7 +183,7 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await expect(page.getByRole('heading', { name: 'Auftragsangebote' })).toBeVisible();
   await expect(cards.first()).toBeVisible({ timeout: 60_000 });
 
-  // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung bestätigen.
+  // Phase 5: neu wählen, Zwischenstand erfassen (Lösung wird neu berechnet), Ausführung melden.
   await takeFirstOffer(page);
   await expect(page.getByText('Auftrag 002').first()).toBeVisible();
   // Rangierpositionen (weichenfreie Gleise ohne Standort) stehen beim Zwischenstand zur Wahl.
@@ -201,8 +201,15 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await expect(recomputing).toBeVisible();
   await expect(recomputing).toBeHidden({ timeout: 60_000 });
   await expect(page.getByText(/Fahrten?, kürzeste im Modell/)).toBeVisible({ timeout: 60_000 });
+  // Abschluss prüft nur die erfasste Aufstellung und ändert sie nie: unverändert ist das Ziel
+  // nicht erfüllt, der Auftrag bleibt offen und die Erfassung bleibt, wie sie ist.
+  const listBefore = await page.locator('.setup-slots__details').first().textContent();
   await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
-  await expect(page.getByText('Auftragsziel erfüllt')).toBeVisible();
+  await expect(page.getByText('Auftrag nicht abgeschlossen: Ziel nicht erfüllt')).toBeVisible();
+  await expect(page.getByText('Auftrag 002').first()).toBeVisible();
+  expect(await page.locator('.setup-slots__details').first().textContent()).toBe(listBefore);
+  // Wie in der Musterlösung rangiert: Endzustand ausdrücklich übernehmen, dann melden.
+  await page.getByRole('button', { name: 'Endzustand in die Erfassung übernehmen' }).click();
   if (process.env.SHOTS)
     await page.screenshot({
       path: `${process.env.SHOTS}/complete-${test.info().project.name}.png`,
@@ -210,7 +217,7 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
     });
   const axe2 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe2.violations.map((violation) => violation.id)).toEqual([]);
-  await page.getByRole('button', { name: 'Auftrag erledigt' }).click();
+  await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
 
   // Spielende erreicht: keine neuen Angebote, Betriebstag beenden, Historie.
   await expect(page.getByRole('heading', { name: 'Spielende erreicht' })).toBeVisible();
@@ -261,9 +268,8 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
 
   // Szenario abschließen: Zusammenfassung mit Dauer und Platz, Name, dann frei weiterspielen.
   await page.getByRole('button', { name: 'Szenarioauftrag übernehmen' }).click();
+  await page.getByRole('button', { name: 'Endzustand in die Erfassung übernehmen' }).click();
   await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
-  await expect(page.getByText('Auftragsziel erfüllt')).toBeVisible();
-  await page.getByRole('button', { name: 'Auftrag erledigt' }).click();
   await expect(page.getByRole('heading', { name: 'Spielende erreicht' })).toBeVisible();
   const summary = page.getByLabel('Zusammenfassung');
   await expect(summary).toContainText('Dauer');

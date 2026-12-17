@@ -2,7 +2,7 @@
 // (oder Antippen, dann Ziel) auf andere Positionen gesetzt, belegte Ziele tauschen. Die App prüft
 // Vollständigkeit, Belegung und optional das Auftragsziel. Gespeichert wird erst nach
 // ausdrücklicher Bestätigung.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { checkCapturedState, unmetGoal } from '../../domain/session/gameState';
 import type { Placement, Session } from '../../domain/session/session';
 import { moveSlot, placementsFromGrid } from '../../domain/setup/positions';
@@ -31,6 +31,8 @@ export interface StateEditorProps {
   inline?: boolean;
   onConfirm: (placements: Placement[]) => void;
   onCancel?: () => void;
+  /** Erhält die gerade erfasste (auch ungespeicherte) Aufstellung, etwa für eine Prüfung außerhalb. */
+  placementsRef?: RefObject<Placement[] | null>;
 }
 
 export function StateEditor({
@@ -46,6 +48,7 @@ export function StateEditor({
   inline = false,
   onConfirm,
   onCancel,
+  placementsRef,
 }: StateEditorProps) {
   const layout = session.layout;
   const vehicles = session.vehicles;
@@ -61,6 +64,9 @@ export function StateEditor({
   const byId = useMemo(() => new Map(vehicles.map((vehicle) => [vehicle.id, vehicle])), [vehicles]);
   const label = (id: string) => vehicleLabel(session, id);
   const placements = placementsFromGrid(grid, vehicles, start.maxLengthMm);
+  useEffect(() => {
+    if (placementsRef) placementsRef.current = placements;
+  });
   const problems = checkCapturedState(layout, model, placements, label, allowShunting);
   const unmet =
     goal && problems.length === 0

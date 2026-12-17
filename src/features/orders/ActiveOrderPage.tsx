@@ -1,18 +1,24 @@
 // Gewählter Auftrag: Lok wählen (mit Begründung für ungeeignete Loks), positive Eigenschaft der
 // Lok einsetzen (jede Variante neu gelöst und geprüft) und optional die Lösungshilfe (Musterlösung) schrittweise
 // aufdecken. Nach dem realen Rangieren erfasst der Spieler den Istzustand: Abschluss (Ziel muss
-// erfüllt sein), Zwischenstand (Lösungen werden neu berechnet) oder Abbruch.
+// erfüllt sein), Zwischenstand (Lösungen werden neu berechnet) oder Abbruch. Die erfasste
+// Aufstellung ist das reale Bild der Anlage: Der Abschluss prüft sie nur und ändert sie nie.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../app/navigation';
 import { notify, notifyError } from '../../app/toasts';
 import { newSeed, seedFrom } from '../../domain/random';
-import { placementsFromState, solutionEndState } from '../../domain/session/gameState';
+import {
+  checkCapturedState,
+  placementsFromState,
+  solutionEndState,
+  unmetGoal,
+} from '../../domain/session/gameState';
 import {
   currentSolutions,
   orderNumberLabel,
   type OrderRecord,
 } from '../../domain/session/orderRecord';
-import { traitText, type Session } from '../../domain/session/session';
+import { traitText, type Placement, type Session } from '../../domain/session/session';
 import { describeSolution } from '../../domain/shunting/describe';
 import { buildNetwork } from '../../domain/shunting/network';
 import {
@@ -103,7 +109,16 @@ function OrderView({
 }) {
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState(false);
-  const [capture, setCapture] = useState<'complete' | 'record' | 'abort'>('record');
+  const [capture, setCapture] = useState<'record' | 'abort'>('record');
+  // Was gerade in der Erfassung steht (auch ungespeichert); Prüfgrundlage für „Auftrag ausgeführt“.
+  const captured = useRef<Placement[] | null>(null);
+  // Ausdrücklich übernommener Endzustand der Musterlösung (nur Vorschlag in der Erfassung).
+  const [prefill, setPrefill] = useState<{
+    placements: Placement[];
+    stateRevision: number;
+    version: number;
+  } | null>(null);
+  const [completion, setCompletion] = useState<{ title: string; text: string } | null>(null);
   const [activeTrait, setActiveTrait] = useState<ActiveTrait | null>(null);
   const offer = order.offer;
   const system = findTrackSystem(session.trackSystemId);
@@ -125,6 +140,47 @@ function OrderView({
       setBusy(false);
     }
   };
+
+  const complete = () => {
+    if (!system || !order.locoId) return;
+    const placements = captured.current ?? session.placements;
+    const model = createModel(buildNetwork(session.layout, system), session.vehicles);
+    const problems = checkCapturedState(session.layout, model, placements, label);
+    if (problems.length > 0) {
+      setCompletion({
+        title: 'Auftrag nicht abgeschlossen: Zustand so nicht möglich',
+        text: problems.join(' '),
+      });
+      return;
+    }
+    const unmet = unmetGoal(
+      session.layout,
+      model,
+      stateFromPlacements(model, placements),
+      chosen?.goal ?? offer.goal,
+      label,
+    );
+    if (unmet.length > 0) {
+      setCompletion({
+        title: 'Auftrag nicht abgeschlossen: Ziel nicht erfüllt',
+        text: unmet.join(' '),
+      });
+      return;
+    }
+    setCompletion(null);
+    const expected = { sessionRevision: session.revision, orderRevision: order.revision };
+    void run(
+      async () => {
+        await gameRepository.completeOrder(order.id, expected, placements, system);
+        navigate({ name: 'orders' });
+      },
+      `${orderNumberLabel(order.number)} erledigt.`,
+    );
+  };
+  const editorStart =
+    capture === 'record' && prefill?.stateRevision === session.stateRevision
+      ? prefill.placements
+      : session.placements;
 
   return (
     <>
@@ -221,16 +277,22 @@ function OrderView({
       <Panel title="Ausführung">
         <p>
           Rangiere jetzt auf der realen Anlage. Zwischenbewegungen sind frei, soweit Lok und
-          Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden. Bestätige den Auftrag
-          erst, wenn er real ausgeführt ist.
+          Eigenschaft sie erlauben; nicht genannte Wagen dürfen bewegt werden. Erfasse unten, wie
+          die Fahrzeuge real stehen, und melde dann den Auftrag als ausgeführt. Geprüft wird nur, ob
+          das Ziel erfüllt ist; die erfasste Aufstellung bleibt, wie sie ist.
           {!order.locoId && ' Wähle zuerst eine geeignete Lok.'}
         </p>
+        {completion && (
+          <Notice tone="warning" title={completion.title}>
+            {completion.text}
+          </Notice>
+        )}
         <div className="button-row">
           <Button
             variant="primary"
             icon="check"
-            disabled={busy || !order.locoId || !system || capture === 'complete'}
-            onClick={() => setCapture('complete')}
+            disabled={busy || !order.locoId || !system}
+            onClick={complete}
           >
             Auftrag ausgeführt
           </Button>
@@ -246,34 +308,20 @@ function OrderView({
 
       {system && (
         <StateEditor
-          key={`${capture}-${session.stateRevision}-${chosen ? 'solved' : 'open'}`}
+          key={`${capture}-${session.stateRevision}-${prefill?.version ?? 0}`}
           session={session}
           system={system}
-          initial={
-            capture === 'complete' ? expectedEnd(session, system, chosen) : session.placements
-          }
-          title={
-            capture === 'complete'
-              ? 'Ausführung bestätigen'
-              : capture === 'record'
-                ? 'Zwischenstand erfassen'
-                : 'Auftrag abbrechen'
-          }
+          initial={editorStart}
+          placementsRef={captured}
+          title={capture === 'record' ? 'Aufstellung erfassen' : 'Auftrag abbrechen'}
           intro={
-            capture === 'complete'
-              ? 'Vorbelegt ist der Endzustand der Musterlösung. Passe ihn an, falls du anders rangiert hast; bestätige nur, was real auf der Anlage steht.'
-              : capture === 'record'
-                ? 'Erfasse, wie die Fahrzeuge jetzt real stehen. Zwischendurch dürfen sie auch auf Rangierpositionen stehen (weichenfreie Gleise ohne Standort). Die Musterlösung wird anschließend aus diesem Zustand neu berechnet.'
-                : 'Erfasse den Istzustand. Er wird verbindlich; die reale Anlage wird nicht zurückgesetzt.'
+            capture === 'record'
+              ? 'Erfasse, wie die Fahrzeuge real stehen. „Auftrag ausgeführt“ prüft genau diese Aufstellung. Zwischendurch dürfen Fahrzeuge auch auf Rangierpositionen stehen (weichenfreie Gleise ohne Standort); ein gespeicherter Zwischenstand lässt die Musterlösung neu berechnen.'
+              : 'Erfasse den Istzustand. Er wird verbindlich; die reale Anlage wird nicht zurückgesetzt.'
           }
           confirmLabel={
-            capture === 'complete'
-              ? 'Auftrag erledigt'
-              : capture === 'record'
-                ? 'Zwischenstand speichern'
-                : 'Abbrechen und Istzustand übernehmen'
+            capture === 'record' ? 'Zwischenstand speichern' : 'Abbrechen und Istzustand übernehmen'
           }
-          {...(capture === 'complete' ? { goal: chosen?.goal ?? offer.goal } : {})}
           allowShunting={capture === 'record'}
           busy={busy}
           {...(capture === 'record' ? {} : { onCancel: () => setCapture('record') })}
@@ -287,22 +335,34 @@ function OrderView({
             }
             void run(
               async () => {
-                if (capture === 'complete') {
-                  await gameRepository.completeOrder(order.id, expected, placements, system);
-                } else {
-                  await gameRepository.abortOrder(order.id, expected, placements, system);
-                }
+                await gameRepository.abortOrder(order.id, expected, placements, system);
                 navigate({ name: 'orders' });
               },
-              capture === 'complete'
-                ? `${orderNumberLabel(order.number)} erledigt.`
-                : `${orderNumberLabel(order.number)} abgebrochen.`,
+              `${orderNumberLabel(order.number)} abgebrochen.`,
             );
           }}
         />
       )}
 
-      <SampleSolution session={session} order={order} solution={chosen} run={run} />
+      <SampleSolution
+        session={session}
+        order={order}
+        solution={chosen}
+        run={run}
+        onTakeEnd={
+          system && chosen
+            ? () => {
+                setCapture('record');
+                setCompletion(null);
+                setPrefill((old) => ({
+                  placements: expectedEnd(session, system, chosen),
+                  stateRevision: session.stateRevision,
+                  version: (old?.version ?? 0) + 1,
+                }));
+              }
+            : undefined
+        }
+      />
 
       <Dialog
         open={discarding}
@@ -730,11 +790,14 @@ function SampleSolution({
   order,
   solution,
   run,
+  onTakeEnd,
 }: {
   session: Session;
   order: OrderRecord;
   solution: OrderSolution | undefined;
   run: Run;
+  /** Endzustand der Musterlösung als Vorschlag in die Erfassung übernehmen (nichts gespeichert). */
+  onTakeEnd: (() => void) | undefined;
 }) {
   const system = findTrackSystem(session.trackSystemId);
   const steps = useMemo(() => {
@@ -784,14 +847,25 @@ function SampleSolution({
                 Verbergen
               </Button>
             )}
+            {onTakeEnd && (
+              <Button variant="ghost" onClick={onTakeEnd}>
+                Endzustand in die Erfassung übernehmen
+              </Button>
+            )}
           </div>
+          {onTakeEnd && (
+            <p className="small muted">
+              Nur falls genau wie in der Musterlösung rangiert wurde: Die Erfassung wird damit
+              vorbelegt, gespeichert oder geprüft wird erst mit „Auftrag ausgeführt“.
+            </p>
+          )}
         </>
       )}
     </Panel>
   );
 }
 
-/** Vorbelegung beim Abschluss: Endzustand der Musterlösung, sonst der aktuelle Zustand. */
+/** Endzustand der Musterlösung (auf Wunsch als Vorschlag in die Erfassung), sonst der aktuelle Zustand. */
 function expectedEnd(
   session: Session,
   system: NonNullable<ReturnType<typeof findTrackSystem>>,
