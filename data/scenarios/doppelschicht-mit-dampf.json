@@ -1,0 +1,1437 @@
+{
+ "builtInId": "doppelschicht-mit-dampf",
+ "version": 1,
+ "layoutId": "0a9ee813-3d90-413a-95a0-fcb1d35e592c",
+ "layoutName": "Meine Rangieranlage",
+ "trackSystemId": "maerklin-c",
+ "layout": {
+  "name": "Meine Rangieranlage",
+  "notes": "",
+  "boardMm": {
+   "width": 1940,
+   "height": 600
+  },
+  "pieces": [
+   {
+    "id": "G01",
+    "articleNumber": "24624",
+    "x": 1114.15,
+    "y": 203.18,
+    "rotationDeg": 12.2243,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G02",
+    "articleNumber": "24612",
+    "x": 934.19,
+    "y": 164.45,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G03",
+    "articleNumber": "24611",
+    "x": 1457.34,
+    "y": 357.59,
+    "rotationDeg": 204,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G04",
+    "articleNumber": "24612",
+    "x": 1089.13,
+    "y": 319.43,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G05",
+    "articleNumber": "24172",
+    "x": 934.19,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G06",
+    "articleNumber": "24064",
+    "x": 869.89,
+    "y": 164.45,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G07",
+    "articleNumber": "24064",
+    "x": 869.89,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G08",
+    "articleNumber": "24077",
+    "x": 1011.63,
+    "y": 319.43,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G09",
+    "articleNumber": "24077",
+    "x": 934.13,
+    "y": 319.43,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G10",
+    "articleNumber": "24071",
+    "x": 1122.49,
+    "y": 164.45,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G11",
+    "articleNumber": "24612",
+    "x": 1381.59,
+    "y": 164.01,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G12",
+    "articleNumber": "24094",
+    "x": 1201.59,
+    "y": 125.25,
+    "rotationDeg": 204,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G13",
+    "articleNumber": "24224",
+    "x": 935.66,
+    "y": 48.17,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G14",
+    "articleNumber": "24064",
+    "x": 871.36,
+    "y": 48.17,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G15",
+    "articleNumber": "24064",
+    "x": 869.83,
+    "y": 319.43,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G16",
+    "articleNumber": "24224",
+    "x": 689.89,
+    "y": 280.73,
+    "rotationDeg": 336,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G17",
+    "articleNumber": "24172",
+    "x": 698.13,
+    "y": 319.43,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G18",
+    "articleNumber": "24612",
+    "x": 518.13,
+    "y": 358.2,
+    "rotationDeg": 336,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G19",
+    "articleNumber": "24611",
+    "x": 869.89,
+    "y": 163.94,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G20",
+    "articleNumber": "24997",
+    "x": 777.16,
+    "y": 48.17,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G21",
+    "articleNumber": "24997",
+    "x": 689.82,
+    "y": 202.77,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G22",
+    "articleNumber": "24997",
+    "x": 432.27,
+    "y": 396.96,
+    "rotationDeg": 336,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G23",
+    "articleNumber": "24997",
+    "x": 1475.79,
+    "y": 164.01,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G24",
+    "articleNumber": "24997",
+    "x": 1294.19,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G25",
+    "articleNumber": "24997",
+    "x": 1543.36,
+    "y": 396.51,
+    "rotationDeg": 204,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G26",
+    "articleNumber": "24997",
+    "x": 1269.13,
+    "y": 358.2,
+    "rotationDeg": 24,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G27",
+    "articleNumber": "24172",
+    "x": 1354.98,
+    "y": 396.96,
+    "rotationDeg": 24,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G28",
+    "articleNumber": "24172",
+    "x": 1511.47,
+    "y": 467.62,
+    "rotationDeg": 24,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G29",
+    "articleNumber": "24978",
+    "x": 1667.96,
+    "y": 538.27,
+    "rotationDeg": 24,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G30",
+    "articleNumber": "24172",
+    "x": 1699.85,
+    "y": 467.17,
+    "rotationDeg": 204,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G31",
+    "articleNumber": "24172",
+    "x": 1856.33,
+    "y": 537.83,
+    "rotationDeg": 204,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G32",
+    "articleNumber": "24978",
+    "x": 1856.17,
+    "y": 538.2,
+    "rotationDeg": 24,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G33",
+    "articleNumber": "24172",
+    "x": 1388.39,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G34",
+    "articleNumber": "24172",
+    "x": 1560.09,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G35",
+    "articleNumber": "24172",
+    "x": 1647.49,
+    "y": 164.01,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G36",
+    "articleNumber": "24172",
+    "x": 1819.19,
+    "y": 164.01,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G41",
+    "articleNumber": "24188",
+    "x": 587.39,
+    "y": 163.94,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G42",
+    "articleNumber": "24188",
+    "x": 399.09,
+    "y": 163.94,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G44",
+    "articleNumber": "24188",
+    "x": 603.96,
+    "y": 241.54,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G45",
+    "articleNumber": "24188",
+    "x": 432.35,
+    "y": 319.02,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G46",
+    "articleNumber": "24094",
+    "x": 260.73,
+    "y": 396.51,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G47",
+    "articleNumber": "24978",
+    "x": 174.88,
+    "y": 435.28,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G48",
+    "articleNumber": "24172",
+    "x": 275.79,
+    "y": 467.62,
+    "rotationDeg": 336,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G49",
+    "articleNumber": "24172",
+    "x": 119.3,
+    "y": 538.27,
+    "rotationDeg": 336,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G50",
+    "articleNumber": "24978",
+    "x": 119.46,
+    "y": 538.65,
+    "rotationDeg": 156,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G52",
+    "articleNumber": "24978",
+    "x": 1819.19,
+    "y": 164.01,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G53",
+    "articleNumber": "24094",
+    "x": 1731.79,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G54",
+    "articleNumber": "24978",
+    "x": 1825.99,
+    "y": 241.96,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G55",
+    "articleNumber": "24997",
+    "x": 587.39,
+    "y": 163.94,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G56",
+    "articleNumber": "24077",
+    "x": 133.29,
+    "y": 163.94,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G57",
+    "articleNumber": "24977",
+    "x": 133.29,
+    "y": 163.94,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G58",
+    "articleNumber": "24360",
+    "x": 417.16,
+    "y": 48.17,
+    "rotationDeg": 0,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G59",
+    "articleNumber": "24360",
+    "x": 417.16,
+    "y": 48.17,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   },
+   {
+    "id": "G60",
+    "articleNumber": "24977",
+    "x": 57.16,
+    "y": 48.17,
+    "rotationDeg": 180,
+    "clearanceMm": 0
+   }
+  ],
+  "connections": [
+   {
+    "a": {
+     "pieceId": "G01",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G05",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G01",
+     "portId": "C"
+    },
+    "b": {
+     "pieceId": "G24",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G01",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G02",
+     "portId": "C"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G01",
+     "portId": "D"
+    },
+    "b": {
+     "pieceId": "G03",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G02",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G06",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G02",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G10",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G03",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G25",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G03",
+     "portId": "C"
+    },
+    "b": {
+     "pieceId": "G04",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G04",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G08",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G04",
+     "portId": "C"
+    },
+    "b": {
+     "pieceId": "G26",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G05",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G07",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G06",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G19",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G07",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G16",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G08",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G09",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G09",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G15",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G10",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G11",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G11",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G23",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G11",
+     "portId": "C"
+    },
+    "b": {
+     "pieceId": "G12",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G12",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G13",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G13",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G14",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G14",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G20",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G15",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G17",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G16",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G18",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G17",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G18",
+     "portId": "C"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G18",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G22",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G19",
+     "portId": "C"
+    },
+    "b": {
+     "pieceId": "G21",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G21",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G44",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G22",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G48",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G23",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G35",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G24",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G33",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G25",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G30",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G26",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G27",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G27",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G28",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G28",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G29",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G30",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G31",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G31",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G32",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G33",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G34",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G34",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G53",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G35",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G36",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G36",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G52",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G41",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G42",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G44",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G45",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G45",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G46",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G46",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G47",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G48",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G49",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G49",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G50",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G53",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G54",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G55",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G19",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G41",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G55",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G56",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G42",
+     "portId": "B"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G57",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G56",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G58",
+     "portId": "B"
+    },
+    "b": {
+     "pieceId": "G20",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G59",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G58",
+     "portId": "A"
+    }
+   },
+   {
+    "a": {
+     "pieceId": "G60",
+     "portId": "A"
+    },
+    "b": {
+     "pieceId": "G59",
+     "portId": "B"
+    }
+   }
+  ],
+  "locations": [
+   {
+    "id": "a8e1a8d9-a26d-45dd-97da-974d3bf8a1d0",
+    "name": "Übergabegleis",
+    "pieceIds": [
+     "G58",
+     "G59",
+     "G60"
+    ],
+    "accessPort": {
+     "pieceId": "G58",
+     "portId": "B"
+    },
+    "capacityHint": null,
+    "imageKey": "uebergabegleis",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "2f222a63-1b1d-45e8-8c5a-b36651005aae",
+    "name": "Stückgutterminal Gleis 1",
+    "pieceIds": [
+     "G44",
+     "G45",
+     "G46",
+     "G47"
+    ],
+    "accessPort": {
+     "pieceId": "G44",
+     "portId": "A"
+    },
+    "capacityHint": null,
+    "imageKey": "stueckgutterminal-gleis1",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "acfa36ab-1976-4aba-a1ea-d2c34b87885a",
+    "name": "Stückgutterminal Gleis 2",
+    "pieceIds": [
+     "G48",
+     "G49",
+     "G50"
+    ],
+    "accessPort": {
+     "pieceId": "G48",
+     "portId": "B"
+    },
+    "capacityHint": null,
+    "imageKey": "stueckgutterminal-gleis2",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "4f4e4664-2e81-48de-9098-f2671cf06b76",
+    "name": "Lokschuppen",
+    "pieceIds": [
+     "G41",
+     "G42",
+     "G56",
+     "G57"
+    ],
+    "accessPort": {
+     "pieceId": "G41",
+     "portId": "A"
+    },
+    "capacityHint": null,
+    "imageKey": "lokschuppen",
+    "allowLocomotives": true,
+    "allowWagons": false
+   },
+   {
+    "id": "10895e3a-8e18-46ad-b8b9-4aa001dc85e1",
+    "name": "Güterschuppen",
+    "pieceIds": [
+     "G35",
+     "G36",
+     "G52"
+    ],
+    "accessPort": {
+     "pieceId": "G35",
+     "portId": "B"
+    },
+    "capacityHint": null,
+    "imageKey": "gueterschuppen",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "cb2325da-9c63-4d42-8d14-9ce7e48db774",
+    "name": "Oberes Tanklager",
+    "pieceIds": [
+     "G33",
+     "G34",
+     "G53",
+     "G54"
+    ],
+    "accessPort": {
+     "pieceId": "G33",
+     "portId": "A"
+    },
+    "capacityHint": null,
+    "imageKey": "oberes-tanklager",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "30175bdb-9161-41a8-a3e3-a295153bb233",
+    "name": "Unteres Tanklager",
+    "pieceIds": [
+     "G30",
+     "G31",
+     "G32"
+    ],
+    "accessPort": {
+     "pieceId": "G30",
+     "portId": "B"
+    },
+    "capacityHint": null,
+    "imageKey": "unteres-tanklager",
+    "allowLocomotives": false,
+    "allowWagons": true
+   },
+   {
+    "id": "35518758-d206-4bfe-b813-9f8f2f003993",
+    "name": "Schüttgutterminal",
+    "pieceIds": [
+     "G27",
+     "G28",
+     "G29"
+    ],
+    "accessPort": {
+     "pieceId": "G27",
+     "portId": "A"
+    },
+    "capacityHint": null,
+    "imageKey": "schuettgutterminal",
+    "allowLocomotives": false,
+    "allowWagons": true
+   }
+  ],
+  "slots": []
+ },
+ "vehicles": [
+  {
+   "id": "152cce90-3f0f-4a92-81f7-68d25696009e",
+   "kind": "wagon",
+   "name": "Hochbordwagen",
+   "number": "62115985",
+   "operator": "DB",
+   "axles": 4,
+   "buildYear": null,
+   "lengthMm": 157,
+   "vehicleType": "offen",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Hochbordwagen, grau, 4-Achsen.png"
+   },
+   "coupling": "nem362",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "15d6ca7d-ba39-4053-8b69-50826c431870",
+   "kind": "wagon",
+   "name": "Gedeckter Güterwagen \"Afri Cola\"",
+   "number": "",
+   "operator": "",
+   "axles": 2,
+   "buildYear": null,
+   "lengthMm": 115,
+   "vehicleType": "Gedeckt",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Gedeckter Güterwagen, Afri Cola, 2-Achsen.png"
+   },
+   "coupling": "maerklinHook",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "41313bdc-e9ec-4b46-b79c-3c2e50acb882",
+   "kind": "locomotive",
+   "name": "BR 346",
+   "number": "106.2",
+   "operator": "DR",
+   "axles": 4,
+   "buildYear": null,
+   "lengthMm": 125,
+   "vehicleType": "Diesel-Rangierlok",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/BR346 gelb.png"
+   },
+   "coupling": "digital",
+   "sound": false,
+   "smoke": false,
+   "light": true
+  },
+  {
+   "id": "5df8ecb0-160f-4928-b4d3-a457cea4a157",
+   "kind": "wagon",
+   "name": "Niederbordwagen",
+   "number": "",
+   "operator": "DB",
+   "axles": 2,
+   "buildYear": null,
+   "lengthMm": 115,
+   "vehicleType": "Flachwagen",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Flachwagen, gelb, 2-Achsen.png"
+   },
+   "coupling": "nem362",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "619c5139-8e4a-400d-a517-4ef53359b576",
+   "kind": "locomotive",
+   "name": "BR 80",
+   "number": "80 031",
+   "operator": "DB",
+   "axles": 3,
+   "buildYear": null,
+   "lengthMm": 114,
+   "vehicleType": "Dampf-Tenderlok",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/BR80 DB.png"
+   },
+   "coupling": "digital",
+   "sound": true,
+   "smoke": true,
+   "light": true
+  },
+  {
+   "id": "70dbd90a-b62c-43b2-88ba-bb322c1a0bc4",
+   "kind": "wagon",
+   "name": "Offener Güterwagen",
+   "number": "",
+   "operator": "",
+   "axles": 2,
+   "buildYear": null,
+   "lengthMm": 115,
+   "vehicleType": "offen",
+   "cargo": "Kohle",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Offener Güterwagen, braun, Kohle, 2-Achsen.png"
+   },
+   "coupling": "maerklinHook",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "ad2f6e1a-9bfc-40d5-90ce-caa88f3b0d01",
+   "kind": "wagon",
+   "name": "Kesselwagen Shell",
+   "number": "",
+   "operator": "DB",
+   "axles": 2,
+   "buildYear": null,
+   "lengthMm": 103,
+   "vehicleType": "Kessel",
+   "cargo": "Treibstoff",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Kesselwagen, gelb, 2-Achsen.png"
+   },
+   "coupling": "maerklinShort",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "bbe98f9f-f1f1-4aba-84d2-09cd3f0fc84a",
+   "kind": "wagon",
+   "name": "Schwerlast-Flachwagen",
+   "number": "",
+   "operator": "DB",
+   "axles": 4,
+   "buildYear": null,
+   "lengthMm": 124,
+   "vehicleType": "Flachwagen",
+   "cargo": "",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Schwerlast-Flachwagen, schwarz, 4-Achsen.png"
+   },
+   "coupling": "nem362",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  },
+  {
+   "id": "be6701ca-d06c-4a28-9c57-bb02121f193d",
+   "kind": "wagon",
+   "name": "Schiebeplanwagen DB",
+   "number": "4672 054-2",
+   "operator": "DB",
+   "axles": 4,
+   "buildYear": null,
+   "lengthMm": 139,
+   "vehicleType": "Plane",
+   "cargo": "Stückgut",
+   "image": {
+    "kind": "library",
+    "path": "data/vehicles/Schiebeplanenwagen DB, rot, 4-Achsen.png"
+   },
+   "coupling": "nem362",
+   "sound": false,
+   "smoke": false,
+   "light": false
+  }
+ ],
+ "definition": {
+  "title": "Doppelschicht mit Dampf",
+  "intro": "BR 346 und BR 80 teilen sich heute die Arbeit. Am Stückgutterminal Gleis 1 stehen Niederbordwagen und Schwerlast-Flachwagen, im Übergabegleis der Schiebeplanwagen DB und der Offene Güterwagen. Am Schüttgutterminal steht der Hochbordwagen, im Güterschuppen der Afri-Cola-Wagen, im Oberen Tanklager der Shell.",
+  "outro": "Die Flachwagen sind sortiert, der Shell ist im Unteren Tanklager und der Hochbordwagen steht am Güterschuppen. Die Doppelschicht ist geschafft.",
+  "locomotives": [
+   "41313bdc-e9ec-4b46-b79c-3c2e50acb882",
+   "619c5139-8e4a-400d-a517-4ef53359b576"
+  ],
+  "start": [
+   {
+    "locationId": "4f4e4664-2e81-48de-9098-f2671cf06b76",
+    "vehicleIds": [
+     "41313bdc-e9ec-4b46-b79c-3c2e50acb882",
+     "619c5139-8e4a-400d-a517-4ef53359b576"
+    ]
+   },
+   {
+    "locationId": "2f222a63-1b1d-45e8-8c5a-b36651005aae",
+    "vehicleIds": [
+     "5df8ecb0-160f-4928-b4d3-a457cea4a157",
+     "bbe98f9f-f1f1-4aba-84d2-09cd3f0fc84a"
+    ]
+   },
+   {
+    "locationId": "cb2325da-9c63-4d42-8d14-9ce7e48db774",
+    "vehicleIds": [
+     "ad2f6e1a-9bfc-40d5-90ce-caa88f3b0d01"
+    ]
+   },
+   {
+    "locationId": "a8e1a8d9-a26d-45dd-97da-974d3bf8a1d0",
+    "vehicleIds": [
+     "be6701ca-d06c-4a28-9c57-bb02121f193d",
+     "70dbd90a-b62c-43b2-88ba-bb322c1a0bc4"
+    ]
+   },
+   {
+    "locationId": "35518758-d206-4bfe-b813-9f8f2f003993",
+    "vehicleIds": [
+     "152cce90-3f0f-4a92-81f7-68d25696009e"
+    ]
+   },
+   {
+    "locationId": "10895e3a-8e18-46ad-b8b9-4aa001dc85e1",
+    "vehicleIds": [
+     "15d6ca7d-ba39-4053-8b69-50826c431870"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "story": "Der Niederbordwagen soll am Stückgutterminal Gleis 2 Holz aufnehmen.",
+    "goal": {
+     "kind": "single",
+     "wagon": "5df8ecb0-160f-4928-b4d3-a457cea4a157",
+     "target": "acfa36ab-1976-4aba-a1ea-d2c34b87885a",
+     "side": "front"
+    }
+   },
+   {
+    "story": "Auch der Schwerlast-Flachwagen wird an Gleis 2 beladen, ganz hinten.",
+    "goal": {
+     "kind": "single",
+     "wagon": "bbe98f9f-f1f1-4aba-84d2-09cd3f0fc84a",
+     "target": "acfa36ab-1976-4aba-a1ea-d2c34b87885a",
+     "side": "back"
+    }
+   },
+   {
+    "story": "Der Schiebeplanwagen DB wird an Gleis 1 entladen, ganz hinten am Prellbock.",
+    "goal": {
+     "kind": "single",
+     "wagon": "be6701ca-d06c-4a28-9c57-bb02121f193d",
+     "target": "2f222a63-1b1d-45e8-8c5a-b36651005aae",
+     "side": "back"
+    }
+   },
+   {
+    "story": "Am Schüttgutterminal wird gekehrt. Das Gleis muss frei werden.",
+    "goal": {
+     "kind": "clear",
+     "location": "35518758-d206-4bfe-b813-9f8f2f003993"
+    }
+   },
+   {
+    "story": "Der Niederbordwagen ist voll und geht ins Übergabegleis.",
+    "goal": {
+     "kind": "single",
+     "wagon": "5df8ecb0-160f-4928-b4d3-a457cea4a157",
+     "target": "a8e1a8d9-a26d-45dd-97da-974d3bf8a1d0",
+     "side": "front"
+    }
+   },
+   {
+    "story": "Der Kesselwagen Shell wird im Unteren Tanklager gebraucht, ganz hinten.",
+    "goal": {
+     "kind": "single",
+     "wagon": "ad2f6e1a-9bfc-40d5-90ce-caa88f3b0d01",
+     "target": "30175bdb-9161-41a8-a3e3-a295153bb233",
+     "side": "back"
+    }
+   },
+   {
+    "story": "Der Schiebeplanwagen DB zieht an Gleis 2 um.",
+    "goal": {
+     "kind": "single",
+     "wagon": "be6701ca-d06c-4a28-9c57-bb02121f193d",
+     "target": "acfa36ab-1976-4aba-a1ea-d2c34b87885a",
+     "side": "front"
+    }
+   },
+   {
+    "story": "Zum Schluss soll der Hochbordwagen am Güterschuppen Schrott aufnehmen.",
+    "goal": {
+     "kind": "single",
+     "wagon": "152cce90-3f0f-4a92-81f7-68d25696009e",
+     "target": "10895e3a-8e18-46ad-b8b9-4aa001dc85e1",
+     "side": "front"
+    }
+   }
+  ]
+ }
+}

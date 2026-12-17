@@ -20,6 +20,23 @@ Szenario, wie bisher). Das erste mitgelieferte Szenario „Montagmorgen an der �
 „Meine Rangieranlage“ und den Fuhrpark des Anwenders geschrieben. Zum schnellen Ausprobieren gibt
 es dort zusätzlich „Testfahrt: ein Wagen“ (1 Auftrag, 1 Lok, 1 Wagen, 3 Fahrten).
 
+Am 17.12.2026 kamen 30 weitere Szenarien für dieselbe Anlage und denselben Fuhrpark dazu: je 10
+leicht, mittel und schwer, 30 bis 90 Minuten. Die Abläufe hat ein Generator aus der Anlage und den
+Bauarten der Wagen gebaut. Seine Regeln:
+
+- jeder Wagen kommt nur an eine passende Ladestelle;
+- kein Wagen kehrt an einen Ort zurück, an dem er schon stand;
+- kein Wagen wird in zwei aufeinanderfolgenden Schritten bewegt;
+- Freiräumen und Umdrehen höchstens einmal je Szenario.
+
+Die Geschichten sind von Claude geschrieben. Jedes Szenario ist mit beiden Budgets geprüft (Vorbereiten
+und Spielen); `tests/scenarioLibrary.test.ts` prüft alle Vorlagen mit dem Spielbudget.
+
+Die Szenarienseite bereitet fehlende oder veraltete Vorlagen in zwei Warteschlangen vor, nicht alle
+gleichzeitig, damit das Gerät nicht für jede Vorlage einen eigenen Rechenvorgang startet. „Testfahrt“
+und „Montagmorgen an der Übergabe“ kommen zuerst. Die mitgelieferten Szenarien stehen nach
+Schwierigkeit (leicht, mittel, schwer) und Dauer sortiert.
+
 Mitgelieferte Vorlagen enthalten eine Kopie von Anlage und Fahrzeugen. Beim Übernehmen gelten die
 aktuelle Anlage (gleiche ID, freigegeben) und die aktuellen Fahrzeuge; nur wenn sie fehlen, gilt die
 Kopie. Ein Fahrzeug, das im Fuhrpark nicht einsatzbereit ist, macht das Szenario unbrauchbar (Hinweis

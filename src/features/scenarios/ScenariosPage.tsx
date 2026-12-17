@@ -33,11 +33,25 @@ type Preparation = { status: 'failed'; message: string };
 
 /**
  * Mitgelieferte Szenarien, die noch fehlen oder veraltet sind, im Hintergrund übernehmen. Je
- * Vorlage höchstens ein Versuch pro Seitenaufruf; nur Fehler werden als Zustand gemerkt.
+ * Vorlage höchstens ein Versuch pro Seitenaufruf; nur Fehler werden als Zustand gemerkt. Die
+ * Prüfungen laufen in zwei Warteschlangen (je ein Worker), damit viele neue Vorlagen schwächere
+ * Geräte nicht mit parallelen Workern überlasten; die Testfahrt und das erste Szenario zuerst.
  */
+const LANES = 2;
+const FIRST = ['testfahrt', 'montagmorgen'];
+
+function preparationOrder(): BuiltInScenario[] {
+  const rank = (id: string) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
+  return [...builtInScenarios()].sort((a, b) => rank(a.builtInId) - rank(b.builtInId));
+}
+
+const difficultyRank = { easy: 0, medium: 1, hard: 2 } as const;
+
 function useBuiltInPreparation(scenarios: readonly Scenario[] | null) {
   const started = useRef(new Set<string>());
   const consolidating = useRef(false);
+  const lanes = useRef<Promise<void>[]>(Array.from({ length: LANES }, () => Promise.resolve()));
+  const next = useRef(0);
   const [failures, setFailures] = useState<Record<string, Preparation>>({});
   useEffect(() => {
     if (!scenarios) return;
@@ -56,21 +70,26 @@ function useBuiltInPreparation(scenarios: readonly Scenario[] | null) {
         });
       return;
     }
-    for (const builtIn of builtInScenarios()) {
+    for (const builtIn of preparationOrder()) {
       const copy = scenarios.find(
         (scenario) => scenario.id === builtInScenarioId(builtIn.builtInId),
       );
       if (copy && (copy.builtInVersion ?? 0) >= builtIn.version) continue;
       if (started.current.has(builtIn.builtInId)) continue;
       started.current.add(builtIn.builtInId);
-      prepareBuiltIn(builtIn).catch((error: unknown) =>
-        setFailures((old) => ({
-          ...old,
-          [builtIn.builtInId]: {
-            status: 'failed',
-            message: error instanceof Error ? error.message : String(error),
-          },
-        })),
+      const lane = next.current++ % LANES;
+      lanes.current[lane] = (lanes.current[lane] ?? Promise.resolve()).then(() =>
+        prepareBuiltIn(builtIn).then(
+          () => undefined,
+          (error: unknown) =>
+            setFailures((old) => ({
+              ...old,
+              [builtIn.builtInId]: {
+                status: 'failed',
+                message: error instanceof Error ? error.message : String(error),
+              },
+            })),
+        ),
       );
     }
   }, [scenarios]);
@@ -99,6 +118,12 @@ export function ScenariosPage() {
   const ordered = [...scenarios].sort(
     (a, b) =>
       Number(b.origin === 'builtIn') - Number(a.origin === 'builtIn') ||
+      (a.origin === 'builtIn' && b.origin === 'builtIn'
+        ? (a.difficulty ? difficultyRank[a.difficulty] : 3) -
+            (b.difficulty ? difficultyRank[b.difficulty] : 3) ||
+          (a.durationMin ?? 0) - (b.durationMin ?? 0) ||
+          a.name.localeCompare(b.name, 'de')
+        : 0) ||
       b.createdAt.localeCompare(a.createdAt),
   );
   return (
