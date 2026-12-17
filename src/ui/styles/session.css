@@ -1517,3 +1517,31 @@
 .generate-status {
   font-weight: 600;
 }
+
+/* Ohne offenen Betriebstag: Betriebstag starten und Szenarien nebeneinander. */
+.session-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  margin: var(--space-6) 0;
+}
+
+.session-start > .empty {
+  max-width: none;
+  margin: 0;
+}
+
+.session-start .empty {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.session-start .empty__card {
+  flex: none;
+  width: clamp(56px, 18vw, 110px);
+}
+
+.session-start .empty > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}

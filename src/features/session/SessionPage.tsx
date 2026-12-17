@@ -41,17 +41,34 @@ export function SessionPage() {
     return (
       <>
         <PageHeader kicker="Spielbetrieb" title="Betriebstag" />
-        <EmptyState
-          title="Kein Betriebstag offen"
-          action={
-            <Button variant="primary" icon="play" onClick={() => navigate({ name: 'sessionNew' })}>
-              Neuen Betriebstag starten
-            </Button>
-          }
-        >
-          Wähle eine freigegebene Anlage und deinen Fuhrpark; die App lost Loks, Eigenschaften und
-          die Aufstellung aus.
-        </EmptyState>
+        <div className="session-start">
+          <EmptyState
+            title="Kein Betriebstag offen"
+            action={
+              <Button
+                variant="primary"
+                icon="play"
+                onClick={() => navigate({ name: 'sessionNew' })}
+              >
+                Neuen Betriebstag starten
+              </Button>
+            }
+          >
+            Wähle eine freigegebene Anlage und deinen Fuhrpark; die App lost Loks, Eigenschaften und
+            die Aufstellung aus.
+          </EmptyState>
+          <EmptyState
+            title="Szenario spielen"
+            action={
+              <Button icon="order" onClick={() => navigate({ name: 'scenarios' })}>
+                Zu den Szenarien
+              </Button>
+            }
+          >
+            Eine kleine Geschichte mit vorgegebener Aufstellung und aufeinander aufbauenden
+            Aufträgen, mit Schwierigkeit, Dauer und Bestzeit.
+          </EmptyState>
+        </div>
         <PastSessions />
       </>
     );

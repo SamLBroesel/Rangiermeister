@@ -209,10 +209,15 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   await expect(page.locator('.history__item', { hasText: 'Aufstellung auf' })).toContainText(
     'Aufstellung auf „Testbahnhof“ bestätigt',
   );
+  // Der Weg zu den Szenarien erscheint nur ohne offenen Betriebstag.
+  await expect(page.getByRole('button', { name: 'Zu den Szenarien' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Betriebstag beenden' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Beenden' }).click();
   await expect(page.getByText('Kein Betriebstag offen')).toBeVisible();
   await expect(page.getByText('Frühere Betriebstage')).toBeVisible();
+  await page.getByRole('button', { name: 'Zu den Szenarien' }).click();
+  await expect(page.getByRole('heading', { name: 'Szenarien', level: 1 })).toBeVisible();
+  await page.goBack();
 
   // Der Endzustand ist der Zustand der Anlage: der nächste Betriebstag beginnt damit.
   await page.goto('./');
