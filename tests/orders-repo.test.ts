@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { currentSolutions } from '../src/domain/session/orderRecord';
+import { rankedRuns } from '../src/domain/session/scenario';
 import type { Placement, Session } from '../src/domain/session/session';
 import type { OrderOffer } from '../src/domain/shunting/order';
 import { generateSetup } from '../src/generator/setup';
@@ -666,6 +667,13 @@ describe('Phase 6: Spieler, Ereignisse, Szenarien', () => {
     expect(afterFirst.scenario?.progress).toBe(1);
     const skipped = await game.skipScenarioStep(afterFirst.id, afterFirst.revision, 'Test');
     expect(skipped.scenario?.progress).toBe(2);
+    expect(skipped.scenario?.skipped).toBe(1);
+    // Letzter Schritt erledigt: Lauf am Szenario vermerkt, ohne Ranglistenplatz (übersprungen).
+    const withRun = (await scenarios.listScenarios()).find((entry) => entry.id === scenario.id);
+    expect(withRun?.runs).toEqual([
+      expect.objectContaining({ sessionId: active.id, number: 1, skippedSteps: 1 }),
+    ]);
+    expect(rankedRuns(withRun?.runs ?? [])[0]?.rank).toBeNull();
     await sessions.endSession(skipped.id, skipped.revision);
 
     const second = await scenarios.createFromSession(session.id, 'Zweites');

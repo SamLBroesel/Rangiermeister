@@ -180,6 +180,9 @@ function OpenSession({ session }: { session: Session }) {
         }
       />
 
+      {draft && session.scenario?.intro && (
+        <p className="scenario-story">{session.scenario.intro}</p>
+      )}
       {draft ? (
         <Notice title="Jetzt real aufstellen">
           Stelle die Fahrzeuge wie unten gezeigt auf die Anlage. Position 1 steht der Zufahrt am

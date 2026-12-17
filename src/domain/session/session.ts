@@ -122,6 +122,8 @@ export interface Session extends EntityMeta {
 
 export interface ScenarioStep {
   text: string;
+  /** Kleine Geschichte zu diesem Schritt (mitgelieferte und generierte Szenarien). */
+  story?: string;
   /** Eingefrorener Auftrag; beim Spielen mit unverändertem Ziel neu gelöst und geprüft. */
   offer: OrderOffer;
 }
@@ -132,6 +134,11 @@ export interface SessionScenario {
   steps: ScenarioStep[];
   /** Erledigte bzw. übersprungene Schritte. */
   progress: number;
+  /** Übersprungene Schritte (ein Lauf mit übersprungenem Schritt bekommt keinen Ranglistenplatz). */
+  skipped?: number;
+  /** Einleitung und Abschluss der Geschichte. */
+  intro?: string;
+  outro?: string;
   campaign?: { campaignId: string; name: string; chapter: number };
 }
 

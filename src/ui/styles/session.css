@@ -1417,3 +1417,103 @@
   z-index: 2;
   color: var(--rm-negative);
 }
+
+/* Szenarien: Karten mit Schwierigkeit, Dauer, Anzahl gespielt und Bestzeit */
+.scenario-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-s);
+  background: var(--color-surface-sunken);
+}
+
+.scenario-card__main {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scenario-card__title {
+  font-size: 1.1rem;
+}
+
+.scenario-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scenario-card__intro {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.scenario-card__stats {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  text-align: right;
+}
+
+.scenario-card__stats dt {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.scenario-card__stats dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scenario-card__actions {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 40rem) {
+  .scenario-card {
+    grid-template-columns: 1fr;
+  }
+
+  .scenario-card__stats {
+    text-align: left;
+  }
+}
+
+.ranking td:first-child,
+.ranking td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Geschichte eines Szenarios (Einleitung, Schritt, Abschluss) */
+.scenario-story {
+  max-width: 70ch;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-brass);
+  font-style: italic;
+}
+
+.scenario-story--step {
+  font-style: normal;
+}
+
+.generate-status {
+  font-weight: 600;
+}

@@ -27,6 +27,7 @@ test('Startseite und Navigation', async ({ page }) => {
   await page.goto('./#/einstellungen');
   await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
   // Häufigkeit je Ereignisart, für alle Betriebstage; bleibt nach Neuladen erhalten.
+  await page.getByRole('tab', { name: 'Ereignisse' }).click();
   const steam = page.getByRole('radiogroup', { name: 'Häufigkeit Dampfbetrieb' });
   await expect(steam.getByRole('radio', { name: 'selten' })).toHaveAttribute(
     'aria-checked',
@@ -34,12 +35,14 @@ test('Startseite und Navigation', async ({ page }) => {
   );
   await steam.getByRole('radio', { name: 'häufig' }).click();
   await page.reload();
+  await page.getByRole('tab', { name: 'Ereignisse' }).click();
   await expect(
     page
       .getByRole('radiogroup', { name: 'Häufigkeit Dampfbetrieb' })
       .getByRole('radio', { name: 'häufig' }),
   ).toHaveAttribute('aria-checked', 'true');
   // Lokeigenschaften einzeln ausschalten bzw. gewichten.
+  await page.getByRole('tab', { name: 'Lokeigenschaften' }).click();
   const motor = page.getByRole('radiogroup', { name: 'Häufigkeit Schwacher Motor' });
   await expect(motor.getByRole('radio', { name: 'normal' })).toHaveAttribute(
     'aria-checked',

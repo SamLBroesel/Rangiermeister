@@ -10,6 +10,7 @@ import {
   orderNumberLabel,
   type OrderRecord,
 } from '../domain/session/orderRecord';
+import { runOf } from '../domain/session/scenario';
 import type { HistoryAction, Placement, Session } from '../domain/session/session';
 import { buildNetwork } from '../domain/shunting/network';
 import type { OrderSolution } from '../domain/shunting/order';
@@ -62,6 +63,7 @@ export class GameRepository {
         scenario && order.scenarioStep === scenario.progress
           ? { ...session, scenario: { ...scenario, progress: scenario.progress + 1 } }
           : session;
+      await this.recordScenarioRun(advanced, now);
       return this.saveState(
         advanced,
         placements,
@@ -131,7 +133,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates, this.db.scenarios],
       async () => {
         const session = await this.activeSession(sessionId, expectedRevision);
         const scenario = session.scenario;
@@ -142,9 +144,14 @@ export class GameRepository {
         const touched = touch(session, this.clock);
         const next: Session = {
           ...touched,
-          scenario: { ...scenario, progress: scenario.progress + 1 },
+          scenario: {
+            ...scenario,
+            progress: scenario.progress + 1,
+            skipped: (scenario.skipped ?? 0) + 1,
+          },
         };
         await this.db.sessions.put(next);
+        await this.recordScenarioRun(next, touched.updatedAt);
         await this.history(
           next,
           'scenarioStepSkipped',
@@ -362,7 +369,7 @@ export class GameRepository {
   ): Promise<Session> {
     return this.db.transaction(
       'rw',
-      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates, this.db.scenarios],
       async () => {
         const order = await this.db.orders.get(orderId);
         if (!order || order.deleted) throw new NotFoundError('Der Auftrag');
@@ -375,6 +382,21 @@ export class GameRepository {
         return apply(order, session);
       },
     );
+  }
+
+  /**
+   * Letzter Szenarioschritt erledigt oder übersprungen: Lauf am Szenario vermerken (Anzahl
+   * gespielt, Bestzeit, Rangliste). Fehlt das Szenario (gelöscht), bleibt es beim Betriebstag.
+   */
+  private async recordScenarioRun(session: Session, finishedAt: string): Promise<void> {
+    const progress = session.scenario;
+    if (!progress || progress.progress < progress.steps.length) return;
+    const scenario = await this.db.scenarios.get(progress.scenarioId);
+    if (!scenario || scenario.deleted) return;
+    const runs = scenario.runs ?? [];
+    const run = runOf(session, finishedAt, runs);
+    if (!run) return;
+    await this.db.scenarios.put({ ...touch(scenario, this.clock), runs: [...runs, run] });
   }
 
   private async saveState(

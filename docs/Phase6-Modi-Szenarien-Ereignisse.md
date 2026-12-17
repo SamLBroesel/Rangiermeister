@@ -18,6 +18,9 @@ Alle Modi laufen offline.
 
 ## Szenarien und Kampagnen (Dexie v4: `scenarios`, `campaigns`)
 
+Erweiterung 17.12.2026: mitgelieferte und mit Claude generierte Szenarien mit Geschichte,
+Schwierigkeit, Dauer, Anzahl gespielt, Bestzeit und Rangliste, siehe docs/Szenarien.md.
+
 **Anlegen.** In der Historie lässt sich ein bestätigter Betriebstag mit mindestens einem erledigten
 Auftrag als Szenario speichern:
 - Startlage = bestätigte Aufstellung,

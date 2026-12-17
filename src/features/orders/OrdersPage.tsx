@@ -98,6 +98,7 @@ function OffersOrEnd({ session, orders }: { session: Session; orders: readonly O
             </Button>
           }
         >
+          {session.scenario?.outro && <p className="scenario-story">{session.scenario.outro}</p>}
           {end.progress}. Es werden keine neuen Aufträge mehr angeboten; beende den Betriebstag auf
           der Betriebstagsseite.
         </EmptyState>
@@ -188,6 +189,8 @@ function ScenarioStepOffer({
         title={`Szenarioauftrag ${index + 1} von ${scenario.steps.length}`}
         {...(result?.status === 'solved' ? {} : { description: step.text })}
       />
+      {index === 0 && scenario.intro && <p className="scenario-story">{scenario.intro}</p>}
+      {step.story && <p className="scenario-story scenario-story--step">{step.story}</p>}
       {state.status === 'running' && (
         <p aria-live="polite">
           Der Szenarioauftrag wird aus dem aktuellen Zustand gelöst und geprüft …

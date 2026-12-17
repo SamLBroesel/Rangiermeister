@@ -4,6 +4,7 @@ import { requestPersistentStorage } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, Icon, Notice, Panel } from '../../ui/components';
 import { BackupPanel } from './BackupPanel';
+import { ClaudePanel } from './ClaudePanel';
 import { DropboxPanel } from './DropboxPanel';
 import { EventFrequencyPanel } from './EventFrequencyPanel';
 import { TraitFrequencyPanel } from './TraitFrequencyPanel';
@@ -132,6 +133,7 @@ export function SettingsPage() {
             <BackupPanel />
             <DropboxPanel />
             <SyncPanel />
+            <ClaudePanel />
             <Panel title="Über Rangiermeister">
               <dl className="props props--inline">
                 <dt>Version</dt>

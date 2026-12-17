@@ -1,7 +1,7 @@
 // Szenarien und Kampagnen: anlegen (aus einem gespielten Betriebstag), auflisten, löschen
 // (Tombstone) und als Aufstellungsentwurf starten. Die reale Aufstellung bestätigt der Spieler wie
 // bei jedem Betriebstag.
-import { createId, newMeta, systemClock, tombstone, type Clock } from '../domain/entity';
+import { createId, newMeta, systemClock, tombstone, touch, type Clock } from '../domain/entity';
 import { checkCapturedState } from '../domain/session/gameState';
 import {
   scenarioFromSession,
@@ -9,6 +9,7 @@ import {
   takeoverProblem,
   type Campaign,
   type Scenario,
+  type ScenarioDraft,
 } from '../domain/session/scenario';
 import { sessionSchemaVersion, type Session } from '../domain/session/session';
 import { buildNetwork } from '../domain/shunting/network';
@@ -62,6 +63,34 @@ export class ScenarioRepository {
         return scenario;
       },
     );
+  }
+
+  /** Generiertes Szenario speichern (bereits per compileScenario geprüft). */
+  async addScenario(draft: ScenarioDraft): Promise<Scenario> {
+    const scenario: Scenario = { ...newMeta(scenarioSchemaVersion, this.clock), ...draft };
+    await this.db.scenarios.add(scenario);
+    return scenario;
+  }
+
+  /**
+   * Mitgeliefertes Szenario übernehmen bzw. auf einen neuen Stand der Vorlage bringen. Gespielte
+   * Läufe bleiben erhalten; die ID bleibt stabil, damit Läufe und Kampagnen gültig bleiben.
+   */
+  async upsertBuiltIn(draft: ScenarioDraft & { builtInId: string }): Promise<Scenario> {
+    return this.db.transaction('rw', this.db.scenarios, async () => {
+      const existing = (await this.db.scenarios.toArray()).find(
+        (scenario) => scenario.builtInId === draft.builtInId,
+      );
+      if (!existing) return this.addScenario(draft);
+      const next: Scenario = {
+        ...touch(existing, this.clock),
+        ...draft,
+        deleted: false,
+        runs: existing.runs ?? [],
+      };
+      await this.db.scenarios.put(next);
+      return next;
+    });
   }
 
   async deleteScenario(id: string): Promise<void> {
@@ -171,6 +200,8 @@ export class ScenarioRepository {
             name: scenario.name,
             steps: structuredClone(scenario.steps),
             progress: 0,
+            ...(scenario.intro ? { intro: scenario.intro } : {}),
+            ...(scenario.outro ? { outro: scenario.outro } : {}),
             ...(options.campaign ? { campaign: options.campaign } : {}),
           },
         };

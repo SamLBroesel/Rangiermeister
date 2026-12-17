@@ -14,6 +14,7 @@ test('Sicherung exportieren, Daten verlieren und wieder importieren', async ({ p
   await expect(page).toHaveURL(/#\/anlagen\/[0-9a-f-]{36}$/);
 
   await page.goto('./#/einstellungen');
+  await page.getByRole('tab', { name: 'Allgemein' }).click();
   await expect(page.getByRole('heading', { name: 'Datensicherung' })).toBeVisible();
   await expectAccessible(page);
   const downloadPromise = page.waitForEvent('download');
@@ -49,6 +50,7 @@ test('Sicherung exportieren, Daten verlieren und wieder importieren', async ({ p
   await expect(page.getByText('Timesaver René Helbig (Kopie)')).toHaveCount(0);
 
   await page.goto('./#/einstellungen');
+  await page.getByRole('tab', { name: 'Allgemein' }).click();
   await page.getByLabel('Sicherung importieren …').setInputFiles(file);
   await expect(page.getByRole('table', { name: 'Vorschau des Imports' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Anlagen 1 1/ })).toBeVisible();

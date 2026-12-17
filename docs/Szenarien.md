@@ -1,0 +1,100 @@
+# Szenarien
+
+Stand 17.12.2026. Ergänzt docs/Phase6-Modi-Szenarien-Ereignisse.md.
+
+Ein Szenario erzählt eine kleine Geschichte: Einleitung, eine feste Folge aufeinander aufbauender
+Aufträge mit je einem kurzen Geschichtstext und ein Abschluss. Startlage und Aufträge sind
+vorgegeben; eine Auswahl gibt es nicht. Jedes Szenario hat eine Schwierigkeit und eine geschätzte
+Dauer, damit sich eines passend auswählen lässt.
+
+## Herkunft
+
+| Herkunft | Entsteht | Löschbar |
+| --- | --- | --- |
+| Mitgeliefert | `data/scenarios/*.json`, beim Öffnen der Szenarienseite geprüft und übernommen | nein |
+| Mit Claude generiert | Szenarienseite → „Szenario generieren“ | ja |
+| Aus Betriebstag | Historie → gespielten Betriebstag als Szenario speichern | ja |
+
+Entscheidung 17.12.2026: Szenarien sind an eine feste Anlage und feste Fahrzeuge gebunden (Kopie im
+Szenario, wie bisher). Das erste mitgelieferte Szenario „Montagmorgen an der Übergabe“ ist für
+„Meine Rangieranlage“ und den Fuhrpark des Anwenders geschrieben.
+
+Mitgelieferte Vorlagen enthalten eine Kopie von Anlage und Fahrzeugen. Beim Übernehmen gelten die
+aktuelle Anlage (gleiche ID, freigegeben) und die aktuellen Fahrzeuge; nur wenn sie fehlen, gilt die
+Kopie. Ein Fahrzeug, das im Fuhrpark nicht einsatzbereit ist, macht das Szenario unbrauchbar (Hinweis
+auf der Karte). Eine neue Version der Vorlage (`version`) ersetzt die Übernahme; gespielte Läufe
+bleiben erhalten.
+
+## Szenariobeschreibung
+
+`src/domain/session/scenarioDefinition.ts` – dasselbe Format für Vorlagen und für Claude:
+
+- `title`, `intro`, `outro`
+- `locomotives`: Fahrzeug-IDs der Loks (ohne Lokeigenschaft)
+- `start`: je Standort die Fahrzeuge ab der Zufahrt (Loks und Wagen)
+- `steps`: je Schritt `story` und ein fachliches Ziel `goal`
+
+Ziele: `single` (Wagen an die vorderste bzw. hinterste Position), `group` (2–4 Wagen geschlossen von
+einem Standortende in einen anderen Standort), `swap`, `reverse`, `clear`, `collect`, `train` (Zug ab
+der Zufahrt, optional Reihenfolge beliebig) und `type` (alle Wagen einer Bauart). Herkunft und
+Position leitet die App aus dem Zustand vor dem Schritt ab und bildet daraus die bekannten
+Auftragsparameter und -texte.
+
+## Prüfung (Musterlösung je Schritt)
+
+`src/generator/scenarioCompile.ts`, im Web Worker:
+
+1. Fahrzeuge und Standorte bekannt, jedes Fahrzeug höchstens einmal, alle Loks in der Startlage,
+   keine Wagen auf Lokgleisen, keine Überbelegung.
+2. Jeder Schritt wird aus dem Endzustand der Musterlösung des vorigen Schritts mit dem Solver gelöst
+   und per Replay geprüft (gleiche Regeln wie im Auftragsgenerator). Nicht lösbar, im Budget
+   unentschieden (UNKNOWN) oder vorab schon erfüllt → das Szenario ist ungültig und wird nicht
+   gespeichert.
+3. **Zugestellte Wagen bleiben stehen**: Was ein Schritt zustellt, muss in späteren Schritten am Ende
+   wieder im selben Standort stehen, außer ein Schritt bewegt den Wagen ausdrücklich. Die Bedingung
+   steht im Ziel und im Auftragstext („Bereits zugestellt und am Ende wieder an ihrem Platz: …“).
+   Ohne diese Regel löste die Musterlösung die Geschichte zwischendurch auf (z. B. ein zugestellter
+   Kesselwagen am Schüttgutterminal).
+
+Beim Spielen wird jeder Schritt wie bisher aus dem tatsächlichen Zustand neu gelöst und geprüft.
+
+## Schwierigkeit und Dauer (Entwurf)
+
+- Schwierigkeit: Grenzen wie bei einem Auftrag (bis 4 Fahrten leicht, 5–10 mittel, darüber schwer),
+  angewandt auf die mittlere Fahrtenzahl je Schritt.
+- Dauer: 1 Minute je Fahrt plus 2 Minuten je Auftrag, auf 5 Minuten aufgerundet. Grundlage: In der
+  Sicherung vom 15.12.2026 dauerte ein Auftrag mit 6 Fahrten rund 5 Minuten.
+
+## Gespielt, Bestzeit, Rangliste
+
+Entscheidung 17.12.2026: Die Dauer eines Laufs reicht von der Bestätigung der Aufstellung bis zum
+Abschluss des letzten Szenarioauftrags. Als gespielt zählen vollständige Läufe; ein Lauf mit
+übersprungenem Auftrag zählt als gespielt, bekommt aber keinen Ranglistenplatz.
+
+Die Läufe stehen am Szenario (`runs`: Nummer, Start, Ende, Dauer, übersprungene Aufträge) und werden
+mit ihm synchronisiert und gesichert. Die Szenarienseite zeigt je Szenario Anzahl gespielt und
+Bestzeit; der Info-Dialog zeigt die Geschichte und alle Läufe mit Platz, Nummer, Datum, Uhrzeit und
+Dauer.
+
+## Generieren mit Claude
+
+Einstellungen → Allgemein → „Claude (Szenarien generieren)“: API-Key aus der Claude Console
+(platform.claude.com). Ein Claude-Abo (claude.ai) ist dafür nicht zugelassen. Der Key liegt nur im
+localStorage dieses Geräts: kein Dropbox-Abgleich, nicht in Sicherungen. Ohne Key ist „Szenario
+generieren“ gesperrt.
+
+Ablauf (`src/ai/claudeScenario.ts`):
+
+1. Auswahl: Anlage, Schwierigkeit, Dauer (kurz ≈ 15, mittel ≈ 30, lang ≈ 60 Minuten), Zahl der Loks,
+   optional ein Thema.
+2. Die App misst die Anlage: Fahrten für einen einzelnen Wagen zwischen je zwei Standorten
+   (Fahrtentabelle, Hinweis für Claude).
+3. Claude (`claude-opus-5-5`, strukturierte Ausgabe im Format der Szenariobeschreibung) schreibt
+   Geschichte, Startlage und Ziele. Gesendet werden Standorte (Name, Nutzlänge, Funktion),
+   einsatzbereite Fahrzeuge (Name, Länge, Bauart, Ladung), Fahrtentabelle und Wünsche.
+4. Prüfung wie oben. Scheitert sie oder weicht die Schwierigkeit ab, bekommt Claude die Befunde (mit
+   dem Zustand vor dem gescheiterten Schritt bzw. den Fahrten je Schritt) und korrigiert. Höchstens
+   drei Anfragen; gespeichert wird das letzte geprüfte Szenario.
+
+Jede Generierung kostet API-Guthaben; die verbrauchten Tokens nennt die Meldung nach dem Speichern.
+Der Aufruf geht direkt vom Browser an `api.anthropic.com` (CSP `connect-src` ergänzt).

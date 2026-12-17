@@ -26,7 +26,8 @@ const contentSecurityPolicy = [
   "img-src 'self' data:",
   "font-src 'self'",
   // Dropbox: Token-Endpunkt und API (Anmeldung selbst läuft als Seitenwechsel zu dropbox.com).
-  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com",
+  // Claude-API: Szenarien generieren (nur mit eigenem API-Key, docs/Szenarien.md).
+  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://api.anthropic.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

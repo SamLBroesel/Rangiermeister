@@ -228,10 +228,20 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await page.getByPlaceholder('Name des Szenarios').fill('Morgenschicht');
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await page.goto('./#/szenarien');
-  await expect(page.locator('.variant-list strong', { hasText: 'Morgenschicht' })).toBeVisible();
+  const own = page.locator('.scenario-card', { hasText: 'Morgenschicht' });
+  await expect(own).toBeVisible();
+  // Mitgeliefertes Szenario: gegen die Anlage geprüft und übernommen, noch nicht gespielt.
+  const builtIn = page.locator('.scenario-card', { hasText: 'Montagmorgen an der Übergabe' });
+  await expect(builtIn.getByRole('button', { name: 'Starten' })).toBeVisible({ timeout: 60_000 });
+  await expect(builtIn.locator('.scenario-card__stats')).toContainText('0×');
+  await builtIn.getByRole('button', { name: 'Info' }).click();
+  await expect(page.getByRole('dialog').getByText('Noch nicht gespielt.')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
+  // Ohne API-Key ist das Generieren gesperrt.
+  await expect(page.getByRole('button', { name: 'Szenario generieren' })).toBeDisabled();
   const axe4 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe4.violations.map((violation) => violation.id)).toEqual([]);
-  await page.getByRole('button', { name: 'Starten' }).click();
+  await own.getByRole('button', { name: 'Starten' }).click();
   await expect(page.getByText('Szenario', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
   await page
