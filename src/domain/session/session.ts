@@ -158,6 +158,7 @@ export type HistoryAction =
   | 'eventSkipped'
   | 'eventEnded'
   | 'scenarioStepSkipped'
+  | 'scenarioFinished'
   | 'scenarioPrepared';
 
 export interface HistoryEntry {

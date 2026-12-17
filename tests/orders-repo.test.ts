@@ -674,7 +674,18 @@ describe('Phase 6: Spieler, Ereignisse, Szenarien', () => {
       expect.objectContaining({ sessionId: active.id, number: 1, skippedSteps: 1 }),
     ]);
     expect(rankedRuns(withRun?.runs ?? [])[0]?.rank).toBeNull();
-    await sessions.endSession(skipped.id, skipped.revision);
+    // Name für die Rangliste, dann frei weiterspielen: Szenario weg, Zustand bleibt.
+    await scenarios.nameRun(scenario.id, active.id, '  Testperson ');
+    expect((await scenarios.getScenario(scenario.id))?.runs?.[0]?.playerName).toBe('Testperson');
+    const free = await game.continueAfterScenario(skipped.id, skipped.revision);
+    expect(free.scenario).toBeUndefined();
+    expect(free).toMatchObject({ status: 'active', mode: 'solo', placements: skipped.placements });
+    expect(free.stateRevision).toBe(skipped.stateRevision);
+    expect((await sessions.listHistory(free.id)).at(-1)?.action).toBe('scenarioFinished');
+    await expect(game.continueAfterScenario(free.id, free.revision)).rejects.toThrow(
+      /nicht abgeschlossen/,
+    );
+    await sessions.endSession(free.id, free.revision);
 
     const second = await scenarios.createFromSession(session.id, 'Zweites');
     const campaign = await scenarios.createCampaign('Woche', [scenario.id, second.id]);

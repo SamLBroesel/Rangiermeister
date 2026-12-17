@@ -258,4 +258,34 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
       path: `${process.env.SHOTS}/scenario-${test.info().project.name}.png`,
       fullPage: true,
     });
+
+  // Szenario abschließen: Zusammenfassung mit Dauer und Platz, Name, dann frei weiterspielen.
+  await page.getByRole('button', { name: 'Szenarioauftrag übernehmen' }).click();
+  await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
+  await expect(page.getByText('Auftragsziel erfüllt')).toBeVisible();
+  await page.getByRole('button', { name: 'Auftrag erledigt' }).click();
+  await expect(page.getByRole('heading', { name: 'Spielende erreicht' })).toBeVisible();
+  const summary = page.getByLabel('Zusammenfassung');
+  await expect(summary).toContainText('Dauer');
+  await expect(summary).toContainText('1.');
+  await expect(page.getByRole('button', { name: 'Zum Betriebstag' })).toHaveCount(0);
+  const name = page.getByLabel('Name für die Rangliste');
+  await expect(name).toHaveValue('André');
+  await name.fill('Testperson');
+  const axe5 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe5.violations.map((violation) => violation.id)).toEqual([]);
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/scenario-finish-${test.info().project.name}.png`,
+      fullPage: true,
+    });
+  await page.getByRole('button', { name: 'Betriebstag fortsetzen' }).click();
+  await expect(page.getByRole('button', { name: 'Betriebstag beenden' })).toBeVisible();
+  await page.goto('./#/betriebstag/auftraege');
+  await expect(page.getByRole('heading', { name: 'Auftragsangebote' })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.goto('./#/szenarien');
+  await own.getByRole('button', { name: 'Info' }).click();
+  await expect(page.getByRole('dialog').getByRole('cell', { name: 'Testperson' })).toBeVisible();
 });

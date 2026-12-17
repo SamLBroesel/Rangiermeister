@@ -17,7 +17,8 @@ Dauer, damit sich eines passend auswählen lässt.
 
 Entscheidung 17.12.2026: Szenarien sind an eine feste Anlage und feste Fahrzeuge gebunden (Kopie im
 Szenario, wie bisher). Das erste mitgelieferte Szenario „Montagmorgen an der Übergabe“ ist für
-„Meine Rangieranlage“ und den Fuhrpark des Anwenders geschrieben.
+„Meine Rangieranlage“ und den Fuhrpark des Anwenders geschrieben. Zum schnellen Ausprobieren gibt
+es dort zusätzlich „Testfahrt: ein Wagen“ (1 Auftrag, 1 Lok, 1 Wagen, 3 Fahrten).
 
 Mitgelieferte Vorlagen enthalten eine Kopie von Anlage und Fahrzeugen. Beim Übernehmen gelten die
 aktuelle Anlage (gleiche ID, freigegeben) und die aktuellen Fahrzeuge; nur wenn sie fehlen, gilt die
@@ -73,8 +74,19 @@ Abschluss des letzten Szenarioauftrags. Als gespielt zählen vollständige Läuf
 
 Die Läufe stehen am Szenario (`runs`: Nummer, Start, Ende, Dauer, übersprungene Aufträge) und werden
 mit ihm synchronisiert und gesichert. Die Szenarienseite zeigt je Szenario Anzahl gespielt und
-Bestzeit; der Info-Dialog zeigt die Geschichte und alle Läufe mit Platz, Nummer, Datum, Uhrzeit und
-Dauer.
+Bestzeit; der Info-Dialog zeigt die Geschichte und alle Läufe mit Platz, Nummer, Name, Datum,
+Uhrzeit und Dauer.
+
+Abschlussseite (Entscheidung 17.12.2026): Nach dem letzten Szenarioauftrag zeigt die Auftragsseite
+Abschlusstext, Dauer, Laufnummer und Ranglistenplatz dieses Laufs sowie ein Feld „Name für die
+Rangliste“ (vorbelegt mit dem zuletzt eingegebenen Namen, anfangs „André“; nur auf dem Gerät
+gemerkt). Der Name wird mit einem der beiden Knöpfe am Lauf gespeichert:
+
+- „Betriebstag fortsetzen“: Das Szenario endet (Betriebstag ohne Szenario, Modus Solo, Historie
+  „Szenario abgeschlossen“); der Betriebstag läuft mit der aktuellen Aufstellung weiter und bietet
+  wieder normale Aufträge an.
+- „Betriebstag abschließen“: beendet den Betriebstag und führt zur Betriebstagsseite; die letzte
+  Aufstellung bleibt als Zustand der Anlage gespeichert.
 
 ## Generieren mit Claude
 

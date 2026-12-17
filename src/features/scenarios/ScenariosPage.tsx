@@ -270,6 +270,7 @@ function ScenarioInfo({ scenario, onClose }: { scenario: Scenario; onClose: () =
             <tr>
               <th scope="col">Platz</th>
               <th scope="col">Nr.</th>
+              <th scope="col">Name</th>
               <th scope="col">Datum</th>
               <th scope="col">Uhrzeit</th>
               <th scope="col">Dauer</th>
@@ -280,6 +281,7 @@ function ScenarioInfo({ scenario, onClose }: { scenario: Scenario; onClose: () =
               <tr key={run.sessionId}>
                 <td>{run.rank ?? '–'}</td>
                 <td>{run.number}</td>
+                <td>{run.playerName ?? '–'}</td>
                 <td>{dateFormat.format(new Date(run.startedAt))}</td>
                 <td>{timeFormat.format(new Date(run.startedAt))}</td>
                 <td>

@@ -65,6 +65,31 @@ export class ScenarioRepository {
     );
   }
 
+  async getScenario(id: string): Promise<Scenario | null> {
+    const scenario = await this.db.scenarios.get(id);
+    return scenario && !scenario.deleted ? scenario : null;
+  }
+
+  /** Name für die Rangliste am Lauf eines Betriebstags speichern (leer = ohne Namen). */
+  async nameRun(scenarioId: string, sessionId: string, playerName: string): Promise<void> {
+    await this.db.transaction('rw', this.db.scenarios, async () => {
+      const scenario = await this.db.scenarios.get(scenarioId);
+      if (!scenario || scenario.deleted) return;
+      const runs = scenario.runs ?? [];
+      const run = runs.find((entry) => entry.sessionId === sessionId);
+      if (!run) return;
+      const name = playerName.trim().slice(0, 40);
+      if ((run.playerName ?? '') === name) return;
+      const { playerName: _old, ...rest } = run;
+      void _old;
+      const named = name ? { ...rest, playerName: name } : rest;
+      await this.db.scenarios.put({
+        ...touch(scenario, this.clock),
+        runs: runs.map((entry) => (entry === run ? named : entry)),
+      });
+    });
+  }
+
   /** Generiertes Szenario speichern (bereits per compileScenario geprüft). */
   async addScenario(draft: ScenarioDraft): Promise<Scenario> {
     const scenario: Scenario = { ...newMeta(scenarioSchemaVersion, this.clock), ...draft };

@@ -31,6 +31,7 @@ import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrde
 import { useNow } from '../../ui/useNow';
 import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
 import { EventNotices, useEventProposal } from '../session/EventsPanel';
+import { ScenarioFinish } from '../scenarios/ScenarioFinish';
 
 /**
  * Letzte Angebote je Betriebstag, Zustand und Auswahl: Zurücknavigieren rechnet nicht neu. Der
@@ -82,23 +83,21 @@ function OffersOrEnd({ session, orders }: { session: Session; orders: readonly O
   const now = useNow();
   const completed = orders.filter((order) => order.status === 'completed').length;
   const end = sessionEndStatus(session, completed, now);
+  if (end.reached && session.scenario) {
+    return <ScenarioFinish session={session} scenario={session.scenario} />;
+  }
   if (end.reached) {
     return (
       <>
         <PageHeader kicker="Auftragsübersicht" title="Spielende erreicht" />
         <EmptyState
-          title={
-            session.scenario
-              ? `Szenario „${session.scenario.name}“ abgeschlossen`
-              : endConditionLabel(session.settings.endCondition)
-          }
+          title={endConditionLabel(session.settings.endCondition)}
           action={
             <Button variant="primary" onClick={() => navigate({ name: 'session' })}>
               Zum Betriebstag
             </Button>
           }
         >
-          {session.scenario?.outro && <p className="scenario-story">{session.scenario.outro}</p>}
           {end.progress}. Es werden keine neuen Aufträge mehr angeboten; beende den Betriebstag auf
           der Betriebstagsseite.
         </EmptyState>

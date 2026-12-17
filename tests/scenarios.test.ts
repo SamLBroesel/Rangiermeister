@@ -239,3 +239,21 @@ describe('Mitgeliefertes Szenario „Montagmorgen an der Übergabe“', () => {
     expect(satisfied).toMatchObject({ ok: false, stepIndex: 1 });
   }, 60_000);
 });
+
+describe('Mitgeliefertes Testszenario „Testfahrt: ein Wagen“', () => {
+  it('ein Auftrag, eine Lok, ein Wagen, schnell lösbar', () => {
+    const builtIn = builtInScenarios().find((entry) => entry.builtInId === 'testfahrt')!;
+    expect(builtIn.vehicles.map((vehicle) => vehicle.kind).sort()).toEqual(['locomotive', 'wagon']);
+    const result = compileScenario({
+      definition: builtIn.definition,
+      content: builtIn.layout,
+      system,
+      fleet: builtIn.vehicles,
+      budget: { ...defaultCandidateBudget, timeMs: 600_000 },
+    });
+    if (!result.ok) throw new Error(result.problems.join(' '));
+    expect(result.scenario.steps).toHaveLength(1);
+    expect(result.scenario.difficulty).toBe('easy');
+    expect(result.scenario.movesPerStep[0]).toBeLessThanOrEqual(4);
+  }, 60_000);
+});

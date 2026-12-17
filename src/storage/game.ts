@@ -162,6 +162,35 @@ export class GameRepository {
     );
   }
 
+  /**
+   * Abgeschlossenes Szenario verlassen und den Betriebstag frei weiterspielen: Der Zustand bleibt,
+   * es gibt wieder normale Auftragsangebote. Der Lauf steht bereits in der Rangliste.
+   */
+  async continueAfterScenario(sessionId: string, expectedRevision: number): Promise<Session> {
+    return this.db.transaction(
+      'rw',
+      [this.db.sessions, this.db.orders, this.db.history, this.db.layoutStates],
+      async () => {
+        const session = await this.activeSession(sessionId, expectedRevision);
+        const scenario = session.scenario;
+        if (!scenario || scenario.progress < scenario.steps.length) {
+          throw new SessionError('Das Szenario ist noch nicht abgeschlossen.');
+        }
+        await this.requireNoOpenOrder(sessionId);
+        const { scenario: _done, ...rest } = touch(session, this.clock);
+        void _done;
+        const next: Session = { ...rest, mode: 'solo' };
+        await this.db.sessions.put(next);
+        await this.history(
+          next,
+          'scenarioFinished',
+          `Szenario „${scenario.name}“ abgeschlossen, Betriebstag wird frei fortgesetzt.`,
+        );
+        return next;
+      },
+    );
+  }
+
   /** Vorgeschlagenes Ereignis speichern (nur ohne offenen Auftrag und ohne anderen Vorschlag). */
   async proposeEvent(
     sessionId: string,

@@ -68,6 +68,8 @@ export interface ScenarioRun {
   finishedAt: string;
   durationMs: number;
   skippedSteps: number;
+  /** Name für die Rangliste, auf der Abschlussseite eingegeben. */
+  playerName?: string;
 }
 
 export interface RankedRun extends ScenarioRun {
