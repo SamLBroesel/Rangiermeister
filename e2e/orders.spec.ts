@@ -135,9 +135,9 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   expect(axe2.violations.map((violation) => violation.id)).toEqual([]);
   await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
 
-  // Spielende erreicht: keine neuen Angebote, Betriebstag beenden, Historie.
-  await expect(page.getByRole('heading', { name: 'Spielende erreicht' })).toBeVisible();
-  await page.getByRole('button', { name: 'Zum Betriebstag' }).click();
+  // Ohne Szenario zurück auf der Betriebstagsseite; Spielende erreicht, Betriebstag beenden.
+  await expect(page.getByRole('heading', { name: 'Loks und Eigenschaften' })).toBeVisible();
+  await expect(page.getByText('Spielende erreicht')).toBeVisible();
   await page.getByRole('button', { name: 'Betriebstag beenden' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Beenden' }).click();
   await page.goto('./#/historie');

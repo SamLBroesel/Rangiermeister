@@ -1,6 +1,7 @@
 import { eventOrderRules } from '../../domain/session/events';
 import type { OrderRecord } from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
+import { usageLimits } from '../../domain/traits/traitRules';
 import type { OrderContextRequest } from '../../workers/ordersProtocol';
 
 /** Lok je abgeschlossenem Auftrag in zeitlicher Reihenfolge. */
@@ -14,6 +15,45 @@ export function completedLocoIds(orders: readonly OrderRecord[]): string[] {
 export function sessionEventRules(session: Session, orders: readonly OrderRecord[]) {
   const completed = orders.filter((order) => order.status === 'completed').length;
   return eventOrderRules(session, session.events ?? [], completed);
+}
+
+/** Stempel auf einer Lokkarte (Ereignisse, Einsatzgrenzen). */
+export interface LocoStamp {
+  /** Ereignis, wegen dessen die Eigenschaft ruht. */
+  suspendedBy?: string;
+  /** Grund, aus dem die Lok aussetzt. */
+  outOfService?: string;
+  /** Text des Stempels bei Sperre. */
+  outOfServiceLabel?: string;
+}
+
+/**
+ * Stempel je Lok beim aktuellen Stand: ruhende Eigenschaft (Frisch gewartet), Sperre durch ein
+ * Ereignis (Lokschaden, Überhitzung, Lokvorgaben) und Einsatzgrenzen (Rangierpause, Begrenzter
+ * Kraftstoff), solange sie gelten. Gleich auf der Betriebstags- und der Auftragsseite.
+ */
+export function locoStamps(
+  session: Session,
+  orders: readonly OrderRecord[],
+): Map<string, LocoStamp> {
+  const rules = sessionEventRules(session, orders);
+  const suspended = new Set(rules.suspendedTraitLocoIds);
+  const outOfService = new Map(rules.excludedLocos.map((entry) => [entry.locoId, entry.reason]));
+  const limits = usageLimits(session.setup.locomotives, completedLocoIds(orders));
+  const stamps = new Map<string, LocoStamp>();
+  for (const entry of session.setup.locomotives) {
+    const stamp: LocoStamp = {};
+    if (suspended.has(entry.vehicleId)) stamp.suspendedBy = 'Frisch gewartet';
+    const reason = outOfService.get(entry.vehicleId);
+    const limit = limits.get(entry.vehicleId);
+    if (reason !== undefined) stamp.outOfService = reason;
+    else if (limit && !limit.lifted) {
+      stamp.outOfService = limit.reason;
+      stamp.outOfServiceLabel = entry.traitId === 'trait-16' ? 'Rangierpause' : 'Tank leer';
+    }
+    if (Object.keys(stamp).length > 0) stamps.set(entry.vehicleId, stamp);
+  }
+  return stamps;
 }
 
 /** Gemeinsame Eingabe für Generator und Varianten aus dem eingefrorenen Betriebstag. */

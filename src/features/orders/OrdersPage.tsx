@@ -22,10 +22,10 @@ import {
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
 import { Button, EmptyState, Notice, Panel } from '../../ui/components';
-import { traitRule, usageLimits } from '../../domain/traits/traitRules';
+import { traitRule } from '../../domain/traits/traitRules';
 import { goalSignature } from '../../domain/shunting/goal';
 import { LocoCard, OrderCard } from './OrderCard';
-import { completedLocoIds, contextRequest, sessionEventRules, vehicleLabel } from './orderRequest';
+import { contextRequest, locoStamps, sessionEventRules, vehicleLabel } from './orderRequest';
 import { eventOrderRulesKey } from '../../domain/session/events';
 import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
@@ -296,16 +296,7 @@ function LocoCards({
   traitDisabled: boolean;
   onTrait: (action: OffersTrait) => void;
 }) {
-  const rules = sessionEventRules(session, orders);
-  const suspended = new Set(rules.suspendedTraitLocoIds);
-  const outOfService = new Map(rules.excludedLocos.map((entry) => [entry.locoId, entry.reason]));
-  // Einsatzgrenzen (Rangierpause, Begrenzter Kraftstoff) als Stempel, solange sie gelten.
-  const limits = usageLimits(session.setup.locomotives, completedLocoIds(orders));
-  const limitStamp = (locoId: string, traitId: string) => {
-    const limit = limits.get(locoId);
-    if (!limit || limit.lifted) return undefined;
-    return { reason: limit.reason, label: traitId === 'trait-16' ? 'Rangierpause' : 'Tank leer' };
-  };
+  const stamps = locoStamps(session, orders);
   return (
     <div className="loco-grid" role="radiogroup" aria-label="Lok wählen">
       {session.setup.locomotives.map((entry) => {
@@ -315,9 +306,6 @@ function LocoCards({
         const checked = selected === entry.vehicleId;
         const disabled = isDisabled(entry.vehicleId) || (locked && !checked);
         const action = offersTraitOf(orders, entry);
-        const limit = outOfService.has(entry.vehicleId)
-          ? undefined
-          : limitStamp(entry.vehicleId, entry.traitId);
         return (
           <div key={entry.vehicleId} className="loco-slot">
             <label
@@ -338,11 +326,7 @@ function LocoCards({
                 vehicle={vehicle}
                 trait={trait}
                 name={name}
-                {...(suspended.has(entry.vehicleId) ? { suspendedBy: 'Frisch gewartet' } : {})}
-                {...(outOfService.has(entry.vehicleId)
-                  ? { outOfService: outOfService.get(entry.vehicleId) ?? '' }
-                  : {})}
-                {...(limit ? { outOfService: limit.reason, outOfServiceLabel: limit.label } : {})}
+                {...stamps.get(entry.vehicleId)}
               />
             </label>
             {action && trait && (

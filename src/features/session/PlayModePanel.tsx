@@ -24,7 +24,7 @@ export function playerNames(value: PlayModeValue): string[] | undefined {
   return value.players.map((name, index) => name.trim() || `Spieler ${index + 1}`);
 }
 
-/** Gruppen „Spielmodus und Spielende“ und „Ereignisse“ für die Optionen der Aufstellung. */
+/** Gruppe „Spielmodus und Spielende“ für die Optionen der Aufstellung. */
 export function PlayModeOptions({
   value,
   onChange,
@@ -33,11 +33,8 @@ export function PlayModeOptions({
   onChange: (value: PlayModeValue) => void;
 }) {
   const set = (patch: Partial<PlayModeValue>) => onChange({ ...value, ...patch });
-  const setEvents = (patch: Partial<EventSettings>) =>
-    set({ events: { ...value.events, ...patch } });
   const multi = value.mode === 'alternating' || value.mode === 'cooperative';
   const end = value.end;
-  const events = value.events;
   return (
     <>
       <div className="setup-options__group">
@@ -146,35 +143,52 @@ export function PlayModeOptions({
           </fieldset>
         )}
       </div>
+    </>
+  );
+}
 
-      <div className="setup-options__group">
-        <h3 className="section-title">Ereignisse</h3>
-        <Toggle
-          label="Betriebsbedingungen und Ereignisse"
-          description="Optional: Lok- und Wagenwechsel, Ankunft, Abholung, Nachtschicht, Lärmbelästigung, Dampfbetrieb. Ereignisse wirken erst nach Bestätigung; nicht anwendbare werden übersprungen. Die Häufigkeit je Art wird unter Einstellungen festgelegt."
-          checked={events.enabled}
-          onChange={(enabled) => setEvents({ enabled })}
-        />
-        {events.enabled && (
-          <div className="stack">
-            <Toggle
-              label="Zu Beginn des Betriebstags"
-              checked={events.atStart}
-              onChange={(atStart) => setEvents({ atStart })}
-            />
-            <Toggle
-              label="Nach jedem erledigten Auftrag"
-              checked={events.afterOrders}
-              onChange={(afterOrders) => setEvents({ afterOrders })}
-            />
-            <p className="small muted">
-              {events.atStart || events.afterOrders
-                ? `Zu jedem gewählten Zeitpunkt tritt mit der unter Einstellungen festgelegten Wahrscheinlichkeit ein Ereignis ein. Während eines offenen Auftrags gibt es keine Ereignisse.`
-                : 'Ohne Auslösezeitpunkt treten Ereignisse nur auf, wenn sie im Betriebstag von Hand gezogen werden.'}
-            </p>
-          </div>
-        )}
-      </div>
+/**
+ * Schalter für Betriebsbedingungen und Ereignisse; steht in der Gruppe „Lokeigenschaften und
+ * Ereignisse“ der Optionen (18.12.2026: hinter die beiden Eigenschaftsschalter gerückt).
+ */
+export function EventOptions({
+  events,
+  onChange,
+  chance,
+}: {
+  events: EventSettings;
+  onChange: (events: EventSettings) => void;
+  /** Basiswert aus den Einstellungen (Prozent). */
+  chance: number;
+}) {
+  const setEvents = (patch: Partial<EventSettings>) => onChange({ ...events, ...patch });
+  return (
+    <>
+      <Toggle
+        label="Betriebsbedingungen und Ereignisse"
+        description="Optional: Ereignisse wie Lok- und Wagenwechsel, Lokschaden, Nachtschicht oder Frisch gewartet. Sie wirken erst nach Bestätigung; nicht anwendbare werden übersprungen. Arten und Häufigkeit werden unter Einstellungen festgelegt."
+        checked={events.enabled}
+        onChange={(enabled) => setEvents({ enabled })}
+      />
+      {events.enabled && (
+        <div className="stack">
+          <Toggle
+            label="Zu Beginn des Betriebstags"
+            checked={events.atStart}
+            onChange={(atStart) => setEvents({ atStart })}
+          />
+          <Toggle
+            label="Nach jedem erledigten Auftrag"
+            checked={events.afterOrders}
+            onChange={(afterOrders) => setEvents({ afterOrders })}
+          />
+          <p className="small muted">
+            {events.atStart || events.afterOrders
+              ? `Zu jedem gewählten Zeitpunkt tritt mit ${chance} % Wahrscheinlichkeit (Basiswert unter Einstellungen) ein Ereignis ein. Während eines offenen Auftrags gibt es keine Ereignisse.`
+              : 'Ohne Auslösezeitpunkt treten keine Ereignisse auf.'}
+          </p>
+        </div>
+      )}
     </>
   );
 }

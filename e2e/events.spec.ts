@@ -82,26 +82,42 @@ test('Ereignisse: Fenster zu Beginn und nach dem Auftrag, Stempel auf der Lokkar
     await page.screenshot({ path: `${process.env.SHOTS}/event-${test.info().project.name}.png` });
   await dialog.getByRole('button', { name: 'Bedingung annehmen' }).click();
   await expect(dialog).toHaveCount(0);
+  // Aktive Bedingung als Tafel neben den Karten, Stempel auch auf der Betriebstagsseite.
+  const plate = page.getByRole('article', { name: 'Ereignis Frisch gewartet' });
+  await expect(plate).toContainText('Ereignis aktiv');
+  await expect(plate).toContainText('gilt für den nächsten Auftrag');
+  await expect(page.locator('.loco-card__stamp', { hasText: 'Frisch gewartet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ereignis ziehen' })).toHaveCount(0);
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: `${process.env.SHOTS}/event-plate-${test.info().project.name}.png`,
+      fullPage: true,
+    });
 
   // Stempel auf der Lokkarte bei den Angeboten.
   await page.getByRole('button', { name: 'Aufträge anzeigen' }).click();
   await expect(page.locator('.order-card').first()).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.loco-card__stamp', { hasText: 'Frisch gewartet' })).toBeVisible();
+  await expect(plate).toBeVisible();
 
-  // Auftrag ausführen: danach feuert das Ereignis erneut, auf der Auftragsseite als Fenster.
+  // Auftrag ausführen: zurück auf der Betriebstagsseite (kein Szenario); das Ereignis feuert erneut.
   await takeFirstOffer(page);
   await expect(page.getByText(/Fahrten?, kürzeste im Modell/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Endzustand in die Erfassung übernehmen' }).click();
   await page.getByRole('button', { name: 'Auftrag ausgeführt' }).click();
+  await expect(page.getByRole('heading', { name: 'Loks und Eigenschaften' })).toBeVisible();
   await expect(dialog).toBeVisible({ timeout: 30_000 });
-  // „Später“ schließt nur das Fenster; das Ereignis bleibt offen.
+  // „Später“ schließt nur das Fenster; das Ereignis bleibt als Tafel offen, Aufträge warten.
   await dialog.getByRole('button', { name: 'Später' }).click();
+  await expect(plate).toContainText('Entscheidung offen');
+  await page.getByRole('button', { name: 'Aufträge anzeigen' }).click();
   await expect(page.getByRole('heading', { name: 'Ereignis offen' })).toBeVisible();
-  await page.getByRole('button', { name: 'Zum Betriebstag' }).click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Überspringen' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText('Derzeit gilt keine besondere Betriebsbedingung.')).toBeVisible();
+  await page.goto('./#/betriebstag');
+  // Kein Ereignis offen oder aktiv: keine Ereignistafel.
+  await expect(page.getByRole('heading', { name: 'Ereignisse', exact: true })).toHaveCount(0);
 
   // Der Schalter steht beim nächsten Betriebstag wieder auf an.
   await page.getByRole('button', { name: 'Betriebstag beenden' }).click();

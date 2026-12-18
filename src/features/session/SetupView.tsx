@@ -10,6 +10,7 @@ import type { TrackSystem } from '../../domain/track/catalog';
 import type { LayoutContent } from '../../domain/track/layout';
 import { Badge } from '../../ui/components';
 import { LocoCard } from '../orders/OrderCard';
+import type { LocoStamp } from '../orders/orderRequest';
 import { PlacementPlan } from './setup/PlacementPlan';
 
 export function TraitBadge({ trait }: { trait: SessionTrait }) {
@@ -25,10 +26,13 @@ export function LocoSection({
   vehicles,
   traits,
   locomotives,
+  stamps,
 }: {
   vehicles: readonly SessionVehicle[];
   traits: readonly SessionTrait[];
   locomotives: readonly SessionLocomotive[];
+  /** Stempel je Lok (laufender Betriebstag). */
+  stamps?: ReadonlyMap<string, LocoStamp>;
 }) {
   const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   return (
@@ -45,6 +49,7 @@ export function LocoSection({
                 vehicle={locomotive}
                 trait={traits.find((trait) => trait.id === entry.traitId)}
                 name={locomotive.name}
+                {...stamps?.get(entry.vehicleId)}
               />
             </div>
           ) : null;

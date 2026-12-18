@@ -1,8 +1,8 @@
 // Betriebsbedingungen im Betriebstag: fällige Ereignisse vorschlagen, nach realer Umsetzung
 // bestätigen oder überspringen; aktive Bedingungen anzeigen und beenden. Ein vorgeschlagenes
 // Ereignis erscheint als Fenster (Betriebstag und Auftragsseite), bis es entschieden oder für
-// später weggeklickt ist; danach bleibt es im Bereich „Betriebsbedingungen“.
-import { useEffect, useState } from 'react';
+// später weggeklickt ist; offene und aktive Ereignisse stehen als Tafel im Rahmen der Lokkarten.
+import { useEffect, useState, type ReactNode } from 'react';
 import { loadEventFrequencies, loadTraitFrequencies } from '../../app/eventFrequencies';
 import { useNightShiftTheme } from '../../app/theme';
 import { notify, notifyError } from '../../app/toasts';
@@ -29,7 +29,7 @@ import { sessionTraits } from '../../library/traits';
 import { gameRepository, repository } from '../../storage/instance';
 import { ConcurrentEditError } from '../../storage/repository';
 import type { TrackSystem } from '../../domain/track/catalog';
-import { Button, Dialog, Notice, Panel } from '../../ui/components';
+import { Button, Dialog } from '../../ui/components';
 
 function completedOf(orders: readonly OrderRecord[]): number {
   return orders.filter((order) => order.status === 'completed').length;
@@ -187,14 +187,52 @@ export function EventDialog({
         <p className="small muted">
           {needsRealChange(proposed)
             ? 'Erst real an der Anlage umsetzen, dann bestätigen. Bisherige Angebote werden danach neu berechnet.'
-            : 'Die Bedingung gilt nach dem Annehmen; „Überspringen“ verwirft das Ereignis. Mit „Später“ bleibt es im Bereich „Betriebsbedingungen“ auf der Betriebstagsseite offen.'}
+            : 'Die Bedingung gilt nach dem Annehmen; „Überspringen“ verwirft das Ereignis. Mit „Später“ bleibt es bei den Ereignissen auf der Betriebstagsseite offen.'}
         </p>
       </div>
     </Dialog>
   );
 }
 
-/** Hinweis auf vorgeschlagenes Ereignis und aktive Bedingungen (Auftragsseiten). */
+/** Wie lange eine aktive Bedingung noch gilt. */
+function remaining(event: SessionEvent, completed: number): string | null {
+  if (event.untilCompleted === undefined) return 'gilt bis zum Beenden';
+  const left = event.untilCompleted - completed;
+  return left === 1 ? 'gilt für den nächsten Auftrag' : `gilt noch für ${left} Aufträge`;
+}
+
+/**
+ * Ereignis als Spielelement: Tafel im Rahmen der Lokkarten (Messingrahmen, Nieten, Papier) mit
+ * Art, Wirkung und Dauer; Bedienelemente stehen darunter außerhalb der Tafel.
+ */
+function EventPlate({
+  event,
+  completed,
+  children,
+}: {
+  event: SessionEvent;
+  completed: number;
+  children?: ReactNode;
+}) {
+  const proposed = event.status === 'proposed';
+  const left = proposed ? null : remaining(event, completed);
+  return (
+    <article
+      className={`event-plate${proposed ? ' event-plate--proposed' : ''}`}
+      aria-label={`Ereignis ${eventLabels[event.kind]}`}
+    >
+      <p className="event-plate__kicker">
+        {proposed ? 'Ereignis · Entscheidung offen' : 'Ereignis aktiv'}
+      </p>
+      <h3 className="event-plate__title">{eventLabels[event.kind]}</h3>
+      <p className="event-plate__text">{event.text}</p>
+      {left && <p className="event-plate__duration">{left}</p>}
+      {children}
+    </article>
+  );
+}
+
+/** Vorgeschlagenes Ereignis und aktive Bedingungen als Tafeln (Auftragsseiten). */
 export function EventNotices({
   session,
   orders,
@@ -203,28 +241,33 @@ export function EventNotices({
   orders: readonly OrderRecord[];
 }) {
   const events = session.events ?? [];
+  const completed = completedOf(orders);
   const proposed = events.find((event) => event.status === 'proposed');
-  const active = activeConditions(events, completedOf(orders));
+  const active = activeConditions(events, completed);
   useNightShiftTheme(
     session.status === 'active' && active.some((event) => event.kind === 'nightShift'),
   );
+  if (!proposed && active.length === 0) return null;
   return (
-    <>
+    <div className="event-plates">
       {proposed && (
-        <Notice tone="warning" title={`Ereignis: ${eventLabels[proposed.kind]}`}>
-          {proposed.text} Vor der Auftragswahl auf der Betriebstagsseite bestätigen oder
-          überspringen.
-        </Notice>
+        <EventPlate event={proposed} completed={completed}>
+          <p className="event-plate__hint">
+            Vor der Auftragswahl auf der Betriebstagsseite annehmen oder überspringen.
+          </p>
+        </EventPlate>
       )}
       {active.map((event) => (
-        <Notice key={event.id} title={eventLabels[event.kind]}>
-          {event.text}
-        </Notice>
+        <EventPlate key={event.id} event={event} completed={completed} />
       ))}
-    </>
+    </div>
   );
 }
 
+/**
+ * Ereignisse auf der Betriebstagsseite: nur sichtbar, wenn ein Ereignis offen oder aktiv ist.
+ * Offenes Ereignis zusätzlich als Fenster; Entscheidung auch hier möglich.
+ */
 export function EventsPanel({
   session,
   orders,
@@ -241,7 +284,7 @@ export function EventsPanel({
   useNightShiftTheme(
     session.status === 'active' && active.some((event) => event.kind === 'nightShift'),
   );
-  if (!settings?.enabled) return null;
+  if (!settings?.enabled || (!proposed && active.length === 0)) return null;
   const open = orders.some((order) => order.status === 'selected');
   const system = findTrackSystem(session.trackSystemId);
 
@@ -258,50 +301,46 @@ export function EventsPanel({
   };
 
   return (
-    <Panel title="Betriebsbedingungen">
+    <section aria-labelledby="session-events">
+      <h2 id="session-events" className="section-title">
+        Ereignisse
+      </h2>
       <EventDialog session={session} orders={orders} />
-      <p className="small muted">
-        Ereignisse wirken erst nach Bestätigung. Während eines offenen Auftrags gibt es keine
-        Ereignisse.
-      </p>
-      {proposed && (
-        <div className="event-card">
-          <strong>{eventLabels[proposed.kind]}</strong>
-          <p>{proposed.text}</p>
-          <div className="button-row">
-            <Button
-              variant="primary"
-              icon="check"
-              disabled={busy || open || !system}
-              onClick={() =>
-                system &&
-                void run(
-                  () => confirmEvent(session, proposed, system),
-                  `„${eventLabels[proposed.kind]}“ bestätigt.`,
-                )
-              }
-            >
-              {confirmLabel(proposed)}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => void run(() => skipEvent(session, proposed), 'Ereignis übersprungen.')}
-            >
-              Überspringen
-            </Button>
+      <div className="event-plates">
+        {proposed && (
+          <div className="event-slot">
+            <EventPlate event={proposed} completed={completed} />
+            <div className="button-row event-slot__actions">
+              <Button
+                variant="primary"
+                icon="check"
+                disabled={busy || open || !system}
+                onClick={() =>
+                  system &&
+                  void run(
+                    () => confirmEvent(session, proposed, system),
+                    `„${eventLabels[proposed.kind]}“ bestätigt.`,
+                  )
+                }
+              >
+                {confirmLabel(proposed)}
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => skipEvent(session, proposed), 'Ereignis übersprungen.')
+                }
+              >
+                Überspringen
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-      {active.length > 0 && (
-        <ul className="variant-list">
-          {active.map((event) => (
-            <li key={event.id} className="variant-list__item">
-              <span>
-                <strong>{eventLabels[event.kind]}</strong> {event.text}
-                {event.untilCompleted !== undefined &&
-                  ` (bis ${event.untilCompleted - completed} weitere Aufträge erledigt sind)`}
-              </span>
+        )}
+        {active.map((event) => (
+          <div key={event.id} className="event-slot">
+            <EventPlate event={event} completed={completed} />
+            <div className="button-row event-slot__actions">
               <Button
                 size="small"
                 variant="ghost"
@@ -313,28 +352,12 @@ export function EventsPanel({
                   )
                 }
               >
-                Beenden
+                Vorzeitig beenden
               </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!proposed && active.length === 0 && (
-        <p className="small">Derzeit gilt keine besondere Betriebsbedingung.</p>
-      )}
-      {!proposed && (
-        <Button
-          disabled={busy || open}
-          onClick={() =>
-            void run(async () => {
-              const event = await propose(session, orders);
-              if (!event) throw new Error('Kein Ereignis ist derzeit anwendbar.');
-            }, 'Ereignis gezogen.')
-          }
-        >
-          Ereignis ziehen
-        </Button>
-      )}
-    </Panel>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

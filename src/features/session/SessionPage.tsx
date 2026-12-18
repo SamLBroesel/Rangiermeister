@@ -21,6 +21,7 @@ import { EventsPanel, useEventProposal } from './EventsPanel';
 import { StateEditor } from './StateEditor';
 import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
+import { locoStamps } from '../orders/orderRequest';
 import { LocoSection, SetupView } from './SetupView';
 import { TraitRulesPanel } from './TraitRulesPanel';
 
@@ -217,8 +218,6 @@ function OpenSession({ session }: { session: Session }) {
         </Notice>
       )}
 
-      {!draft && <EventsPanel session={session} orders={orderList} />}
-
       {system ? (
         draft ? (
           <SetupView
@@ -236,7 +235,9 @@ function OpenSession({ session }: { session: Session }) {
               vehicles={session.vehicles}
               traits={session.traits}
               locomotives={session.setup.locomotives}
+              stamps={locoStamps(session, orderList)}
             />
+            <EventsPanel session={session} orders={orderList} />
             <StateEditor
               key={session.revision}
               inline

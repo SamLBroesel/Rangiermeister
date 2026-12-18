@@ -172,7 +172,9 @@ function OrderView({
     void run(
       async () => {
         await gameRepository.completeOrder(order.id, expected, placements, system);
-        navigate({ name: 'orders' });
+        // Szenario: weiter zum nächsten Schritt bzw. Abschluss. Sonst zurück zur Betriebstagsseite
+        // mit der Anlage; neue Aufträge erst auf ausdrücklichen Wunsch (18.12.2026).
+        navigate({ name: session.scenario ? 'orders' : 'session' });
       },
       `${orderNumberLabel(order.number)} erledigt.`,
     );

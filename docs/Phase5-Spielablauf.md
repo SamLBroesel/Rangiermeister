@@ -23,7 +23,9 @@ Stand: 11.12.2026.
      Auftrag offen und eine Warnung nennt die nicht erfüllten Bedingungen. Wer genau wie in der
      Musterlösung rangiert hat, kann deren Endzustand in der Lösungshilfe ausdrücklich in die
      Erfassung übernehmen; automatisch wird nichts vorbelegt. Die Prüfung läuft in der Oberfläche und unabhängig davon noch
-     einmal im Repository.
+     einmal im Repository. Nach dem Erledigen geht es im normalen Betriebstag zurück zur
+     Betriebstagsseite mit der Anlage; neue Angebote erst über „Aufträge anzeigen“. Im Szenario geht
+     es direkt zum nächsten Szenarioauftrag bzw. zum Abschluss (Entscheidung 18.12.2026).
    - **Zwischenstand erfassen:** Der Zustand wird verbindlich (neue Zustandsrevision). Der Auftrag
      wird mit unverändertem Ziel im Worker neu gelöst und geprüft (`reevaluateOffer`). Ergebnis ist
      entweder eine neue Musterlösung je Lok, der Hinweis „Ziel bereits erreicht“ oder der ehrliche

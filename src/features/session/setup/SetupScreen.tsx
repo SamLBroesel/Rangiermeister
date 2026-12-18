@@ -53,6 +53,7 @@ import { Button, Dialog, Icon, Notice, Stepper, Toggle } from '../../../ui/compo
 import { VehicleImage } from '../../../ui/VehicleImage';
 import {
   defaultPlayMode,
+  EventOptions,
   PlayModeOptions,
   playerNames,
   type PlayModeValue,
@@ -313,7 +314,7 @@ export function SetupScreen(props: SetupScreenProps) {
       <Section number={1} title="Optionen">
         <div className="stack">
           <div className="setup-options__group">
-            <h3 className="section-title">Lokeigenschaften</h3>
+            <h3 className="section-title">Lokeigenschaften und Ereignisse</h3>
             <Toggle
               label="Bonus-Eigenschaften (positiv)"
               checked={options.bonusTraits}
@@ -329,6 +330,11 @@ export function SetupScreen(props: SetupScreenProps) {
                 ? `Beim Start erhält jede aufgestellte Lok mit ${baseChances.trait} % Wahrscheinlichkeit eine von ${pool.length} Eigenschaften (keine doppelt; Basiswert, Auswahl und Häufigkeit unter Einstellungen).`
                 : 'Die Loks fahren ohne Eigenschaften.'}
             </p>
+            <EventOptions
+              events={playMode.events}
+              chance={baseChances.event}
+              onChange={(events) => setPlayMode({ ...playMode, events })}
+            />
           </div>
 
           <div className="setup-options__group">

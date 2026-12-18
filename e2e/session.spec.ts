@@ -71,9 +71,12 @@ test('Betriebstag: auslosen, bestätigen, nach Neuladen fortsetzen, beenden', as
   for (const section of ['1. Optionen', '2. Verfügbare Fahrzeuge', '3. Aufstellplan']) {
     await expect(page.getByRole('heading', { name: section })).toBeVisible();
   }
-  // Spielmodus, Spielende und Ereignisse stehen seit 15.12.2026 in den Optionen.
+  // Spielmodus und Spielende stehen in den Optionen, der Ereignisschalter seit 18.12.2026 bei den
+  // Lokeigenschaften.
   await expect(page.getByRole('heading', { name: 'Spielmodus und Spielende' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ereignisse', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Lokeigenschaften und Ereignisse' }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: '4. Spielregeln' })).toHaveCount(0);
   await expect(page.getByText('Länge nicht vermessen')).toBeVisible();
   // 454 mm ÷ 110 mm = 4 Positionen; höchstens 80 % = 3 Wagen.
