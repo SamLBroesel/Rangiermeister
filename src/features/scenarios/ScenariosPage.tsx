@@ -27,6 +27,17 @@ import { PageHeader } from '../../ui/AppShell';
 import { Button, Dialog, Notice, Panel, Tag, Toggle } from '../../ui/components';
 import { DifficultyPlate } from '../orders/OrderCard';
 import { GenerateDialog } from './GenerateDialog';
+import {
+  defaultScenarioFilter,
+  durationRanges,
+  isFiltered,
+  loadScenarioFilter,
+  matchesFilter,
+  saveScenarioFilter,
+  sortLabels,
+  sortScenarios,
+  type ScenarioFilter,
+} from './scenarioFilter';
 import { prepareBuiltIn } from './scenarioSources';
 
 type Preparation = { status: 'failed'; message: string };
@@ -44,8 +55,6 @@ function preparationOrder(): BuiltInScenario[] {
   const rank = (id: string) => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
   return [...builtInScenarios()].sort((a, b) => rank(a.builtInId) - rank(b.builtInId));
 }
-
-const difficultyRank = { easy: 0, medium: 1, hard: 2 } as const;
 
 function useBuiltInPreparation(scenarios: readonly Scenario[] | null) {
   const started = useRef(new Set<string>());
@@ -99,6 +108,13 @@ function useBuiltInPreparation(scenarios: readonly Scenario[] | null) {
 export function ScenariosPage() {
   const apiKey = useClaudeApiKey();
   const [generating, setGenerating] = useState(false);
+  const [filter, setFilterState] = useState(loadScenarioFilter);
+  const setFilter = (change: Partial<ScenarioFilter>) =>
+    setFilterState((old) => {
+      const next = { ...old, ...change };
+      saveScenarioFilter(next);
+      return next;
+    });
   const data = useLiveQuery(
     async () => ({
       scenarios: await scenarioRepository.listScenarios(),
@@ -115,17 +131,14 @@ export function ScenariosPage() {
   const pendingBuiltIns = builtInScenarios().filter(
     (builtIn) => !scenarios.some((scenario) => scenario.builtInId === builtIn.builtInId),
   );
-  const ordered = [...scenarios].sort(
-    (a, b) =>
-      Number(b.origin === 'builtIn') - Number(a.origin === 'builtIn') ||
-      (a.origin === 'builtIn' && b.origin === 'builtIn'
-        ? (a.difficulty ? difficultyRank[a.difficulty] : 3) -
-            (b.difficulty ? difficultyRank[b.difficulty] : 3) ||
-          (a.durationMin ?? 0) - (b.durationMin ?? 0) ||
-          a.name.localeCompare(b.name, 'de')
-        : 0) ||
-      b.createdAt.localeCompare(a.createdAt),
+  const filtered = isFiltered(filter);
+  const ordered = sortScenarios(
+    scenarios.filter((scenario) => matchesFilter(scenario, filter)),
+    filter.sort,
+    filter.direction,
   );
+  // Noch nicht vorbereitete Vorlagen haben keine Kennzahlen: nur ohne Filter zeigen.
+  const visiblePending = filtered ? [] : pendingBuiltIns;
   return (
     <>
       <PageHeader
@@ -153,14 +166,24 @@ export function ScenariosPage() {
         </Notice>
       )}
       <Panel title="Alle Szenarien">
-        {ordered.length === 0 && pendingBuiltIns.length === 0 ? (
+        {scenarios.length > 0 && (
+          <ScenarioFilterBar
+            filter={filter}
+            onChange={setFilter}
+            shown={ordered.length}
+            total={scenarios.length}
+          />
+        )}
+        {scenarios.length === 0 && pendingBuiltIns.length === 0 ? (
           <p className="muted">
             Noch keine Szenarien. Szenarien lassen sich generieren oder in der Historie aus einem
             gespielten Betriebstag speichern.
           </p>
+        ) : ordered.length === 0 && visiblePending.length === 0 ? (
+          <p className="muted">Kein Szenario entspricht den Filtern.</p>
         ) : (
           <ul className="scenario-list">
-            {pendingBuiltIns.map((builtIn) => (
+            {visiblePending.map((builtIn) => (
               <PendingBuiltIn
                 key={builtIn.builtInId}
                 builtIn={builtIn}
@@ -185,6 +208,117 @@ export function ScenariosPage() {
       <NewCampaign scenarios={scenarios} />
       {generating && <GenerateDialog apiKey={apiKey} onClose={() => setGenerating(false)} />}
     </>
+  );
+}
+
+function ScenarioFilterBar({
+  filter,
+  onChange,
+  shown,
+  total,
+}: {
+  filter: ScenarioFilter;
+  onChange: (change: Partial<ScenarioFilter>) => void;
+  shown: number;
+  total: number;
+}) {
+  return (
+    <div className="filter-bar" role="group" aria-label="Filter und Sortierung">
+      <label className="select-inline">
+        <span>Schwierigkeit</span>
+        <select
+          className="input"
+          value={filter.difficulty}
+          onChange={(event) =>
+            onChange({ difficulty: event.target.value as ScenarioFilter['difficulty'] })
+          }
+        >
+          <option value="all">alle</option>
+          <option value="easy">{difficultyLabels.easy}</option>
+          <option value="medium">{difficultyLabels.medium}</option>
+          <option value="hard">{difficultyLabels.hard}</option>
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Dauer</span>
+        <select
+          className="input"
+          value={filter.duration}
+          onChange={(event) =>
+            onChange({ duration: event.target.value as ScenarioFilter['duration'] })
+          }
+        >
+          <option value="all">alle</option>
+          {Object.entries(durationRanges).map(([value, range]) => (
+            <option key={value} value={value}>
+              {range.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Gespielt</span>
+        <select
+          className="input"
+          value={filter.played}
+          onChange={(event) => onChange({ played: event.target.value as ScenarioFilter['played'] })}
+        >
+          <option value="all">alle</option>
+          <option value="played">gespielt</option>
+          <option value="unplayed">nicht gespielt</option>
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Herkunft</span>
+        <select
+          className="input"
+          value={filter.origin}
+          onChange={(event) => onChange({ origin: event.target.value as ScenarioFilter['origin'] })}
+        >
+          <option value="all">alle</option>
+          <option value="builtIn">{scenarioOriginLabels.builtIn}</option>
+          <option value="generated">{scenarioOriginLabels.generated}</option>
+          <option value="session">{scenarioOriginLabels.session}</option>
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Sortierung</span>
+        <select
+          className="input"
+          value={filter.sort}
+          onChange={(event) => onChange({ sort: event.target.value as ScenarioFilter['sort'] })}
+        >
+          {Object.entries(sortLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Richtung</span>
+        <select
+          className="input"
+          value={filter.direction}
+          onChange={(event) =>
+            onChange({ direction: event.target.value as ScenarioFilter['direction'] })
+          }
+        >
+          <option value="asc">aufsteigend</option>
+          <option value="desc">absteigend</option>
+        </select>
+      </label>
+      {(isFiltered(filter) || filter.sort !== 'standard' || filter.direction !== 'asc') && (
+        <Button size="small" variant="ghost" onClick={() => onChange(defaultScenarioFilter)}>
+          Zurücksetzen
+        </Button>
+      )}
+      <span className="small muted" aria-live="polite">
+        {shown === total
+          ? plural(total, 'Szenario', 'Szenarien')
+          : `${shown} von ${total} Szenarien`}
+      </span>
+    </div>
   );
 }
 

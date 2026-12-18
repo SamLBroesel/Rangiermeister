@@ -119,6 +119,21 @@ gemerkt). Der Name wird mit einem der beiden Knöpfe am Lauf gespeichert:
 - „Betriebstag abschließen“: beendet den Betriebstag und führt zur Betriebstagsseite; die letzte
   Aufstellung bleibt als Zustand der Anlage gespeichert.
 
+## Filter und Sortierung
+
+Über der Liste „Alle Szenarien“ (Kampagnen bleiben unberührt):
+
+- Filter: Schwierigkeit, Dauer, gespielt / nicht gespielt, Herkunft (Mitgeliefert, Mit Claude
+  generiert, Aus Betriebstag). Mehrere Filter gelten zusammen.
+- Dauerbereiche 0–15, 15–30, 30–45, 45–60 und ab 60 Minuten schließen beide Grenzen ein, ein
+  Szenario mit 15 Minuten erscheint also unter 0–15 und unter 15–30 (Entscheidung 18.12.2026).
+  Szenarien ohne geschätzte Dauer fallen bei gesetztem Dauerfilter heraus.
+- Sortierung: Standard (Mitgelieferte nach Schwierigkeit und Dauer, danach die übrigen, neueste
+  zuerst), Dauer, Schwierigkeit, Bestzeit, Spielhäufigkeit, Auftragsanzahl; jeweils aufsteigend oder
+  absteigend. Szenarien ohne Wert (z. B. ohne Bestzeit) stehen in beiden Richtungen am Ende.
+- Die Auswahl wird auf dem Gerät gemerkt (localStorage), nicht abgeglichen. „Zurücksetzen“ stellt
+  alles auf Anfang. Noch nicht vorbereitete Vorlagen erscheinen nur ohne Filter.
+
 ## Generieren mit Claude
 
 Einstellungen → Allgemein → „Claude (Szenarien generieren)“: API-Key aus der Claude Console

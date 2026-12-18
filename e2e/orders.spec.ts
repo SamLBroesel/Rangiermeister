@@ -248,6 +248,16 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await expect(page.getByRole('button', { name: 'Szenario generieren' })).toBeDisabled();
   const axe4 = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axe4.violations.map((violation) => violation.id)).toEqual([]);
+  // Filter und Sortierung: Herkunft „Aus Betriebstag“ zeigt nur das eigene Szenario.
+  const filters = page.getByRole('group', { name: 'Filter und Sortierung' });
+  await filters.getByLabel('Herkunft').selectOption('session');
+  await expect(own).toBeVisible();
+  await expect(builtIn).toHaveCount(0);
+  await filters.getByLabel('Sortierung').selectOption('steps');
+  await filters.getByLabel('Richtung').selectOption('desc');
+  await filters.getByRole('button', { name: 'Zurücksetzen' }).click();
+  await expect(builtIn).toBeVisible();
+  await expect(filters.getByLabel('Sortierung')).toHaveValue('standard');
   await own.getByRole('button', { name: 'Starten' }).click();
   await expect(page.getByText('Szenario', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Aufstellung bestätigen' }).click();
