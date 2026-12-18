@@ -43,6 +43,15 @@ async function buildReleasedLayout(page: Page) {
   await expect(page.getByText('Nutzlänge 454 mm ab Zufahrt · Prellbock')).toBeVisible();
   // Standard: Wagen erlaubt; zusätzlich Loks erlauben (keine festen Positionen mehr).
   await page.getByLabel('Loks', { exact: true }).check();
+  // Lokschuppen als Funktion an- und wieder abwählen (Optionen untereinander).
+  const shed = page.getByRole('checkbox', { name: /^Lokschuppen/ });
+  await shed.check();
+  await expect(shed).toBeChecked();
+  if (process.env.SHOTS)
+    await page.locator('.location-editor__allow').screenshot({
+      path: `${process.env.SHOTS}/location-options-${test.info().project.name}.png`,
+    });
+  await shed.uncheck();
 
   await expect(page.locator('.save-state')).toHaveText('Gespeichert');
   await page.getByRole('button', { name: 'Freigeben' }).click();

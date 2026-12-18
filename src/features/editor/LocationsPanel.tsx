@@ -6,6 +6,7 @@ import {
   assignPieces,
   locationAllows,
   removeLocation,
+  setLocationPurpose,
   unassignPieces,
   updateLocation,
 } from '../../domain/track/locations';
@@ -249,55 +250,74 @@ export function LocationsPanel({
                     )}
                     <fieldset className="location-editor__allow" disabled={readOnly}>
                       <legend className="field__label">Erlaubt auf diesem Gleis / Funktion</legend>
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={allows.wagons}
-                          onChange={(event) =>
-                            onChange(
-                              updateLocation(content, location.id, {
-                                allowWagons: event.target.checked,
-                                allowLocomotives: allows.locomotives,
-                              }),
-                            )
-                          }
-                        />{' '}
-                        Wagen
-                      </label>{' '}
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={allows.locomotives}
-                          onChange={(event) =>
-                            onChange(
-                              updateLocation(content, location.id, {
-                                allowLocomotives: event.target.checked,
-                                allowWagons: allows.wagons,
-                              }),
-                            )
-                          }
-                        />{' '}
-                        Loks
-                      </label>{' '}
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={location.transferTrack === true}
-                          onChange={(event) =>
-                            onChange(
-                              updateLocation(content, location.id, {
-                                transferTrack: event.target.checked,
-                              }),
-                            )
-                          }
-                        />{' '}
-                        Übergabegleis
-                      </label>
-                      <span className="small muted">
-                        {' '}
-                        Positionen ergeben sich aus den Längen. Auf Übergabegleisen kommen Wagen an
-                        und werden abgeholt (Ereignisse).
-                      </span>
+                      <div className="location-editor__options">
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={allows.wagons}
+                            onChange={(event) =>
+                              onChange(
+                                updateLocation(content, location.id, {
+                                  allowWagons: event.target.checked,
+                                  allowLocomotives: allows.locomotives,
+                                }),
+                              )
+                            }
+                          />{' '}
+                          Wagen
+                        </label>
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={allows.locomotives}
+                            onChange={(event) =>
+                              onChange(
+                                updateLocation(content, location.id, {
+                                  allowLocomotives: event.target.checked,
+                                  allowWagons: allows.wagons,
+                                }),
+                              )
+                            }
+                          />{' '}
+                          Loks
+                        </label>
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={location.transferTrack === true}
+                            onChange={(event) =>
+                              onChange(
+                                updateLocation(content, location.id, {
+                                  transferTrack: event.target.checked,
+                                }),
+                              )
+                            }
+                          />{' '}
+                          Übergabegleis
+                          <span className="location-editor__hint small muted">
+                            Hier kommen Wagen an und werden abgeholt (Ereignisse).
+                          </span>
+                        </label>
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={location.purpose === 'engineShed'}
+                            onChange={(event) =>
+                              onChange(
+                                setLocationPurpose(
+                                  content,
+                                  location.id,
+                                  event.target.checked ? 'engineShed' : null,
+                                ),
+                              )
+                            }
+                          />{' '}
+                          Lokschuppen
+                          <span className="location-editor__hint small muted">
+                            Ziel bei Ölverlust, Lokschaden und Inspektion.
+                          </span>
+                        </label>
+                      </div>
                     </fieldset>
                   </div>
                 )}

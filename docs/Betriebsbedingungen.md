@@ -112,6 +112,9 @@ eintritt, dann die Gewichte, welches; nicht anwendbare Arten fallen heraus.
 - Frisch gewartet: alle Loks.
 
 **Lokschuppenfahrten** (Lokschaden, Inspektion):
+- Lokschuppen ist, was im Anlageneditor beim Standort unter „Erlaubt auf diesem Gleis / Funktion“
+  als „Lokschuppen“ angehakt ist (wieder da seit 18.12.2026; der Name des Standorts zählt nicht).
+  Dieselbe Markierung nutzt die Lokeigenschaft Ölverlust. Die Optionen stehen dort untereinander.
 - Die Lok fährt real in einen Lokschuppen des Betriebstags. Erst danach wird bestätigt.
 - Der Zustand übernimmt die Lok am zufahrtnahen Ende des Lokschuppens. Das ergibt eine neue
   Revision, und alte Lösungen werden ungültig.
