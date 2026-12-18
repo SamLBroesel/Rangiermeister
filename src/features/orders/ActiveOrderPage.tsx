@@ -50,8 +50,14 @@ import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
 import { EventNotices } from '../session/EventsPanel';
 import { StateEditor } from '../session/StateEditor';
-import { LocationTile, LocoCard, OrderCard } from './OrderCard';
-import { completedLocoIds, contextRequest, sessionEventRules, vehicleLabel } from './orderRequest';
+import { LocationTile, LocoCard, OrderCard, TraitUseButton } from './OrderCard';
+import {
+  completedLocoIds,
+  contextRequest,
+  sessionEventRules,
+  traitUsedUp,
+  vehicleLabel,
+} from './orderRequest';
 import { useReevaluation, useVariantSearch } from './useOrderGeneration';
 
 export function ActiveOrderPage() {
@@ -223,21 +229,20 @@ function OrderView({
                 {...(sessionEventRules(session, orders).suspendedTraitLocoIds.includes(order.locoId)
                   ? { suspendedBy: 'Frisch gewartet' }
                   : {})}
+                traitUsed={!!chosenEntry && traitUsedUp(chosenEntry.traitId, orders, order)}
+                traitAction={
+                  traitAction &&
+                  chosenTrait && (
+                    <TraitUseButton
+                      traitName={chosenTrait.name}
+                      locoName={label(order.locoId)}
+                      disabled={busy || activeTrait !== null}
+                      onClick={() => setActiveTrait(traitAction)}
+                    />
+                  )
+                }
               />
             </div>
-            {traitAction && chosenTrait && (
-              <div className="order-slot__actions">
-                <Button
-                  size="small"
-                  icon="undo"
-                  disabled={busy}
-                  ariaLabel={`${chosenTrait.name} mit ${label(order.locoId)} einsetzen`}
-                  onClick={() => setActiveTrait(traitAction)}
-                >
-                  Einsetzen
-                </Button>
-              </div>
-            )}
           </div>
         )}
         <div className="pick is-selected">
@@ -528,15 +533,12 @@ function LocoChoice({
               </button>
               {action && trait && (
                 <span className="loco-choice__trait">
-                  <Button
-                    size="small"
-                    icon="undo"
+                  <TraitUseButton
+                    traitName={trait.name}
+                    locoName={name}
                     disabled={busy}
-                    ariaLabel={`${trait.name} mit ${name} einsetzen`}
                     onClick={() => onTrait(action)}
-                  >
-                    Einsetzen
-                  </Button>
+                  />
                 </span>
               )}
             </div>
@@ -616,14 +618,36 @@ function TraitPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, option]);
 
-  if (!trait || !rule) return null;
-  const running = state.status === 'running';
   const named = namedWagons(params);
   const slots = locationSlots(params);
   const labels = slotLabels(params);
+  // Ohne Wahl (ein Wagen, ein Standort oder Optionen ohne Auswahl) startet das Einsetzen sofort.
+  const choices =
+    option === 'flexibleCoupling' ? named.length : option === 'redrawLocation' ? labels.length : 1;
+  const direct = choices <= 1;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!direct || started.current) return;
+    started.current = true;
+    start(option === 'flexibleCoupling' || option === 'redrawLocation' ? 0 : undefined);
+    // Nur beim Öffnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!trait || !rule) return null;
+  const running = state.status === 'running';
 
   return (
-    <Panel title={`Eigenschaft einsetzen: ${trait.name}`}>
+    <Dialog
+      open
+      title={`Eigenschaft einsetzen: ${trait.name}`}
+      onClose={onClose}
+      footer={
+        <Button variant="ghost" disabled={busy} onClick={onClose}>
+          Abbrechen
+        </Button>
+      }
+    >
       <p>
         <TraitBadge trait={trait} /> {traitText(trait)}
       </p>
@@ -632,40 +656,21 @@ function TraitPanel({
         erfassten Zustand der Anlage (Revision {session.stateRevision}); wurde schon rangiert,
         vorher den Zwischenstand erfassen.
       </p>
-      <div className="trait-actions">
-        {option === 'flexibleCoupling' ? (
-          named.map((wagonId, slot) => (
-            <Button key={wagonId} disabled={busy || running} onClick={() => start(slot)}>
-              {named.length > 1
-                ? `Statt ${vehicleLabel(session, wagonId)} neu losen`
-                : 'Anderen Wagen losen'}
-            </Button>
-          ))
-        ) : option === 'redrawLocation' ? (
-          labels.map((slotLabel, slot) => (
-            <Button key={slotLabel} disabled={busy || running} onClick={() => start(slot)}>
-              {slotLabel} neu ziehen
-            </Button>
-          ))
-        ) : (
-          <Button
-            variant="primary"
-            disabled={busy || running || result?.status === 'ok'}
-            onClick={() => start()}
-          >
-            {option === 'replaceOrder'
-              ? 'Auftrag austauschen'
-              : option === 'assignLocations'
-                ? 'Zuordnungen zeigen'
-                : option === 'extraLocationChoice'
-                  ? 'Alternativen ziehen'
-                  : 'Einsetzen'}
-          </Button>
-        )}
-        <Button variant="ghost" disabled={busy} onClick={onClose}>
-          Schließen
-        </Button>
-      </div>
+      {!direct && (
+        <div className="trait-actions">
+          {option === 'flexibleCoupling'
+            ? named.map((wagonId, slot) => (
+                <Button key={wagonId} disabled={busy || running} onClick={() => start(slot)}>
+                  Statt {vehicleLabel(session, wagonId)} neu losen
+                </Button>
+              ))
+            : labels.map((slotLabel, slot) => (
+                <Button key={slotLabel} disabled={busy || running} onClick={() => start(slot)}>
+                  {slotLabel} neu ziehen
+                </Button>
+              ))}
+        </div>
+      )}
       {running && <p aria-live="polite">Varianten werden gelöst und geprüft …</p>}
       {state.status === 'failed' && <Notice tone="warning">{state.message}</Notice>}
       {result && result.status !== 'ok' && (
@@ -696,7 +701,7 @@ function TraitPanel({
           onAdopt={adopt}
         />
       )}
-    </Panel>
+    </Dialog>
   );
 }
 

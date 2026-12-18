@@ -1516,6 +1516,59 @@
   transform: rotate(-18deg);
 }
 
+/* Verbrauchte Eigenschaft: roter Stempel. */
+.loco-card__stamp--used {
+  border-color: var(--rm-negative);
+  color: var(--rm-negative);
+}
+
+/* Knopf „Einsetzen“ als Messingplakette unten auf der Lokkarte. */
+.loco-card__action {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+}
+
+.brass-button {
+  min-width: 150px;
+  min-height: 52px;
+  padding: 0.55rem 1.6rem 0.5rem;
+  border: 0;
+  background: center / 100% 100% no-repeat;
+  color: #2b1d0a;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 color-mix(in srgb, #f6dfa4 70%, transparent);
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px color-mix(in srgb, #000 35%, transparent));
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
+}
+
+.brass-button:hover:not(:disabled) {
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, #000 45%, transparent)) brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.brass-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.brass-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.brass-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+  opacity: 0.6;
+}
+
 .loco-card__out-info {
   position: absolute;
   top: 6%;

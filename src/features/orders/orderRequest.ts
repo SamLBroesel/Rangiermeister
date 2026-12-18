@@ -1,7 +1,7 @@
 import { eventOrderRules } from '../../domain/session/events';
 import type { OrderRecord } from '../../domain/session/orderRecord';
 import type { Session } from '../../domain/session/session';
-import { usageLimits } from '../../domain/traits/traitRules';
+import { traitRule, usageLimits } from '../../domain/traits/traitRules';
 import type { OrderContextRequest } from '../../workers/ordersProtocol';
 
 /** Lok je abgeschlossenem Auftrag in zeitlicher Reihenfolge. */
@@ -25,6 +25,23 @@ export interface LocoStamp {
   outOfService?: string;
   /** Text des Stempels bei Sperre. */
   outOfServiceLabel?: string;
+  /** Einsetzbare Eigenschaft ist verbraucht. */
+  traitUsed?: boolean;
+}
+
+/**
+ * Ist die einsetzbare Eigenschaft verbraucht? Einmal pro Betriebstag: in irgendeinem Auftrag
+ * eingesetzt. Einmal pro Auftrag: im übergebenen (laufenden) Auftrag eingesetzt.
+ */
+export function traitUsedUp(
+  traitId: string,
+  orders: readonly OrderRecord[],
+  current?: OrderRecord,
+): boolean {
+  const rule = traitRule(traitId);
+  if (!traitId || !rule?.option) return false;
+  const used = (order: OrderRecord) => order.traitUses.some((use) => use.traitId === traitId);
+  return rule.optionScope === 'session' ? orders.some(used) : !!current && used(current);
 }
 
 /**
@@ -44,6 +61,7 @@ export function locoStamps(
   for (const entry of session.setup.locomotives) {
     const stamp: LocoStamp = {};
     if (suspended.has(entry.vehicleId)) stamp.suspendedBy = 'Frisch gewartet';
+    if (traitUsedUp(entry.traitId, orders)) stamp.traitUsed = true;
     const reason = outOfService.get(entry.vehicleId);
     const limit = limits.get(entry.vehicleId);
     if (reason !== undefined) stamp.outOfService = reason;

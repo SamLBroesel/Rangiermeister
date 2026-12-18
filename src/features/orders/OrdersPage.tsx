@@ -21,10 +21,10 @@ import {
   useLiveQuery,
 } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Button, EmptyState, Notice, Panel } from '../../ui/components';
+import { Button, Dialog, EmptyState, Notice } from '../../ui/components';
 import { traitRule } from '../../domain/traits/traitRules';
 import { goalSignature } from '../../domain/shunting/goal';
-import { LocoCard, OrderCard } from './OrderCard';
+import { LocoCard, OrderCard, TraitUseButton } from './OrderCard';
 import { contextRequest, locoStamps, sessionEventRules, vehicleLabel } from './orderRequest';
 import { eventOrderRulesKey } from '../../domain/session/events';
 import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
@@ -327,21 +327,19 @@ function LocoCards({
                 trait={trait}
                 name={name}
                 {...stamps.get(entry.vehicleId)}
+                traitAction={
+                  action &&
+                  trait && (
+                    <TraitUseButton
+                      traitName={trait.name}
+                      locoName={name}
+                      disabled={traitDisabled}
+                      onClick={() => onTrait(action)}
+                    />
+                  )
+                }
               />
             </label>
-            {action && trait && (
-              <div className="order-slot__actions">
-                <Button
-                  size="small"
-                  icon="undo"
-                  disabled={traitDisabled}
-                  ariaLabel={`${trait.name} mit ${name} einsetzen`}
-                  onClick={() => onTrait(action)}
-                >
-                  Einsetzen
-                </Button>
-              </div>
-            )}
           </div>
         );
       })}
@@ -369,7 +367,16 @@ function RepeatOrderPanel({
   const result = state.status === 'done' ? state.result : null;
   const variant = result?.status === 'ok' ? result.variants[0] : undefined;
   return (
-    <Panel title={`Eigenschaft einsetzen: ${trait?.name ?? 'Plan B'}`}>
+    <Dialog
+      open
+      title={`Eigenschaft einsetzen: ${trait?.name ?? 'Plan B'}`}
+      onClose={onClose}
+      footer={
+        <Button variant="ghost" onClick={onClose}>
+          Abbrechen
+        </Button>
+      }
+    >
       <p className="small">
         {trait && traitText(trait)} Der Auftrag wird mit denselben Standorten aus dem aktuellen
         Zustand neu aufgebaut und mit {name} übernommen.
@@ -399,11 +406,6 @@ function RepeatOrderPanel({
           </li>
         ))}
       </ul>
-      <div className="button-row">
-        <Button variant="ghost" onClick={onClose}>
-          Schließen
-        </Button>
-      </div>
       {state.status === 'running' && (
         <p aria-live="polite">Auftrag wird neu aufgebaut, gelöst und geprüft …</p>
       )}
@@ -447,7 +449,7 @@ function RepeatOrderPanel({
           />
         </div>
       )}
-    </Panel>
+    </Dialog>
   );
 }
 

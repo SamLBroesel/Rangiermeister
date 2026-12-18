@@ -56,6 +56,16 @@ sich keine lösbare Variante, bleibt die Eigenschaft unverbraucht. Negative Eige
 nur aus, wenn der Auftrag mit ihnen nachweislich nicht lösbar ist; Loks mit Fahrtbeschränkung
 bekommen dafür einen zweiten Rechenlauf mit größerem Budget.
 
+Stand 18.12.2026: Der Knopf „Einsetzen“ ist eine Messingplakette unten auf der Lokkarte
+(`branding/icons/plakette.png`), beim laufenden Auftrag und in der Auftragsauswahl. Ohne Wahl
+(Tauschen, Austauschen, Freie Fahrt, ein Wagen oder ein Standort) wird sofort eingesetzt; das
+Fenster zeigt nur den Fortschritt. Mit Wahl (Meisterdisponent, Zuordnungen, mehrere Wagen oder
+Standorte, Plan B) öffnet sich ein Fenster mit den Optionen; Übernehmen bestätigt, Abbrechen
+schließt ohne Verbrauch. Eine verbrauchte Eigenschaft trägt den roten Stempel „Bereits
+eingesetzt“ (einmal pro Betriebstag: ab dem Einsatz überall; einmal pro Auftrag: im laufenden
+Auftrag). Der Bereich „Lokeigenschaften im Spiel“ unter dem Anlagenplan entfällt; der Verlauf
+öffnet sich über den Knopf „Verlauf“ im Kopf der Betriebstagsseite in einem eigenen Fenster.
+
 | Nr. | Eigenschaft | Digitale Umsetzung |
 |---|---|---|
 | 01 | Flexible Kupplung | Für einen genannten Wagen zufällig einen anderen aus seinem Gleis losen (sofort übernommen) |

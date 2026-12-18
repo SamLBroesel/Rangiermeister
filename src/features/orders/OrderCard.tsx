@@ -127,6 +127,8 @@ export function LocoCard({
   suspendedBy,
   outOfService,
   outOfServiceLabel = 'Außer Dienst',
+  traitUsed = false,
+  traitAction,
 }: {
   vehicle: SessionVehicle | undefined;
   trait: Session['traits'][number] | undefined;
@@ -137,6 +139,10 @@ export function LocoCard({
   outOfService?: string;
   /** Text des Stempels bei Sperre (Vorgabe „Außer Dienst“). */
   outOfServiceLabel?: string;
+  /** Einmalige Eigenschaft ist verbraucht (roter Stempel „Bereits eingesetzt“). */
+  traitUsed?: boolean;
+  /** Knopf „Einsetzen“ (TraitUseButton) unten auf der Karte. */
+  traitAction?: ReactNode;
 }) {
   return (
     <article
@@ -163,7 +169,15 @@ export function LocoCard({
       {trait ? (
         <>
           <TraitBadge trait={trait} />
-          {suspendedBy ? (
+          {traitUsed ? (
+            <div className="loco-card__suspended">
+              <p className="loco-card__trait">{traitText(trait)}</p>
+              <span className="loco-card__stamp loco-card__stamp--used" aria-hidden="true">
+                Bereits eingesetzt
+              </span>
+              <span className="visually-hidden">Eigenschaft bereits eingesetzt.</span>
+            </div>
+          ) : suspendedBy ? (
             <div className="loco-card__suspended">
               <p className="loco-card__trait">{traitText(trait)}</p>
               <span className="loco-card__stamp" aria-hidden="true">
@@ -180,6 +194,42 @@ export function LocoCard({
       ) : (
         <p className="loco-card__trait loco-card__trait--none">Ohne Eigenschaft</p>
       )}
+      {traitAction && <div className="loco-card__action">{traitAction}</div>}
     </article>
+  );
+}
+
+/**
+ * Knopf „Einsetzen“ als Messingplakette (branding/icons/plakette.png) für positive Eigenschaften:
+ * führt direkt aus oder öffnet das Fenster mit den Optionen.
+ */
+export function TraitUseButton({
+  traitName,
+  locoName,
+  disabled,
+  onClick,
+}: {
+  traitName: string;
+  locoName: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="brass-button"
+      style={{ backgroundImage: `url(${assetUrl('icons/plakette-knopf.webp')})` }}
+      disabled={disabled}
+      aria-label={`${traitName} mit ${locoName} einsetzen`}
+      title={`${traitName} einsetzen`}
+      onClick={(event) => {
+        // Liegt die Karte in einem Auswahlfeld, wählt der Knopf nicht zugleich die Lok.
+        event.preventDefault();
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      Einsetzen
+    </button>
   );
 }

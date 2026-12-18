@@ -23,7 +23,6 @@ import { PageHeader } from '../../ui/AppShell';
 import { Badge, Button, Dialog, EmptyState, Notice, Panel } from '../../ui/components';
 import { locoStamps } from '../orders/orderRequest';
 import { LocoSection, SetupView } from './SetupView';
-import { TraitRulesPanel } from './TraitRulesPanel';
 
 function formatTime(iso: string | null): string {
   if (!iso) return '–';
@@ -80,6 +79,7 @@ export function SessionPage() {
 function OpenSession({ session }: { session: Session }) {
   const [confirming, setConfirming] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const system = findTrackSystem(session.trackSystemId);
   const history = useLiveQuery(
@@ -174,6 +174,11 @@ function OpenSession({ session }: { session: Session }) {
             </>
           ) : (
             <>
+              {history.status === 'ready' && history.value.length > 0 && (
+                <Button variant="ghost" icon="history" onClick={() => setShowHistory(true)}>
+                  Verlauf
+                </Button>
+              )}
               <Button variant="danger" disabled={busy} onClick={() => setEnding(true)}>
                 Betriebstag beenden
               </Button>
@@ -269,10 +274,18 @@ function OpenSession({ session }: { session: Session }) {
         <Notice tone="warning">Gleissystem „{session.trackSystemId}“ ist nicht verfügbar.</Notice>
       )}
 
-      {system && session.traits.length > 0 && <TraitRulesPanel session={session} system={system} />}
-
-      {history.status === 'ready' && history.value.length > 0 && (
-        <Panel title="Verlauf">
+      {/* Verlauf nur auf Wunsch im eigenen Fenster (18.12.2026). */}
+      <Dialog
+        open={showHistory}
+        title="Verlauf"
+        onClose={() => setShowHistory(false)}
+        footer={
+          <Button variant="primary" onClick={() => setShowHistory(false)}>
+            Schließen
+          </Button>
+        }
+      >
+        {history.status === 'ready' && (
           <ol className="history">
             {history.value.map((entry) => (
               <li key={entry.id} className="history__item">
@@ -280,8 +293,8 @@ function OpenSession({ session }: { session: Session }) {
               </li>
             ))}
           </ol>
-        </Panel>
-      )}
+        )}
+      </Dialog>
 
       <Dialog
         open={confirming}

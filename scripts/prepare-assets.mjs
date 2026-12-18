@@ -79,6 +79,8 @@ const extras = [
   { source: 'icons/leicht.png', target: 'icons/leicht-plakette.webp', width: 360, height: 160 },
   { source: 'icons/mittel.png', target: 'icons/mittel-plakette.webp', width: 360, height: 160 },
   { source: 'icons/schwer.png', target: 'icons/schwer-plakette.webp', width: 360, height: 160 },
+  // Leere Messingplakette als Knopf „Einsetzen“ auf der Lokkarte.
+  { source: 'icons/plakette.png', target: 'icons/plakette-knopf.webp', width: 360, height: 160 },
   {
     source: 'backgrounds/Kartenfront.png',
     target: 'backgrounds/kartenfront-karte.webp',
