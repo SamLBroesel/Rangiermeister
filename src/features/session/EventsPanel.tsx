@@ -1,5 +1,7 @@
 // Betriebsbedingungen im Betriebstag: fällige Ereignisse vorschlagen, nach realer Umsetzung
-// bestätigen oder überspringen; aktive Bedingungen anzeigen und beenden.
+// bestätigen oder überspringen; aktive Bedingungen anzeigen und beenden. Ein vorgeschlagenes
+// Ereignis erscheint als Fenster (Betriebstag und Auftragsseite), bis es entschieden oder für
+// später weggeklickt ist; danach bleibt es im Bereich „Betriebsbedingungen“.
 import { useEffect, useState } from 'react';
 import { loadEventFrequencies, loadTraitFrequencies } from '../../app/eventFrequencies';
 import { useNightShiftTheme } from '../../app/theme';
@@ -8,6 +10,7 @@ import { createId } from '../../domain/entity';
 import {
   activeConditions,
   drawEvent,
+  eventDescriptions,
   eventDue,
   eventLabels,
   needsRealChange,
@@ -25,7 +28,8 @@ import { findTrackSystem } from '../../library/trackSystems';
 import { sessionTraits } from '../../library/traits';
 import { gameRepository, repository } from '../../storage/instance';
 import { ConcurrentEditError } from '../../storage/repository';
-import { Button, Notice, Panel } from '../../ui/components';
+import type { TrackSystem } from '../../domain/track/catalog';
+import { Button, Dialog, Notice, Panel } from '../../ui/components';
 
 function completedOf(orders: readonly OrderRecord[]): number {
   return orders.filter((order) => order.status === 'completed').length;
@@ -90,6 +94,104 @@ export function useEventProposal(session: Session, orders: readonly OrderRecord[
     // Je Stand höchstens ein Versuch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [due, session.revision, completed]);
+}
+
+function confirmLabel(event: SessionEvent): string {
+  return needsRealChange(event)
+    ? 'Real umgesetzt – bestätigen'
+    : event.change
+      ? 'Übernehmen'
+      : 'Bedingung annehmen';
+}
+
+function confirmEvent(session: Session, event: SessionEvent, system: TrackSystem) {
+  return gameRepository.confirmEvent(session.id, session.revision, event.id, system);
+}
+
+function skipEvent(session: Session, event: SessionEvent) {
+  return gameRepository.skipEvent(session.id, session.revision, event.id);
+}
+
+/**
+ * Fenster für ein vorgeschlagenes Ereignis: Art, kurze Erklärung, konkrete Wirkung und die
+ * Entscheidung. „Später“ schließt nur das Fenster; das Ereignis bleibt offen.
+ */
+export function EventDialog({
+  session,
+  orders,
+}: {
+  session: Session;
+  orders: readonly OrderRecord[];
+}) {
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const proposed = (session.events ?? []).find((event) => event.status === 'proposed');
+  const open = orders.some((order) => order.status === 'selected');
+  if (!proposed || open || dismissed === proposed.id || session.status !== 'active') return null;
+  const system = findTrackSystem(session.trackSystemId);
+  const description =
+    proposed.kind in eventDescriptions
+      ? eventDescriptions[proposed.kind as keyof typeof eventDescriptions]
+      : null;
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try {
+      await action();
+      notify(message);
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      title={`Ereignis: ${eventLabels[proposed.kind]}`}
+      onClose={() => setDismissed(proposed.id)}
+      footer={
+        <>
+          <Button variant="ghost" disabled={busy} onClick={() => setDismissed(proposed.id)}>
+            Später
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void run(() => skipEvent(session, proposed), 'Ereignis übersprungen.')}
+          >
+            Überspringen
+          </Button>
+          <Button
+            variant="primary"
+            icon="check"
+            disabled={busy || !system}
+            onClick={() =>
+              system &&
+              void run(
+                () => confirmEvent(session, proposed, system),
+                `„${eventLabels[proposed.kind]}“ bestätigt.`,
+              )
+            }
+          >
+            {confirmLabel(proposed)}
+          </Button>
+        </>
+      }
+    >
+      <div className="event-dialog">
+        <span className="event-dialog__stamp" aria-hidden="true">
+          {eventLabels[proposed.kind]}
+        </span>
+        {description && <p className="muted">{description}</p>}
+        <p className="event-dialog__text">{proposed.text}</p>
+        <p className="small muted">
+          {needsRealChange(proposed)
+            ? 'Erst real an der Anlage umsetzen, dann bestätigen. Bisherige Angebote werden danach neu berechnet.'
+            : 'Die Bedingung gilt nach dem Annehmen; „Überspringen“ verwirft das Ereignis. Mit „Später“ bleibt es im Bereich „Betriebsbedingungen“ auf der Betriebstagsseite offen.'}
+        </p>
+      </div>
+    </Dialog>
+  );
 }
 
 /** Hinweis auf vorgeschlagenes Ereignis und aktive Bedingungen (Auftragsseiten). */
@@ -157,6 +259,7 @@ export function EventsPanel({
 
   return (
     <Panel title="Betriebsbedingungen">
+      <EventDialog session={session} orders={orders} />
       <p className="small muted">
         Ereignisse wirken erst nach Bestätigung. Während eines offenen Auftrags gibt es keine
         Ereignisse.
@@ -173,27 +276,17 @@ export function EventsPanel({
               onClick={() =>
                 system &&
                 void run(
-                  () =>
-                    gameRepository.confirmEvent(session.id, session.revision, proposed.id, system),
+                  () => confirmEvent(session, proposed, system),
                   `„${eventLabels[proposed.kind]}“ bestätigt.`,
                 )
               }
             >
-              {needsRealChange(proposed)
-                ? 'Real umgesetzt – bestätigen'
-                : proposed.change
-                  ? 'Übernehmen'
-                  : 'Bedingung annehmen'}
+              {confirmLabel(proposed)}
             </Button>
             <Button
               variant="ghost"
               disabled={busy}
-              onClick={() =>
-                void run(
-                  () => gameRepository.skipEvent(session.id, session.revision, proposed.id),
-                  'Ereignis übersprungen.',
-                )
-              }
+              onClick={() => void run(() => skipEvent(session, proposed), 'Ereignis übersprungen.')}
             >
               Überspringen
             </Button>

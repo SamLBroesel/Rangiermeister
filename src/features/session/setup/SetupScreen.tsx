@@ -3,7 +3,12 @@
 // beim Laden und beim Ändern gleich aus. Bereiche (aufklappbar): 1. Optionen (inklusive
 // Spielmodus, Spielende und Ereignisse), 2. Verfügbare Fahrzeuge, 3. Aufstellplan.
 import { useState, type ReactNode } from 'react';
-import { loadBaseChances, loadTraitFrequencies } from '../../../app/eventFrequencies';
+import {
+  loadBaseChances,
+  loadEventSetup,
+  loadTraitFrequencies,
+  saveEventSetup,
+} from '../../../app/eventFrequencies';
 import { navigate } from '../../../app/navigation';
 import { notify, notifyError } from '../../../app/toasts';
 import type { Vehicle } from '../../../domain/fleet/vehicle';
@@ -156,7 +161,10 @@ export function SetupScreen(props: SetupScreenProps) {
   const [initial] = useState(() => initialGrid(props, maxLengthMm));
   const [grid, setGrid] = useState<SetupGrid>(initial.grid);
   const [options, setOptions] = useState<SetupOptions>(() => initialOptions(props));
-  const [playMode, setPlayMode] = useState<PlayModeValue>(defaultPlayMode);
+  const [playMode, setPlayMode] = useState<PlayModeValue>(() => ({
+    ...defaultPlayMode,
+    events: loadEventSetup(),
+  }));
   const [picking, setPicking] = useState<SlotRef | null>(null);
   const [confirmSave, setConfirmSave] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -265,6 +273,7 @@ export function SetupScreen(props: SetupScreenProps) {
         closedLocationIds: options.disabledLocationIds,
       });
       await layoutStateRepository.saveOptions(layout.id, options);
+      saveEventSetup(playMode.events);
       navigate({ name: 'session' });
     } catch (error) {
       notifyError(error);

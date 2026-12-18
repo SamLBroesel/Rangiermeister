@@ -30,7 +30,7 @@ import { eventOrderRulesKey } from '../../domain/session/events';
 import { useOrderGeneration, useReevaluation, useVariantSearch } from './useOrderGeneration';
 import { useNow } from '../../ui/useNow';
 import { currentPlayer, endConditionLabel, sessionEndStatus } from '../../domain/session/gameState';
-import { EventNotices, useEventProposal } from '../session/EventsPanel';
+import { EventDialog, EventNotices, useEventProposal } from '../session/EventsPanel';
 import { ScenarioFinish } from '../scenarios/ScenarioFinish';
 
 /**
@@ -111,6 +111,7 @@ function OffersOrEnd({ session, orders }: { session: Session; orders: readonly O
     return (
       <>
         <PageHeader kicker="Auftragsübersicht" title="Ereignis offen" />
+        <EventDialog session={session} orders={orders} />
         <EventNotices session={session} orders={orders} />
         <Button variant="primary" onClick={() => navigate({ name: 'session' })}>
           Zum Betriebstag

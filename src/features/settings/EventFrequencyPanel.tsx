@@ -22,6 +22,11 @@ export function EventFrequencyPanel() {
         Häufigkeiten (selten 1, normal 2, häufig 4 Anteile). Nicht anwendbare Ereignisse fallen
         heraus; ihr Anteil verteilt sich auf die übrigen.
       </p>
+      <p className="small">
+        Ereignisse gibt es nur in Betriebstagen, bei denen beim Aufstellen unter „Optionen“ der
+        Schalter „Betriebsbedingungen und Ereignisse“ eingeschaltet ist. Die Wahl wird für den
+        nächsten Betriebstag gemerkt.
+      </p>
       <BaseChanceSlider
         id="base-event-chance"
         label="Wahrscheinlichkeit eines Ereignisses"

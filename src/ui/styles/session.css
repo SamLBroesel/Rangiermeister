@@ -875,6 +875,35 @@
   height: 20px;
 }
 
+/* Fenster für ein vorgeschlagenes Ereignis: Stempel mit der Art, Erklärung, konkrete Wirkung. */
+.event-dialog {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.event-dialog__stamp {
+  justify-self: center;
+  padding: 0.2rem 0.9rem;
+  border: 3px double var(--color-brass);
+  border-radius: var(--radius-s);
+  color: var(--color-text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.event-dialog__text {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.event-dialog p {
+  margin: 0;
+}
+
 .event-card {
   margin: var(--space-2) 0;
   padding: var(--space-3);
