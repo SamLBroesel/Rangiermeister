@@ -4,6 +4,7 @@ import type { Scenario, ScenarioRun } from '../src/domain/session/scenario';
 import {
   defaultScenarioFilter,
   matchesFilter,
+  scenarioLocomotives,
   sortScenarios,
   type ScenarioFilter,
 } from '../src/features/scenarios/scenarioFilter';
@@ -27,16 +28,35 @@ function scenario(name: string, extra: Partial<Scenario>): Scenario {
     steps: [],
     runs: [],
     origin: 'builtIn',
+    locomotives: [],
+    vehicles: [],
     ...extra,
   } as unknown as Scenario;
 }
 
-const a = scenario('A', { difficulty: 'easy', durationMin: 15, steps: [{}, {}] as never });
+const loco = (id: string, name: string) => ({
+  locomotives: [{ vehicleId: id, traitId: 't' }],
+  vehicles: [{ id, name, kind: 'locomotive' }] as never,
+});
+const a = scenario('A', {
+  difficulty: 'easy',
+  durationMin: 15,
+  steps: [{}, {}] as never,
+  ...loco('br80', 'BR 80'),
+});
 const b = scenario('B', {
   difficulty: 'hard',
   durationMin: 60,
   steps: [{}] as never,
   runs: [run(50_000, 1), run(40_000, 2)],
+  locomotives: [
+    { vehicleId: 'g6', traitId: 't' },
+    { vehicleId: 'br80', traitId: 't' },
+  ],
+  vehicles: [
+    { id: 'g6', name: 'G6', kind: 'locomotive' },
+    { id: 'br80', name: 'BR 80', kind: 'locomotive' },
+  ] as never,
 });
 const c = scenario('C', {
   difficulty: 'medium',
@@ -44,6 +64,7 @@ const c = scenario('C', {
   origin: 'generated',
   steps: [{}, {}, {}] as never,
   runs: [run(70_000, 1)],
+  ...loco('g6', 'G6'),
 });
 const all = [a, b, c];
 
@@ -66,6 +87,16 @@ describe('Szenarienfilter', () => {
     expect(names(only({ played: 'unplayed' }))).toEqual(['A']);
     expect(names(only({ origin: 'generated' }))).toEqual(['C']);
     expect(names(only({ origin: 'builtIn', played: 'played' }))).toEqual(['B']);
+  });
+
+  it('Lok: ein Treffer unter den Loks des Szenarios reicht', () => {
+    expect(names(only({ locomotive: 'br80' }))).toEqual(['A', 'B']);
+    expect(names(only({ locomotive: 'g6' }))).toEqual(['B', 'C']);
+    expect(names(only({ locomotive: 'g6', difficulty: 'hard' }))).toEqual(['B']);
+    expect(scenarioLocomotives(all)).toEqual([
+      { id: 'br80', name: 'BR 80' },
+      { id: 'g6', name: 'G6' },
+    ]);
   });
 });
 

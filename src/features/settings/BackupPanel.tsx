@@ -81,8 +81,8 @@ export function BackupPanel() {
   return (
     <Panel title="Datensicherung">
       <p className="small">
-        Exportiert Anlagen, Fuhrpark, Fotos, Betriebstage, Aufträge, Historie, Szenarien und
-        Kampagnen als JSON-Datei. Dropbox-Zugangsdaten sind nie enthalten.
+        Exportiert Anlagen, Fuhrpark, Fotos, Betriebstage, Aufträge, Historie und Szenarien als
+        JSON-Datei. Dropbox-Zugangsdaten sind nie enthalten.
       </p>
       <div className="button-row">
         <Button icon="export" disabled={busy} onClick={() => void exportNow()}>

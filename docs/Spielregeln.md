@@ -25,7 +25,7 @@ Ein Auftrag beschreibt Quelle, Ziel, konkrete Wagen oder relative Positionen und
 Auftrag erst nach physischer Ausführung bestätigen. Abweichungen manuell erfassen; App prüft Zielzustand, nicht die reale Anlage per Sensor. Bei nicht erfassten Zwischenschritten ist Bestätigung eine Selbstauskunft. Abbruch führt zur Zustandserfassung, nicht zur automatischen Rücksetzung der realen Anlage.
 
 ## Modi
-Solo: ein Spieler. Abwechselnd: ein gemeinsamer Anlagenzustand, Spielerwechsel nach bestätigtem Auftrag (Entwurf). Kooperativ: gemeinsame Aufträge, gemeinsame Fahrzeugauswahl. Frei: keine Pflichtaufträge, Zustand manuell pflegen. Szenario: definierte Startlage und Ziele. Kampagne: Folge von Szenarien mit expliziter Übernahme des Endzustands. Keine Punkte oder Ranglisten im Grundspiel.
+Solo: ein Spieler. Abwechselnd: ein gemeinsamer Anlagenzustand, Spielerwechsel nach bestätigtem Auftrag (Entwurf). Kooperativ: gemeinsame Aufträge, gemeinsame Fahrzeugauswahl. Frei: keine Pflichtaufträge, Zustand manuell pflegen. Szenario: definierte Startlage und Ziele. Keine Punkte oder Ranglisten im Grundspiel.
 
 ## Ende
 Jederzeit, nach konfigurierter Zahl abgeschlossener Aufträge oder nach Dauer; laufenden Auftrag abschließen oder abbrechen und Istzustand erfassen. Historie enthält Aufträge, Fahrzeuge und Ereignisse, keine Leistungswertung.

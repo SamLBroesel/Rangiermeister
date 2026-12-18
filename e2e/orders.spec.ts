@@ -253,6 +253,8 @@ test('Aufträge: nur Angebote mit Lösungsnachweis, Schwierigkeit aus der Aufste
   await filters.getByLabel('Herkunft').selectOption('session');
   await expect(own).toBeVisible();
   await expect(builtIn).toHaveCount(0);
+  // Lok: alle Loks der Szenarien stehen zur Wahl.
+  await expect(filters.getByLabel('Lok').locator('option')).not.toHaveCount(1);
   await filters.getByLabel('Sortierung').selectOption('steps');
   await filters.getByLabel('Richtung').selectOption('desc');
   await filters.getByRole('button', { name: 'Zurücksetzen' }).click();

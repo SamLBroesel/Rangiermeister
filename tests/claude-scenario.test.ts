@@ -135,4 +135,23 @@ describe('Szenario generieren', () => {
     );
     expect(result).toEqual({ ok: false, message: 'Startlage überbelegt.', attempts: 3 });
   });
+
+  it('gewünschte Lok: steht sie im Wunsch und fehlt im Szenario, wird nachgefordert', async () => {
+    const withLoco = { ...answer('Mit BR 80'), locomotives: ['L', 'B80'] };
+    withLoco.start = [{ locationId: 'shed', vehicleIds: ['L', 'B80'] }, withLoco.start[1]!];
+    responses.push(answer('Ohne'), withLoco);
+    const compiled: string[] = [];
+    const result = await generateScenario({
+      ...request((title) => {
+        compiled.push(title);
+        return solved([6, 7, 8, 5]);
+      }),
+      fleet: [{ id: 'B80', kind: 'locomotive', name: 'BR 80' }] as never,
+      requiredLocomotiveId: 'B80',
+    });
+    expect(String(requests[0]!.messages[0]!.content)).toMatch(/unbedingt die Lok B80 \(„BR 80“\)/);
+    expect(String(requests[1]!.messages.at(-1)!.content)).toMatch(/Lok B80 muss/);
+    expect(compiled).toEqual(['Mit BR 80']);
+    expect(result).toMatchObject({ ok: true, attempts: 2, definition: { title: 'Mit BR 80' } });
+  });
 });

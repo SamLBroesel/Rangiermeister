@@ -186,21 +186,12 @@ describe('Szenarien im Abgleich', () => {
         runs: [run('sb', '2026-12-17T08:10:00.000Z', 1, 'André')],
       }),
     );
-    await put(a, 'campaigns', {
-      ...scenario('k1', 1),
-      name: 'Woche',
-      scenarioIds: ['zufall-a', 'andere'],
-    });
     expect(await repo.consolidateBuiltIns()).toBe(2);
     const list = await repo.listScenarios();
     expect(list.map((entry) => entry.id)).toEqual(['builtin-montagmorgen']);
     expect(list[0]?.runs?.map((r) => [r.sessionId, r.number, r.playerName])).toEqual([
       ['sb', 1, 'André'],
       ['sa', 2, undefined],
-    ]);
-    expect((await get(a, 'campaigns', 'k1'))?.scenarioIds).toEqual([
-      'builtin-montagmorgen',
-      'andere',
     ]);
     expect((await repo.getScenario('zufall-a'))?.id).toBe('builtin-montagmorgen');
     expect(await repo.consolidateBuiltIns()).toBe(0);

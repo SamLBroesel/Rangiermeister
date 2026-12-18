@@ -126,8 +126,6 @@ function OpenSession({ session }: { session: Session }) {
             {gameModeLabels[session.mode]} · {endConditionLabel(session.settings.endCondition)}
             {end.progress && ` (${end.progress})`}
             {session.scenario && ` · „${session.scenario.name}“`}
-            {session.scenario?.campaign &&
-              ` · Kampagne „${session.scenario.campaign.name}“, Kapitel ${session.scenario.campaign.chapter + 1}`}
             {session.players && ` · Spieler: ${session.players.join(', ')}`}
             {player && (
               <>

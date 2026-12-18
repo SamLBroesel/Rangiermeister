@@ -1,4 +1,4 @@
-// Szenarien und Kampagnen: anlegen (aus einem gespielten Betriebstag), auflisten, löschen
+// Szenarien: anlegen (aus einem gespielten Betriebstag), auflisten, löschen
 // (Tombstone) und als Aufstellungsentwurf starten. Die reale Aufstellung bestätigt der Spieler wie
 // bei jedem Betriebstag.
 import { createId, newMeta, systemClock, tombstone, touch, type Clock } from '../domain/entity';
@@ -8,8 +8,6 @@ import {
   mergeRuns,
   scenarioFromSession,
   scenarioSchemaVersion,
-  takeoverProblem,
-  type Campaign,
   type Scenario,
   type ScenarioDraft,
 } from '../domain/session/scenario';
@@ -25,12 +23,6 @@ import { SessionError } from './sessions';
 const newest = <T extends { updatedAt: string }>(a: T, b: T) =>
   b.updatedAt.localeCompare(a.updatedAt);
 
-export interface StartOptions {
-  campaign?: { campaignId: string; name: string; chapter: number };
-  /** Endzustand dieses beendeten Betriebstags ausdrücklich als Startlage übernehmen. */
-  takeoverFromSessionId?: string;
-}
-
 export class ScenarioRepository {
   constructor(
     readonly db: RangiermeisterDatabase,
@@ -39,10 +31,6 @@ export class ScenarioRepository {
 
   async listScenarios(): Promise<Scenario[]> {
     return (await this.db.scenarios.toArray()).filter((s) => !s.deleted).sort(newest);
-  }
-
-  async listCampaigns(): Promise<Campaign[]> {
-    return (await this.db.campaigns.toArray()).filter((c) => !c.deleted).sort(newest);
   }
 
   async createFromSession(sessionId: string, name: string, description = ''): Promise<Scenario> {
@@ -105,7 +93,7 @@ export class ScenarioRepository {
 
   /**
    * Mitgeliefertes Szenario übernehmen bzw. auf einen neuen Stand der Vorlage bringen. Gespielte
-   * Läufe bleiben erhalten; die ID bleibt stabil, damit Läufe und Kampagnen gültig bleiben.
+   * Läufe bleiben erhalten; die ID bleibt stabil, damit Läufe gültig bleiben.
    */
   async upsertBuiltIn(draft: ScenarioDraft & { builtInId: string }): Promise<Scenario> {
     await this.consolidateBuiltIns();
@@ -123,11 +111,11 @@ export class ScenarioRepository {
   /**
    * Mitgelieferte Szenarien unter ihrer festen ID zusammenführen. Ältere Stände legten sie je
    * Gerät mit zufälliger ID an; nach dem Abgleich gab es sie dann doppelt. Der neueste Stand gilt,
-   * Läufe aller Kopien bleiben erhalten, Kampagnen zeigen auf die feste ID, die Kopien werden
+   * Läufe aller Kopien bleiben erhalten, die Kopien werden
    * gelöscht (Tombstone, damit es auch auf den anderen Geräten aufgeräumt wird).
    */
   async consolidateBuiltIns(): Promise<number> {
-    return this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
+    return this.db.transaction('rw', this.db.scenarios, async () => {
       const rows = (await this.db.scenarios.toArray()).filter((s) => s.builtInId);
       const groups = new Map<string, Scenario[]>();
       for (const row of rows) {
@@ -159,15 +147,7 @@ export class ScenarioRepository {
           deleted: false,
           runs: mergeRuns(...live.map((s) => s.runs ?? [])),
         });
-        const strayIds = new Set(strays.map((s) => s.id));
         for (const stray of strays) await this.db.scenarios.put(tombstone(stray, this.clock));
-        for (const campaign of await this.db.campaigns.toArray()) {
-          if (campaign.deleted || !campaign.scenarioIds.some((x) => strayIds.has(x))) continue;
-          await this.db.campaigns.put({
-            ...touch(campaign, this.clock),
-            scenarioIds: campaign.scenarioIds.map((x) => (strayIds.has(x) ? id : x)),
-          });
-        }
         merged += strays.length;
       }
       return merged;
@@ -175,49 +155,15 @@ export class ScenarioRepository {
   }
 
   async deleteScenario(id: string): Promise<void> {
-    await this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
+    await this.db.transaction('rw', this.db.scenarios, async () => {
       const scenario = await this.db.scenarios.get(id);
       if (!scenario || scenario.deleted) return;
-      const used = (await this.listCampaigns()).find((c) => c.scenarioIds.includes(id));
-      if (used) throw new SessionError(`Das Szenario gehört zur Kampagne „${used.name}“.`);
       await this.db.scenarios.put(tombstone(scenario, this.clock));
     });
   }
 
-  async createCampaign(name: string, scenarioIds: readonly string[]): Promise<Campaign> {
-    const trimmed = name.trim();
-    if (!trimmed) throw new SessionError('Bitte einen Namen angeben.');
-    if (scenarioIds.length < 2)
-      throw new SessionError('Eine Kampagne braucht mindestens zwei Szenarien.');
-    return this.db.transaction('rw', [this.db.scenarios, this.db.campaigns], async () => {
-      for (const id of scenarioIds) {
-        const scenario = await this.db.scenarios.get(id);
-        if (!scenario || scenario.deleted) throw new NotFoundError('Ein Szenario');
-      }
-      const campaign: Campaign = {
-        ...newMeta(scenarioSchemaVersion, this.clock),
-        name: trimmed,
-        scenarioIds: [...scenarioIds],
-      };
-      await this.db.campaigns.add(campaign);
-      return campaign;
-    });
-  }
-
-  async deleteCampaign(id: string): Promise<void> {
-    await this.db.transaction('rw', this.db.campaigns, async () => {
-      const campaign = await this.db.campaigns.get(id);
-      if (campaign && !campaign.deleted)
-        await this.db.campaigns.put(tombstone(campaign, this.clock));
-    });
-  }
-
   /** Szenario als Aufstellungsentwurf anlegen (ersetzt einen anderen Entwurf). */
-  async startScenario(
-    scenarioId: string,
-    system: TrackSystem,
-    options: StartOptions = {},
-  ): Promise<Session> {
+  async startScenario(scenarioId: string, system: TrackSystem): Promise<Session> {
     return this.db.transaction(
       'rw',
       [this.db.sessions, this.db.scenarios, this.db.history],
@@ -234,14 +180,7 @@ export class ScenarioRepository {
         if (!validateLayout(scenario.layout, system).canRelease) {
           throw new SessionError('Die Anlage des Szenarios ist nicht fehlerfrei prüfbar.');
         }
-        let start = scenario.start;
-        if (options.takeoverFromSessionId) {
-          const previous = await this.db.sessions.get(options.takeoverFromSessionId);
-          if (!previous || previous.deleted) throw new NotFoundError('Das vorige Kapitel');
-          const problem = takeoverProblem(previous, scenario);
-          if (problem) throw new SessionError(problem);
-          start = previous.placements;
-        }
+        const start = scenario.start;
         const model = createModel(buildNetwork(scenario.layout, system), scenario.vehicles);
         const problems = checkCapturedState(scenario.layout, model, start, (id) => id);
         if (problems.length > 0) {
@@ -283,7 +222,6 @@ export class ScenarioRepository {
             progress: 0,
             ...(scenario.intro ? { intro: scenario.intro } : {}),
             ...(scenario.outro ? { outro: scenario.outro } : {}),
-            ...(options.campaign ? { campaign: options.campaign } : {}),
           },
         };
         await this.db.sessions.add(session);
@@ -294,7 +232,7 @@ export class ScenarioRepository {
           action: 'scenarioPrepared',
           stateRevision: 0,
           at: session.createdAt,
-          summary: `Szenario „${scenario.name}“ vorbereitet${options.campaign ? ` (Kampagne „${options.campaign.name}“, Kapitel ${options.campaign.chapter + 1})` : ''}${options.takeoverFromSessionId ? ', Endzustand des vorigen Kapitels übernommen' : ''}.`,
+          summary: `Szenario „${scenario.name}“ vorbereitet.`,
         });
         return session;
       },

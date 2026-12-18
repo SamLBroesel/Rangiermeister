@@ -1,9 +1,7 @@
-// Szenarien und Kampagnen (Phase 6). Ein Szenario hat eine definierte Startlage und eine feste
+// Szenarien (Phase 6). Ein Szenario hat eine definierte Startlage und eine feste
 // Folge von Aufträgen. Es entsteht aus einem gespielten Betriebstag: Startlage = bestätigte
 // Aufstellung, Ziele = erledigte Aufträge. Beim Spielen wird jeder Schritt mit unverändertem Ziel
 // aus dem dann aktuellen Zustand neu gelöst und geprüft; ungeprüfte Schritte werden nie angeboten.
-// Eine Kampagne ist eine Folge von Szenarien; der Endzustand eines Kapitels wird nur nach
-// ausdrücklicher Wahl übernommen (Kampagnenregeln: Entwurf).
 import type { EntityMeta } from '../entity';
 import type { Difficulty } from '../shunting/order';
 import type { LayoutContent } from '../track/layout';
@@ -161,6 +159,10 @@ export function formatDuration(ms: number): string {
   return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
 }
 
+/**
+ * Kampagne (entfernt am 18.12.2026). Bleibt nur, damit gespeicherte Altdaten in Datenbank,
+ * Abgleich und Sicherung lesbar bleiben; die App legt keine mehr an.
+ */
 export interface Campaign extends EntityMeta {
   name: string;
   scenarioIds: string[];
@@ -211,39 +213,4 @@ export function scenarioFromSession(
       origin: 'session',
     },
   };
-}
-
-/**
- * Darf der Endzustand eines beendeten Kapitels als Startlage des Szenarios übernommen werden?
- * Gleiche Anlage (Inhalt) und gleiche Fahrzeuge sind Voraussetzung. null = ja, sonst Grund.
- */
-export function takeoverProblem(previous: Session, scenario: Scenario): string | null {
-  if (previous.status !== 'ended') return 'Das vorige Kapitel ist noch nicht beendet.';
-  if (
-    previous.layoutId !== scenario.layoutId ||
-    JSON.stringify(previous.layout) !== JSON.stringify(scenario.layout)
-  ) {
-    return 'Das Szenario nutzt eine andere Anlage oder einen anderen Anlagenstand.';
-  }
-  const ids = (list: readonly { id: string }[]) =>
-    list
-      .map((entry) => entry.id)
-      .sort()
-      .join();
-  if (ids(previous.vehicles) !== ids(scenario.vehicles)) {
-    return 'Die Fahrzeuge des vorigen Kapitels stimmen nicht mit dem Szenario überein.';
-  }
-  return null;
-}
-
-/** Abgeschlossene Kapitel einer Kampagne: beendete Szenario-Betriebstage mit allen Schritten. */
-export function completedChapters(campaignId: string, sessions: readonly Session[]): Session[] {
-  return sessions
-    .filter(
-      (session) =>
-        session.status === 'ended' &&
-        session.scenario?.campaign?.campaignId === campaignId &&
-        session.scenario.progress >= session.scenario.steps.length,
-    )
-    .sort((a, b) => (a.scenario?.campaign?.chapter ?? 0) - (b.scenario?.campaign?.chapter ?? 0));
 }

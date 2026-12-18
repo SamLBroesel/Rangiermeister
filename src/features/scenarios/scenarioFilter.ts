@@ -30,6 +30,8 @@ export interface ScenarioFilter {
   played: 'all' | 'played' | 'unplayed';
   origin: ScenarioOrigin | 'all';
   duration: DurationRange | 'all';
+  /** Fahrzeug-ID einer Lok, die im Szenario mitfährt. */
+  locomotive: string;
   sort: SortKey;
   direction: SortDirection;
 }
@@ -39,9 +41,25 @@ export const defaultScenarioFilter: ScenarioFilter = {
   played: 'all',
   origin: 'all',
   duration: 'all',
+  locomotive: 'all',
   sort: 'standard',
   direction: 'asc',
 };
+
+/** Loks aller Szenarien (je Fahrzeug-ID einmal), nach Namen sortiert. */
+export function scenarioLocomotives(
+  scenarios: readonly Scenario[],
+): { id: string; name: string }[] {
+  const found = new Map<string, string>();
+  for (const scenario of scenarios)
+    for (const loco of scenario.locomotives) {
+      const vehicle = scenario.vehicles.find((entry) => entry.id === loco.vehicleId);
+      if (!found.has(loco.vehicleId)) found.set(loco.vehicleId, vehicle?.name ?? loco.vehicleId);
+    }
+  return [...found]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+}
 
 /** Ist ein Filter gesetzt (Sortierung zählt nicht)? */
 export function isFiltered(filter: ScenarioFilter): boolean {
@@ -49,7 +67,8 @@ export function isFiltered(filter: ScenarioFilter): boolean {
     filter.difficulty !== 'all' ||
     filter.played !== 'all' ||
     filter.origin !== 'all' ||
-    filter.duration !== 'all'
+    filter.duration !== 'all' ||
+    filter.locomotive !== 'all'
   );
 }
 
@@ -59,6 +78,11 @@ export function matchesFilter(scenario: Scenario, filter: ScenarioFilter): boole
   if (filter.played === 'played' && runs === 0) return false;
   if (filter.played === 'unplayed' && runs > 0) return false;
   if (filter.origin !== 'all' && (scenario.origin ?? 'session') !== filter.origin) return false;
+  if (
+    filter.locomotive !== 'all' &&
+    !scenario.locomotives.some((loco) => loco.vehicleId === filter.locomotive)
+  )
+    return false;
   if (filter.duration !== 'all') {
     const range = durationRanges[filter.duration];
     const minutes = scenario.durationMin;
@@ -137,6 +161,10 @@ export function loadScenarioFilter(): ScenarioFilter {
       played: pick('played', ['all', 'played', 'unplayed']),
       origin: pick('origin', ['all', 'session', 'builtIn', 'generated']),
       duration: pick('duration', ['all', ...Object.keys(durationRanges)]),
+      locomotive:
+        typeof stored.locomotive === 'string' && stored.locomotive
+          ? stored.locomotive
+          : defaultScenarioFilter.locomotive,
       sort: pick('sort', Object.keys(sortLabels)),
       direction: pick('direction', ['asc', 'desc']),
     };

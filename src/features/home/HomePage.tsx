@@ -35,7 +35,7 @@ export function HomePage() {
       : 'Gleispläne verwalten',
     Lokomotiven: value ? `${value.locomotives} im Fuhrpark` : 'Eigene Loks',
     Güterwagen: value ? `${value.wagons} im Fuhrpark` : 'Eigene Wagen',
-    Szenarien: 'Feste Startlagen und Kampagnen',
+    Szenarien: 'Feste Startlagen mit Geschichte',
     Historie: 'Betriebstage, Aufträge, Ereignisse',
     Einstellungen: 'Darstellung, Dropbox, Speicher',
   };

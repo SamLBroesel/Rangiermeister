@@ -71,6 +71,8 @@ export interface GenerateRequest {
   difficulty: Difficulty;
   duration: DurationChoice;
   locomotiveCount: number;
+  /** Optional: Lok (Fahrzeug-ID), die im Szenario mitfahren muss. */
+  requiredLocomotiveId?: string;
   /** Optionaler Wunsch, z. B. „Kohle für den Winter“. */
   theme: string;
   /** Fahrten für einen einzelnen Wagen zwischen zwei Standorten (Hinweis für Claude). */
@@ -151,8 +153,20 @@ ${travel}
 Gewünscht:
 - Schwierigkeit: ${difficultyLabels[request.difficulty]} (${targetMoves[request.difficulty]})
 - Dauer: etwa ${duration.minutes} Minuten (Faustregel: 1 Minute je Fahrt plus 2 Minuten je Auftrag), also ${duration.steps[0]} bis ${duration.steps[1]} Aufträge
-- Loks: ${request.locomotiveCount}
+- Loks: ${request.locomotiveCount}${requiredLocomotive(request)}
 ${request.theme.trim() ? `- Thema: ${request.theme.trim()}` : '- Thema: frei'}`;
+}
+
+function requiredLocomotive(request: GenerateRequest): string {
+  const id = request.requiredLocomotiveId;
+  if (!id) return '';
+  const name = request.fleet.find((vehicle) => vehicle.id === id)?.name ?? id;
+  return `, darunter unbedingt die Lok ${id} („${name}“)`;
+}
+
+function missingLocomotive(definition: ScenarioDefinition, request: GenerateRequest): boolean {
+  const id = request.requiredLocomotiveId;
+  return Boolean(id && !definition.locomotives.includes(id));
 }
 
 function feedback(
@@ -228,6 +242,15 @@ export async function generateScenario(request: GenerateRequest): Promise<Genera
         role: 'user',
         content: `${lastProblem}\n\nBitte vollständig korrigiert liefern.`,
       });
+      continue;
+    }
+    if (missingLocomotive(parsed.data, request)) {
+      lastProblem = 'Die gewünschte Lok fährt im Szenario nicht mit.';
+      if (attempt < maxAttempts)
+        messages.push({
+          role: 'user',
+          content: `Die Lok ${request.requiredLocomotiveId} muss unter den Loks des Szenarios sein (locomotives und Startlage). Bitte vollständig korrigiert liefern.`,
+        });
       continue;
     }
     request.onStatus(`Der Solver prüft das Szenario „${parsed.data.title}“ Schritt für Schritt …`);

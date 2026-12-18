@@ -1,5 +1,5 @@
 // Szenarien (docs/Szenarien.md): alle Szenarien mit Schwierigkeit, Dauer, Anzahl gespielt und
-// Bestzeit; Info-Dialog mit Geschichte und Rangliste; Generieren mit Claude; Kampagnen.
+// Bestzeit; Info-Dialog mit Geschichte und Rangliste; Filter und Sortierung; Generieren mit Claude.
 // Mitgelieferte Szenarien werden beim Öffnen der Seite gegen die aktuelle Anlage geprüft und
 // übernommen; Szenarien aus Betriebstagen entstehen in der Historie.
 import { useEffect, useRef, useState } from 'react';
@@ -9,22 +9,18 @@ import { notify, notifyError } from '../../app/toasts';
 import {
   bestRun,
   builtInScenarioId,
-  completedChapters,
   formatDuration,
   rankedRuns,
   scenarioOriginLabels,
-  takeoverProblem,
-  type Campaign,
   type Scenario,
 } from '../../domain/session/scenario';
-import type { Session } from '../../domain/session/session';
 import { difficultyLabels } from '../../domain/shunting/order';
 import { plural } from '../../domain/text';
 import { builtInScenarios, type BuiltInScenario } from '../../library/scenarioLibrary';
 import { findTrackSystem } from '../../library/trackSystems';
 import { scenarioRepository, sessionRepository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Button, Dialog, Notice, Panel, Tag, Toggle } from '../../ui/components';
+import { Button, Dialog, Notice, Panel, Tag } from '../../ui/components';
 import { DifficultyPlate } from '../orders/OrderCard';
 import { GenerateDialog } from './GenerateDialog';
 import {
@@ -34,6 +30,7 @@ import {
   loadScenarioFilter,
   matchesFilter,
   saveScenarioFilter,
+  scenarioLocomotives,
   sortLabels,
   sortScenarios,
   type ScenarioFilter,
@@ -118,7 +115,6 @@ export function ScenariosPage() {
   const data = useLiveQuery(
     async () => ({
       scenarios: await scenarioRepository.listScenarios(),
-      campaigns: await scenarioRepository.listCampaigns(),
       sessions: await sessionRepository.listSessions(),
     }),
     'scenarios-page',
@@ -126,7 +122,7 @@ export function ScenariosPage() {
   const preparation = useBuiltInPreparation(data.status === 'ready' ? data.value.scenarios : null);
   if (data.status === 'loading') return <p className="muted">Lädt …</p>;
   if (data.status === 'error') return <p role="alert">Szenarien konnten nicht geladen werden.</p>;
-  const { scenarios, campaigns, sessions } = data.value;
+  const { scenarios, sessions } = data.value;
   const running = sessions.some((session) => session.status === 'active');
   const pendingBuiltIns = builtInScenarios().filter(
     (builtIn) => !scenarios.some((scenario) => scenario.builtInId === builtIn.builtInId),
@@ -170,6 +166,7 @@ export function ScenariosPage() {
           <ScenarioFilterBar
             filter={filter}
             onChange={setFilter}
+            locomotives={scenarioLocomotives(scenarios)}
             shown={ordered.length}
             total={scenarios.length}
           />
@@ -196,16 +193,6 @@ export function ScenariosPage() {
           </ul>
         )}
       </Panel>
-      {campaigns.map((campaign) => (
-        <CampaignPanel
-          key={campaign.id}
-          campaign={campaign}
-          scenarios={scenarios}
-          sessions={sessions}
-          disabled={running}
-        />
-      ))}
-      <NewCampaign scenarios={scenarios} />
       {generating && <GenerateDialog apiKey={apiKey} onClose={() => setGenerating(false)} />}
     </>
   );
@@ -214,11 +201,13 @@ export function ScenariosPage() {
 function ScenarioFilterBar({
   filter,
   onChange,
+  locomotives,
   shown,
   total,
 }: {
   filter: ScenarioFilter;
   onChange: (change: Partial<ScenarioFilter>) => void;
+  locomotives: { id: string; name: string }[];
   shown: number;
   total: number;
 }) {
@@ -252,6 +241,25 @@ function ScenarioFilterBar({
           {Object.entries(durationRanges).map(([value, range]) => (
             <option key={value} value={value}>
               {range.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-inline">
+        <span>Lok</span>
+        <select
+          className="input"
+          value={filter.locomotive}
+          onChange={(event) => onChange({ locomotive: event.target.value })}
+        >
+          <option value="all">alle</option>
+          {filter.locomotive !== 'all' &&
+            !locomotives.some((loco) => loco.id === filter.locomotive) && (
+              <option value={filter.locomotive}>(nicht mehr vorhanden)</option>
+            )}
+          {locomotives.map((loco) => (
+            <option key={loco.id} value={loco.id}>
+              {loco.name}
             </option>
           ))}
         </select>
@@ -322,13 +330,10 @@ function ScenarioFilterBar({
   );
 }
 
-async function start(
-  scenario: Scenario,
-  options: Parameters<typeof scenarioRepository.startScenario>[2],
-) {
+async function start(scenario: Scenario) {
   const system = findTrackSystem(scenario.trackSystemId);
   if (!system) throw new Error(`Gleissystem „${scenario.trackSystemId}“ fehlt.`);
-  await scenarioRepository.startScenario(scenario.id, system, options);
+  await scenarioRepository.startScenario(scenario.id, system);
   notify(`Szenario „${scenario.name}“ vorbereitet. Fahrzeuge jetzt real aufstellen.`);
   navigate({ name: 'session' });
 }
@@ -394,7 +399,7 @@ function ScenarioCard({ scenario, disabled }: { scenario: Scenario; disabled: bo
           icon="play"
           disabled={disabled}
           title={disabled ? 'Es läuft ein Betriebstag.' : undefined}
-          onClick={() => void start(scenario, {}).catch(notifyError)}
+          onClick={() => void start(scenario).catch(notifyError)}
         >
           Starten
         </Button>
@@ -481,143 +486,5 @@ function ScenarioInfo({ scenario, onClose }: { scenario: Scenario; onClose: () =
         übersprungenem Auftrag zählen als gespielt, aber ohne Ranglistenplatz.
       </p>
     </Dialog>
-  );
-}
-
-function CampaignPanel({
-  campaign,
-  scenarios,
-  sessions,
-  disabled,
-}: {
-  campaign: Campaign;
-  scenarios: readonly Scenario[];
-  sessions: readonly Session[];
-  disabled: boolean;
-}) {
-  const [takeover, setTakeover] = useState(true);
-  const done = completedChapters(campaign.id, sessions);
-  const chapter = done.length;
-  const next = scenarios.find((s) => s.id === campaign.scenarioIds[chapter]);
-  const previous = done.at(-1);
-  const problem = previous && next ? takeoverProblem(previous, next) : null;
-  const canTakeover = Boolean(previous && next && !problem);
-  return (
-    <Panel title={`Kampagne: ${campaign.name}`}>
-      <p className="small">
-        <Tag>Entwurf</Tag> Kapitel {Math.min(chapter + 1, campaign.scenarioIds.length)} von{' '}
-        {campaign.scenarioIds.length}. Der Endzustand eines Kapitels wird nur übernommen, wenn das
-        ausdrücklich gewählt ist.
-      </p>
-      <ol className="campaign-chapters">
-        {campaign.scenarioIds.map((id, index) => (
-          <li key={`${id}-${index}`}>
-            {scenarios.find((s) => s.id === id)?.name ?? 'Szenario fehlt'}
-            {index < chapter && ' ✓'}
-          </li>
-        ))}
-      </ol>
-      {next ? (
-        <>
-          {previous && (
-            <Toggle
-              label="Endzustand des vorigen Kapitels übernehmen"
-              description={
-                problem ?? 'Die Fahrzeuge bleiben stehen, wie das vorige Kapitel endete.'
-              }
-              checked={canTakeover && takeover}
-              disabled={!canTakeover}
-              onChange={setTakeover}
-            />
-          )}
-          <Button
-            variant="primary"
-            icon="play"
-            disabled={disabled}
-            onClick={() =>
-              void start(next, {
-                campaign: { campaignId: campaign.id, name: campaign.name, chapter },
-                ...(canTakeover && takeover && previous
-                  ? { takeoverFromSessionId: previous.id }
-                  : {}),
-              }).catch(notifyError)
-            }
-          >
-            Kapitel {chapter + 1} starten
-          </Button>
-        </>
-      ) : (
-        <Notice tone="success">Kampagne abgeschlossen.</Notice>
-      )}
-      <Button
-        variant="ghost"
-        onClick={() =>
-          void scenarioRepository
-            .deleteCampaign(campaign.id)
-            .then(() => notify('Kampagne gelöscht.'))
-            .catch(notifyError)
-        }
-      >
-        Kampagne löschen
-      </Button>
-    </Panel>
-  );
-}
-
-function NewCampaign({ scenarios }: { scenarios: readonly Scenario[] }) {
-  const [name, setName] = useState('');
-  const [chosen, setChosen] = useState<string[]>([]);
-  if (scenarios.length < 2) return null;
-  return (
-    <Panel title="Neue Kampagne">
-      <label className="select-inline">
-        <span>Name</span>
-        <input
-          className="input"
-          value={name}
-          maxLength={60}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      <fieldset className="event-kinds">
-        <legend>Szenarien in Reihenfolge der Auswahl</legend>
-        {scenarios.map((scenario) => {
-          const position = chosen.indexOf(scenario.id);
-          return (
-            <label key={scenario.id} className="event-kinds__item">
-              <input
-                type="checkbox"
-                checked={position >= 0}
-                onChange={(event) =>
-                  setChosen((old) =>
-                    event.target.checked
-                      ? [...old, scenario.id]
-                      : old.filter((id) => id !== scenario.id),
-                  )
-                }
-              />
-              {position >= 0 && `${position + 1}. `}
-              {scenario.name}
-            </label>
-          );
-        })}
-      </fieldset>
-      <Button
-        variant="primary"
-        disabled={chosen.length < 2 || !name.trim()}
-        onClick={() =>
-          void scenarioRepository
-            .createCampaign(name, chosen)
-            .then(() => {
-              notify('Kampagne angelegt.');
-              setName('');
-              setChosen([]);
-            })
-            .catch(notifyError)
-        }
-      >
-        Kampagne anlegen
-      </Button>
-    </Panel>
   );
 }

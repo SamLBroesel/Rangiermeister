@@ -42,7 +42,7 @@ aktuellen Zustand neu gelöst und geprüft (`reevaluateOffer`). Dann gibt es dre
 
 Ungeprüfte Schritte werden nie angeboten. Mit dem letzten Schritt ist das Spielende erreicht.
 
-**Kampagne.** Eine Folge von mindestens zwei Szenarien. Ein Kapitel ist abgeschlossen, wenn sein
+**Kampagne** (am 18.12.2026 entfernt, siehe docs/Szenarien.md). Eine Folge von mindestens zwei Szenarien. Ein Kapitel ist abgeschlossen, wenn sein
 Betriebstag beendet ist und alle Schritte erledigt oder übersprungen sind. Beim nächsten Kapitel
 kann der Endzustand des vorigen ausdrücklich übernommen werden. Voraussetzung: gleicher
 Anlageninhalt und gleiche Fahrzeuge (`takeoverProblem`). Andernfalls startet das Kapitel mit der

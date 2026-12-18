@@ -642,7 +642,7 @@ describe('Phase 6: Spieler, Ereignisse, Szenarien', () => {
     expect((await sessions.listHistory(session.id)).at(-1)?.action).toBe('eventConfirmed');
   });
 
-  it('Szenario: aus Betriebstag speichern, starten, Schritte der Reihe nach, Kampagne mit Übernahme', async () => {
+  it('Szenario: aus Betriebstag speichern, starten, Schritte der Reihe nach, nur ein Betriebstag zugleich', async () => {
     const session = await activeSession();
     const [w1, w2] = wagonsOf(session);
     if (!w1 || !w2) throw new Error();
@@ -688,22 +688,11 @@ describe('Phase 6: Spieler, Ereignisse, Szenarien', () => {
     await sessions.endSession(free.id, free.revision);
 
     const second = await scenarios.createFromSession(session.id, 'Zweites');
-    const campaign = await scenarios.createCampaign('Woche', [scenario.id, second.id]);
-    const chapter1 = await scenarios.startScenario(scenario.id, system, {
-      campaign: { campaignId: campaign.id, name: 'Woche', chapter: 0 },
-    });
-    const c1 = await sessions.confirmSetup(chapter1.id, chapter1.revision);
-    const moved = allIn(c1, [w2, w1, ...wagonsOf(c1).filter((w) => w !== w1 && w !== w2)]);
-    const recorded = await game.recordState(c1.id, c1.revision, moved, system);
-    await expect(
-      scenarios.startScenario(second.id, system, { takeoverFromSessionId: c1.id }),
-    ).rejects.toThrow(/läuft bereits/);
-    await sessions.endSession(recorded.id, recorded.revision);
-    const chapter2 = await scenarios.startScenario(second.id, system, {
-      campaign: { campaignId: campaign.id, name: 'Woche', chapter: 1 },
-      takeoverFromSessionId: c1.id,
-    });
-    expect(chapter2.placements).toEqual(moved);
-    expect(chapter2.scenario?.campaign?.chapter).toBe(1);
+    const first = await scenarios.startScenario(scenario.id, system);
+    const running = await sessions.confirmSetup(first.id, first.revision);
+    await expect(scenarios.startScenario(second.id, system)).rejects.toThrow(/läuft bereits/);
+    await sessions.endSession(running.id, running.revision);
+    const next = await scenarios.startScenario(second.id, system);
+    expect(next.placements).toEqual(second.start);
   });
 });

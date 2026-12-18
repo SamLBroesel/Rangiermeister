@@ -1,4 +1,5 @@
-// Szenario mit Claude generieren: Anlage, Schwierigkeit, Dauer, Loks und optionales Thema wählen.
+// Szenario mit Claude generieren: Anlage, Schwierigkeit, Dauer, Loks (optional eine bestimmte Lok,
+// die mitfahren muss) und optionales Thema wählen.
 // Claude liefert Geschichte und Ziele, der Solver prüft im Worker; gespeichert wird nur ein
 // geprüftes Szenario.
 import { useEffect, useRef, useState } from 'react';
@@ -49,6 +50,7 @@ export function GenerateDialog({ apiKey, onClose }: { apiKey: string; onClose: (
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [duration, setDuration] = useState<DurationChoice>('medium');
   const [locomotiveCount, setLocomotiveCount] = useState(1);
+  const [requiredLoco, setRequiredLoco] = useState('');
   const [theme, setTheme] = useState('');
   const [phase, setPhase] = useState<Phase>({ status: 'idle' });
   const abort = useRef<AbortController | null>(null);
@@ -56,7 +58,9 @@ export function GenerateDialog({ apiKey, onClose }: { apiKey: string; onClose: (
 
   const ready = data.status === 'ready' ? data.value : null;
   const layout = ready?.layouts.find((entry) => entry.id === layoutId) ?? ready?.layouts[0];
-  const locoCount = ready?.fleet.filter((vehicle) => vehicle.kind === 'locomotive').length ?? 0;
+  const locos = ready?.fleet.filter((vehicle) => vehicle.kind === 'locomotive') ?? [];
+  const locoCount = locos.length;
+  const requiredLocomotiveId = locos.some((loco) => loco.id === requiredLoco) ? requiredLoco : '';
   const running = phase.status === 'running';
 
   const run = async () => {
@@ -89,6 +93,7 @@ export function GenerateDialog({ apiKey, onClose }: { apiKey: string; onClose: (
         difficulty,
         duration,
         locomotiveCount,
+        ...(requiredLocomotiveId ? { requiredLocomotiveId } : {}),
         theme,
         travel,
         compile: (definition) =>
@@ -207,6 +212,26 @@ export function GenerateDialog({ apiKey, onClose }: { apiKey: string; onClose: (
               onChange={setLocomotiveCount}
             />
           </div>
+          <Field
+            label="Diese Lok fährt mit (optional)"
+            hint="Claude muss die gewählte Lok im Szenario einsetzen."
+          >
+            {(id) => (
+              <select
+                id={id}
+                className="input"
+                value={requiredLocomotiveId}
+                onChange={(event) => setRequiredLoco(event.target.value)}
+              >
+                <option value="">beliebig</option>
+                {locos.map((loco) => (
+                  <option key={loco.id} value={loco.id}>
+                    {loco.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
           <Field
             label="Thema (optional)"
             hint="Zum Beispiel „Kohle für den Winter“ oder „Stau am Tanklager“."

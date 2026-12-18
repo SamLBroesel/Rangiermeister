@@ -1,6 +1,6 @@
 # Szenarien
 
-Stand 17.12.2026. Ergänzt docs/Phase6-Modi-Szenarien-Ereignisse.md.
+Stand 18.12.2026. Ergänzt docs/Phase6-Modi-Szenarien-Ereignisse.md.
 
 Ein Szenario erzählt eine kleine Geschichte: Einleitung, eine feste Folge aufeinander aufbauender
 Aufträge mit je einem kurzen Geschichtstext und ein Abschluss. Startlage und Aufträge sind
@@ -43,14 +43,21 @@ Kopie. Ein Fahrzeug, das im Fuhrpark nicht einsatzbereit ist, macht das Szenario
 auf der Karte). Eine neue Version der Vorlage (`version`) ersetzt die Übernahme; gespielte Läufe
 bleiben erhalten.
 
+## Kampagnen (entfernt)
+
+Entscheidung 18.12.2026: Kampagnen werden nicht benötigt und sind aus der App entfernt (Oberfläche,
+Anlegen, Kapitelstart mit Übernahme des Endzustands). Die Tabelle `campaigns` bleibt in Datenbank,
+Abgleich und Sicherung, damit vorhandene Daten und ältere Sicherungen lesbar bleiben; die App legt
+keine Kampagnen mehr an und zeigt sie nicht an.
+
 ## Abgleich zwischen Geräten
 
-Alle Szenarien (mitgeliefert, mit Claude generiert, aus Betriebstag) samt Läufen und Kampagnen werden
-über Dropbox abgeglichen wie alle anderen Daten (Tabellen `scenarios`, `campaigns`).
+Alle Szenarien (mitgeliefert, mit Claude generiert, aus Betriebstag) samt Läufen werden über Dropbox
+abgeglichen wie alle anderen Daten (Tabelle `scenarios`).
 
 - Mitgelieferte Szenarien haben eine feste ID (`builtin-<builtInId>`), damit jedes Gerät dasselbe
   Szenario anlegt. Ältere Stände mit zufälliger ID werden beim Öffnen der Szenarienseite unter der
-  festen ID zusammengeführt (Läufe aller Kopien, Kampagnen umgestellt, Kopien als Tombstone).
+  festen ID zusammengeführt (Läufe aller Kopien, Kopien als Tombstone).
 - Wurde ein Szenario auf zwei Geräten zwischen zwei Abgleichen geändert (etwa auf beiden gespielt),
   gibt es keine Rückfrage: Der neuere Stand gilt, die Läufe beider Seiten bleiben erhalten (je
   Betriebstag einmal, nach Ende sortiert und neu nummeriert). Löschung gegen Änderung bleibt ein
@@ -121,10 +128,13 @@ gemerkt). Der Name wird mit einem der beiden Knöpfe am Lauf gespeichert:
 
 ## Filter und Sortierung
 
-Über der Liste „Alle Szenarien“ (Kampagnen bleiben unberührt):
+Über der Liste „Alle Szenarien“:
 
-- Filter: Schwierigkeit, Dauer, gespielt / nicht gespielt, Herkunft (Mitgeliefert, Mit Claude
+- Filter: Schwierigkeit, Dauer, Lok, gespielt / nicht gespielt, Herkunft (Mitgeliefert, Mit Claude
   generiert, Aus Betriebstag). Mehrere Filter gelten zusammen.
+- Lok (Entscheidung 18.12.2026): Zur Wahl stehen alle Loks, die in mindestens einem Szenario
+  mitfahren (nach Fahrzeug-ID). Ein Szenario passt, wenn die gewählte Lok eine seiner Loks ist; ein
+  Treffer reicht.
 - Dauerbereiche 0–15, 15–30, 30–45, 45–60 und ab 60 Minuten schließen beide Grenzen ein, ein
   Szenario mit 15 Minuten erscheint also unter 0–15 und unter 15–30 (Entscheidung 18.12.2026).
   Szenarien ohne geschätzte Dauer fallen bei gesetztem Dauerfilter heraus.
@@ -144,7 +154,8 @@ generieren“ gesperrt.
 Ablauf (`src/ai/claudeScenario.ts`):
 
 1. Auswahl: Anlage, Schwierigkeit, Dauer (kurz ≈ 15, mittel ≈ 30, lang ≈ 60 Minuten), Zahl der Loks,
-   optional ein Thema.
+   optional eine bestimmte Lok, die mitfahren muss, und optional ein Thema. Fehlt die gewählte Lok im
+   Vorschlag, wird ohne Solver-Prüfung nachgefordert; ein Szenario ohne sie wird nie gespeichert.
 2. Die App misst die Anlage: Fahrten für einen einzelnen Wagen zwischen je zwei Standorten
    (Fahrtentabelle, Hinweis für Claude).
 3. Claude (`claude-opus-5-5`, strukturierte Ausgabe im Format der Szenariobeschreibung) schreibt

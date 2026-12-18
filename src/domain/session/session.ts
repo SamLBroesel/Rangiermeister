@@ -139,6 +139,7 @@ export interface SessionScenario {
   /** Einleitung und Abschluss der Geschichte. */
   intro?: string;
   outro?: string;
+  /** Nur in Altdaten (Kampagnen, entfernt am 18.12.2026). */
   campaign?: { campaignId: string; name: string; chapter: number };
 }
 
