@@ -24,9 +24,11 @@ export interface SessionVehicle {
   cargo: string;
   image: ImageRef;
   coupling: CouplingType;
+  light: boolean;
   sound: boolean;
   smoke: boolean;
-  light: boolean;
+  /** Fehlt bei älteren Betriebstagen und Szenarien; immer über hasDigitalCoupling lesen. */
+  digitalCoupling?: boolean;
 }
 
 export interface SessionTrait {

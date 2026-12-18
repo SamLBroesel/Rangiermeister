@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { emptyVehicle, vehicleFromTemplate } from '../src/domain/fleet/vehicle';
+import { emptyVehicle, vehicleDataOf, vehicleFromTemplate } from '../src/domain/fleet/vehicle';
 import { emptyContent } from '../src/domain/track/layout';
 import { addPiece } from '../src/domain/track/placement';
 import { exampleLayouts } from '../src/library/exampleLayouts';
@@ -126,13 +126,13 @@ describe('Fuhrpark speichern', () => {
     expect(own.measuredLengthMm).toBeNull();
     const updated = await repo.updateVehicle(
       vehicle.id,
-      { ...vehicle, measuredLengthMm: 142, available: false },
+      { ...vehicleDataOf(vehicle), measuredLengthMm: 142, available: false },
       1,
     );
     expect(updated.measuredLengthMm).toBe(142);
     expect(updated.available).toBe(false);
     await expect(
-      repo.updateVehicle(vehicle.id, { ...vehicle, measuredLengthMm: 142.5 }, 2),
+      repo.updateVehicle(vehicle.id, { ...vehicleDataOf(vehicle), measuredLengthMm: 142.5 }, 2),
     ).rejects.toThrow(/ganzzahlig/);
     await expect(repo.createVehicle({ ...emptyVehicle('wagon'), name: ' ' }, null)).rejects.toThrow(
       /Bezeichnung/,

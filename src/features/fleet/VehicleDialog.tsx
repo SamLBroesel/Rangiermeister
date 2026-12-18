@@ -274,9 +274,15 @@ export function VehicleDialog({
         )}
         {isLoco && (
           <div className="toggle-group">
+            <Toggle label="Licht" checked={data.light} onChange={(value) => set('light', value)} />
             <Toggle label="Sound" checked={data.sound} onChange={(value) => set('sound', value)} />
             <Toggle label="Rauch" checked={data.smoke} onChange={(value) => set('smoke', value)} />
-            <Toggle label="Licht" checked={data.light} onChange={(value) => set('light', value)} />
+            <Toggle
+              label="Digitalkupplung"
+              description="Kupplung digital schaltbar (unabhängig von der Kupplungsart oben)."
+              checked={data.digitalCoupling}
+              onChange={(value) => set('digitalCoupling', value)}
+            />
           </div>
         )}
         <Toggle

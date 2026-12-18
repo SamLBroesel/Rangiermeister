@@ -42,6 +42,20 @@ export const couplingLabels: Record<CouplingType, string> = {
   other: 'Sonstige',
 };
 
+/**
+ * Kupplung digital schaltbar? Gespeicherte Fahrzeuge, Betriebstage und Szenarien von vor dem
+ * 18.12.2026 kennen das Feld nicht; dort gilt wie bisher eine fernbedienbare Kupplungsart
+ * (Digital oder Telex).
+ */
+export function hasDigitalCoupling(vehicle: {
+  digitalCoupling?: boolean;
+  coupling: CouplingType;
+}): boolean {
+  return (
+    vehicle.digitalCoupling ?? (vehicle.coupling === 'digital' || vehicle.coupling === 'telex')
+  );
+}
+
 /** Bauarten als Vorschläge; eigene Werte sind erlaubt. */
 export const wagonTypeSuggestions = [
   'Gedeckt',
@@ -79,15 +93,20 @@ export interface VehicleData {
   cargo: string;
   image: ImageRef;
   measuredLengthMm: number | null;
+  /** Kupplungsbauart; sagt nichts darüber, ob sie digital schaltbar ist (siehe digitalCoupling). */
   coupling: CouplingType;
+  light: boolean;
   sound: boolean;
   smoke: boolean;
-  light: boolean;
+  /** Kupplung digital schaltbar (eigener Schalter seit 18.12.2026, unabhängig von coupling). */
+  digitalCoupling: boolean;
   available: boolean;
   notes: string;
 }
 
-export interface Vehicle extends EntityMeta, VehicleData {
+export interface Vehicle extends EntityMeta, Omit<VehicleData, 'digitalCoupling'> {
+  /** Fehlt bei Fahrzeugen von vor dem 18.12.2026; immer über hasDigitalCoupling lesen. */
+  digitalCoupling?: boolean;
   templateId: string | null;
 }
 
@@ -149,9 +168,10 @@ export const vehicleDataSchema = z.object({
   image: imageRefSchema,
   measuredLengthMm: lengthSchema,
   coupling: z.enum(couplingTypes),
+  light: z.boolean(),
   sound: z.boolean(),
   smoke: z.boolean(),
-  light: z.boolean(),
+  digitalCoupling: z.boolean(),
   available: z.boolean(),
   notes: z.string().max(500),
 });
@@ -186,9 +206,10 @@ export function vehicleFromTemplate(template: TemplateView): VehicleData {
     image: template.image,
     measuredLengthMm: null,
     coupling: 'nem362',
+    light: template.kind === 'locomotive',
     sound: false,
     smoke: false,
-    light: template.kind === 'locomotive',
+    digitalCoupling: false,
     available: true,
     notes: '',
   };
@@ -209,9 +230,10 @@ export function emptyVehicle(kind: VehicleKind): VehicleData {
     image: null,
     measuredLengthMm: null,
     coupling: 'nem362',
+    light: kind === 'locomotive',
     sound: false,
     smoke: false,
-    light: kind === 'locomotive',
+    digitalCoupling: false,
     available: true,
     notes: '',
   };
@@ -259,9 +281,10 @@ export function vehicleDataOf(vehicle: Vehicle): VehicleData {
     image: vehicle.image,
     measuredLengthMm: vehicle.measuredLengthMm,
     coupling: vehicle.coupling,
+    light: vehicle.light,
     sound: vehicle.sound,
     smoke: vehicle.smoke,
-    light: vehicle.light,
+    digitalCoupling: hasDigitalCoupling(vehicle),
     available: vehicle.available,
     notes: vehicle.notes,
   };

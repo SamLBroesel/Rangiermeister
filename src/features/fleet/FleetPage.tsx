@@ -16,7 +16,8 @@ import {
 import { libraryTemplates } from '../../library/vehicleLibrary';
 import { repository, useLiveQuery } from '../../storage/instance';
 import { PageHeader } from '../../ui/AppShell';
-import { Badge, Button, Dialog, EmptyState, Icon, Segmented, Toggle } from '../../ui/components';
+import { Badge, Button, Dialog, EmptyState, Segmented, Toggle } from '../../ui/components';
+import { VehicleFeatures } from '../../ui/VehicleFeatures';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { VehicleDialog } from './VehicleDialog';
 
@@ -218,19 +219,7 @@ export function FleetPage({ kind }: { kind: VehicleKind }) {
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-              {kind === 'locomotive' && (
-                <div className="feature-row" aria-label="Ausstattung">
-                  <span className={`feature${vehicle.sound ? ' is-on' : ''}`}>
-                    <Icon name="sound" size={14} /> Sound
-                  </span>
-                  <span className={`feature${vehicle.smoke ? ' is-on' : ''}`}>
-                    <Icon name="smoke" size={14} /> Rauch
-                  </span>
-                  <span className={`feature${vehicle.light ? ' is-on' : ''}`}>
-                    <Icon name="light" size={14} /> Licht
-                  </span>
-                </div>
-              )}
+              {kind === 'locomotive' && <VehicleFeatures vehicle={vehicle} size="small" />}
               <p className="small">
                 {vehicle.measuredLengthMm === null ? (
                   <Badge kind="order">Länge nicht vermessen</Badge>

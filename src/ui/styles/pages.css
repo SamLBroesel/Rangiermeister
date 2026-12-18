@@ -847,36 +847,52 @@ button.validation-bar__item {
   padding: 0;
 }
 
-.feature-row {
+/* Ausstattung als Bildicons (Lokkarte, Fuhrpark): grau und durchgestrichen = nicht vorhanden. */
+.vehicle-features {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
   margin: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
 }
 
-.feature {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  text-decoration: line-through;
+.vehicle-features li {
+  position: relative;
+  display: grid;
+  place-items: center;
 }
 
-.feature.is-on {
-  color: var(--color-text);
-  text-decoration: none;
+.vehicle-features img {
+  width: 32px;
+  height: 32px;
 }
 
-.feature.is-on .icon {
-  background-color: var(--color-locomotive);
+.vehicle-features--small {
+  justify-content: flex-start;
+  gap: var(--space-1);
 }
 
-[data-theme='dark'] .feature.is-on .icon {
-  background-color: color-mix(in srgb, var(--color-locomotive) 50%, var(--rm-ivory));
+.vehicle-features--small img {
+  width: 26px;
+  height: 26px;
+}
+
+.vehicle-features .is-off img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.vehicle-features .is-off::after {
+  content: '';
+  position: absolute;
+  inset: 45% -2px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform: rotate(-35deg);
 }
 
 /* ---------- Standorte ---------- */

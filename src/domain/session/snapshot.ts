@@ -1,4 +1,4 @@
-import type { Vehicle } from '../fleet/vehicle';
+import { hasDigitalCoupling, type Vehicle } from '../fleet/vehicle';
 import type { SessionVehicle } from './session';
 
 export type Eligibility =
@@ -24,9 +24,10 @@ export function sessionVehicleOf(vehicle: Vehicle): Eligibility {
       cargo: vehicle.cargo,
       image: vehicle.image,
       coupling: vehicle.coupling,
+      light: vehicle.light,
       sound: vehicle.sound,
       smoke: vehicle.smoke,
-      light: vehicle.light,
+      digitalCoupling: hasDigitalCoupling(vehicle),
     },
   };
 }

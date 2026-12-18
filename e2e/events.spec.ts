@@ -126,4 +126,11 @@ test('Ereignisse: Fenster zu Beginn und nach dem Auftrag, Stempel auf der Lokkar
   await page.getByRole('button', { name: 'Neuen Betriebstag starten' }).click();
   await page.getByRole('button', { name: /Weichenstraße/ }).click();
   await expect(eventsSwitch).toBeChecked();
+  if (process.env.SHOTS) {
+    await page.goto('./#/fuhrpark/loks');
+    await page.waitForTimeout(500);
+    await page.screenshot({
+      path: `${process.env.SHOTS}/fleet-${test.info().project.name}.png`,
+    });
+  }
 });

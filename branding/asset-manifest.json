@@ -262,5 +262,29 @@
     "source": "a_detailed_multi_panel_app_style_branding_and_requ.png",
     "alpha": true,
     "notes": "Historische Grafik; Beschriftung und Modelltreue vor Publikation prüfen."
+  },
+  {
+    "path": "branding/icons/licht.png",
+    "source": "licht.png (vom Anwender geliefert, 18.12.2026)",
+    "alpha": true,
+    "notes": "Ausstattungsicon Glühbirne, 48 × 48 px; farbig = vorhanden, grau per CSS = nicht vorhanden."
+  },
+  {
+    "path": "branding/icons/sound.png",
+    "source": "sound.png (vom Anwender geliefert, 18.12.2026)",
+    "alpha": true,
+    "notes": "Ausstattungsicon Lautsprecher, 48 × 48 px; farbig = vorhanden, grau per CSS = nicht vorhanden."
+  },
+  {
+    "path": "branding/icons/rauch.png",
+    "source": "rauch.png (vom Anwender geliefert, 18.12.2026)",
+    "alpha": true,
+    "notes": "Ausstattungsicon Rauchfahne, 48 × 48 px; farbig = vorhanden, grau per CSS = nicht vorhanden."
+  },
+  {
+    "path": "branding/icons/kupplung.png",
+    "source": "kupplung.png (vom Anwender geliefert, 18.12.2026)",
+    "alpha": true,
+    "notes": "Ausstattungsicon Kupplung mit Stromblitz, 48 × 48 px; farbig = vorhanden, grau per CSS = nicht vorhanden."
   }
 ]

@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import libraryJson from '../data/vehicles/vehicles.json';
 // @ts-expect-error Das Skript ist reines JavaScript ohne Typdeklaration.
 import { readVehicleLibrary } from '../scripts/vehicle-library.mjs';
-import { vehicleDataSchema, vehicleFromTemplate } from '../src/domain/fleet/vehicle';
+import {
+  hasDigitalCoupling,
+  vehicleDataSchema,
+  vehicleFromTemplate,
+} from '../src/domain/fleet/vehicle';
 import { libraryEntries, libraryTemplates } from '../src/library/vehicleLibrary';
 
 describe('Fahrzeugbibliothek aus der Fahrzeugdatenbank', () => {
@@ -57,5 +61,17 @@ describe('Fahrzeugbibliothek aus der Fahrzeugdatenbank', () => {
       expect(vehicleDataSchema.safeParse(data).success).toBe(true);
       expect(data.measuredLengthMm).toBeGreaterThan(0);
     }
+  });
+
+  it('Digitalkupplung: eigener Schalter, aus der Datenbank von der Kupplungsart abgeleitet', () => {
+    for (const template of libraryTemplates) {
+      const data = vehicleFromTemplate(template);
+      expect(data.digitalCoupling).toBe(data.coupling === 'digital');
+    }
+    // Ältere Daten ohne Feld: fernbedienbare Kupplungsart; sonst gilt nur der Schalter.
+    expect(hasDigitalCoupling({ coupling: 'telex' })).toBe(true);
+    expect(hasDigitalCoupling({ coupling: 'nem362' })).toBe(false);
+    expect(hasDigitalCoupling({ coupling: 'digital', digitalCoupling: false })).toBe(false);
+    expect(hasDigitalCoupling({ coupling: 'nem362', digitalCoupling: true })).toBe(true);
   });
 });

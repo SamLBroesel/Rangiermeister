@@ -10,6 +10,7 @@ import {
 import type { LayoutContent } from '../../domain/track/layout';
 import { assetUrl, locationImageUrl } from '../../ui/assets';
 import { Icon } from '../../ui/components';
+import { VehicleFeatures } from '../../ui/VehicleFeatures';
 import { VehicleImage } from '../../ui/VehicleImage';
 import { TraitBadge } from '../session/SetupView';
 
@@ -158,22 +159,7 @@ export function LocoCard({
       )}
       <h3 className="loco-card__name">{name}</h3>
       <VehicleImage image={vehicle?.image ?? null} alt="" className="loco-card__image" />
-      {vehicle && (
-        <ul className="loco-card__features" aria-label="Ausstattung">
-          {(
-            [
-              ['Sound', vehicle.sound],
-              ['Licht', vehicle.light],
-              ['Rauch', vehicle.smoke],
-              ['Digitalkupplung', vehicle.coupling === 'digital'],
-            ] as const
-          ).map(([label, yes]) => (
-            <li key={label} className={yes ? '' : 'loco-card__feature--no'}>
-              {label}: {yes ? 'ja' : 'nein'}
-            </li>
-          ))}
-        </ul>
-      )}
+      {vehicle && <VehicleFeatures vehicle={vehicle} />}
       {trait ? (
         <>
           <TraitBadge trait={trait} />

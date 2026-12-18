@@ -151,7 +151,8 @@ eintritt, dann die Gewichte, welches; nicht anwendbare Arten fallen heraus.
 - Hinweise ohne Prüfung im Modell: Nachtruhe, Warnsignal, Schleichfahrt, Handarbeit, Ordnung
   muss sein, Lokführerwechsel. Kupplungszustände bildet das Modell nicht ab.
 - Warnsignal setzt eine Soundlok im Betriebstag voraus, Handarbeit ein Fahrzeug mit
-  fernbedienbarer Kupplung (Digital oder Telex).
+  digital schaltbarer Kupplung (Schalter „Digitalkupplung“ im Fahrzeugeditor, seit 18.12.2026
+  unabhängig von der Kupplungsart; ältere Daten ohne Schalter: Kupplungsart Digital oder Telex).
 - Eine Bedingung, die bereits gilt, wird nicht erneut gezogen. Nachtruhe und Lärmbelästigung
   schließen sich gegenseitig aus.
 - Vorgaben zur Häufigkeit: Generalüberholung und Lokschaden selten, alle übrigen normal;

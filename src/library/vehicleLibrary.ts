@@ -20,9 +20,11 @@ const libraryEntrySchema = z.object({
   image: z.string().regex(/^data\/vehicles\/[^/\\]+\.png$/),
   lengthMm: z.number().int(),
   coupling: z.enum(couplingTypes),
+  light: z.boolean(),
   sound: z.boolean(),
   smoke: z.boolean(),
-  light: z.boolean(),
+  /** Fehlt in der Fahrzeugdatenbank; dann aus der Kupplungsart „Digitalkupplung“ abgeleitet. */
+  digitalCoupling: z.boolean().optional(),
   available: z.boolean(),
 });
 
@@ -59,9 +61,10 @@ export const libraryTemplates: readonly TemplateView[] = libraryEntries.map((ent
       image,
       measuredLengthMm: entry.lengthMm,
       coupling: entry.coupling,
+      light: entry.light,
       sound: entry.sound,
       smoke: entry.smoke,
-      light: entry.light,
+      digitalCoupling: entry.digitalCoupling ?? entry.coupling === 'digital',
       available: entry.available,
       notes: '',
     },

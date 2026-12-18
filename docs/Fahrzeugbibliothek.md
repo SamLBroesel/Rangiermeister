@@ -26,7 +26,8 @@ und andere Fahrzeugbilder enthält die Bibliothek nicht; die früheren Vorlagen
 | Bauart, Achsen | vehicleType, axles |
 | Länge (mm) | measuredLengthMm (Länge über Puffer; Daten des Anwenders gelten als vermessen) |
 | Kupplung | Digitalkupplung → `digital`, NEM + Kurzkupplung → `nem362`, NEM → `nem`, Märklin Bügelkupplung → `maerklinHook`, Märklin Kurzkupplung → `maerklinShort` |
-| Sound, Rauch, Licht (nur Loks) | sound, smoke, light (Wagen: aus) |
+| Licht, Sound, Rauch (nur Loks) | light, sound, smoke (Wagen: aus) |
+| – | digitalCoupling: an, wenn die Kupplung „Digitalkupplung“ ist; im Fuhrpark danach frei schaltbar |
 | Ladung | cargo („Keine“ = leer) |
 | Einsatzbereit | available |
 | Bilddatei | Bild `data/vehicles/<Datei>`; Vorlagen-ID = Dateiname ohne Endung in Kleinbuchstaben mit Bindestrichen |
@@ -49,3 +50,12 @@ freigestellt: Vom Rand her zusammenhängende, fast weiße Pixel (alle Kanäle �
 unterhalb des Wagenkastens (unter dem Fahrgestell) wurden transparent, Kantenpixel teiltransparent
 und vom Weiß entfärbt. Weiße Motive auf dem Wagenkasten sind unverändert. Das Original liegt in der
 Git-Historie.
+
+## Ausstattung (18.12.2026)
+
+Reihenfolge überall: Licht, Sound, Rauch, Digitalkupplung. Lokkarten und Fuhrpark zeigen sie als
+Bildicons aus `branding/icons/` (`licht.png`, `sound.png`, `rauch.png`, `kupplung.png`): farbig =
+vorhanden, grau und durchgestrichen = nicht vorhanden; Tooltip und Screenreadertext „Licht: ja“.
+Ob die Kupplung digital schaltbar ist, legt der eigene Schalter „Digitalkupplung“ im Lok-Editor fest.
+Die Auswahl „Kupplung“ beschreibt nur noch die Bauart. Fahrzeuge, Betriebstage und Szenarien von
+vorher ohne den Schalter gelten als digital schaltbar, wenn ihre Kupplungsart Digital oder Telex ist.

@@ -570,6 +570,18 @@ describe('Ereignisse der Erweiterung vom 16.12.2026', () => {
       ],
     });
     expect(drawWith(['manualUncoupling'], digital)?.untilCompleted).toBe(3);
+    // Seit 18.12.2026 zählt der Schalter „Digitalkupplung“, nicht die Kupplungsart.
+    const switched = session({
+      vehicles: [loco, { ...vehicle('W1', 'wagon', 100), digitalCoupling: true }],
+    });
+    expect(drawWith(['manualUncoupling'], switched)).not.toBeNull();
+    const notSwitched = session({
+      vehicles: [
+        loco,
+        { ...vehicle('W1', 'wagon', 100), coupling: 'digital', digitalCoupling: false },
+      ],
+    });
+    expect(drawWith(['manualUncoupling'], notSwitched)).toBeNull();
     for (const kind of ['crawl', 'tidy', 'handSwap', 'singleWagons'] as const) {
       expect(drawWith([kind], session())?.untilCompleted).toBe(3);
     }

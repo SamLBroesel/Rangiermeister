@@ -10,6 +10,7 @@
 // für 1–3 erledigte Aufträge. Wirkungen auf die Auftragssuche (Lokvorgaben, Einzelfahrten,
 // ruhende Malus-Eigenschaften) fasst eventOrderRules zusammen; der Generator berücksichtigt sie.
 // Erweiterung vom 16.12.2026: 15 weitere Ereignisse (docs/Betriebsbedingungen.md).
+import { hasDigitalCoupling } from '../fleet/vehicle';
 import {
   frequencies,
   frequencyLabels,
@@ -492,7 +493,6 @@ function engineSheds(session: Session) {
 }
 
 /** Digitale Entkupplung möglich (fernbedienbare Kupplung an einem Fahrzeug)? */
-const remoteCouplings: ReadonlySet<string> = new Set(['digital', 'telex']);
 
 /** Konkreten Vorschlag für ein Ereignis bilden; null = hier nicht anwendbar. */
 function propose(
@@ -701,7 +701,7 @@ function propose(
         text: 'Schleichfahrt: Den nächsten Auftrag ausschließlich im Schritttempo fahren (Rangiergang an).',
       };
     case 'manualUncoupling':
-      return session.vehicles.some((v) => remoteCouplings.has(v.coupling))
+      return session.vehicles.some((v) => hasDigitalCoupling(v))
         ? {
             kind,
             untilCompleted: nextOrder,

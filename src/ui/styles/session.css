@@ -474,22 +474,6 @@
   height: 90px;
 }
 
-.loco-card__features {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-}
-
-.loco-card__feature--no {
-  color: #6b4a1c;
-  opacity: 0.7;
-}
-
 .loco-card__trait {
   margin: 0;
   padding: var(--space-1) var(--space-2);
